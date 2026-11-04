@@ -375,11 +375,21 @@ def main() -> int:
     # Show a compact model status instead of dumping all GGUF metadata into the UI.
     main_activity = root / "app/src/main/java/com/example/llama/MainActivity.kt"
     kotlin = main_activity.read_text(encoding="utf-8")
-    old_status = '                    withContext(Dispatchers.Main) {\\n                        isModelReady = true'
-    new_status = '                    withContext(Dispatchers.Main) {\\n                        ggufTv.text = "Offline model ready  •  " + modelName\\n                        isModelReady = true'
+    old_status = "isModelReady = true"
+    new_status = 'ggufTv.text = "Offline model ready  •  " + modelName\\n                        isModelReady = true'
     if kotlin.count(old_status) != 1:
         raise RuntimeError("Could not safely locate model-ready UI update in MainActivity.kt")
     kotlin = kotlin.replace(old_status, new_status, 1)
+    main_activity.write_text(kotlin, encoding="utf-8")
+
+    # Notify RecyclerView when a new user/assistant message pair is added.
+    main_activity = root / "app/src/main/java/com/example/llama/MainActivity.kt"
+    kotlin = main_activity.read_text(encoding="utf-8")
+    add_pair_old = "                messages.add(Message(UUID.randomUUID().toString(), userMsg, true))\n                lastAssistantMsg.clear()\n                messages.add(Message(UUID.randomUUID().toString(), lastAssistantMsg.toString(), false))\n\n                generationJob = lifecycleScope.launch(Dispatchers.Default) {"
+    add_pair_new = "                messages.add(Message(UUID.randomUUID().toString(), userMsg, true))\n                lastAssistantMsg.clear()\n                messages.add(Message(UUID.randomUUID().toString(), lastAssistantMsg.toString(), false))\n                messageAdapter.notifyItemRangeInserted(messages.size - 2, 2)\n                messagesRv.scrollToPosition(messages.size - 1)\n\n                generationJob = lifecycleScope.launch(Dispatchers.Default) {"
+    if kotlin.count(add_pair_old) != 1:
+        raise RuntimeError("Could not safely locate message insertion block in MainActivity.kt")
+    kotlin = kotlin.replace(add_pair_old, add_pair_new, 1)
     main_activity.write_text(kotlin, encoding="utf-8")
 
     # The manifest must not request INTERNET: local inference must remain local.
