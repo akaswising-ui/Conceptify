@@ -2,6 +2,10 @@
 
 AI Dost is being built as an Android-first offline chat app.
 
+## Documentation
+
+- [Complete local/offline LLM setup guide](docs/LOCAL_LLM_OFFLINE_GUIDE.md): hardware planning, Ollama vs. LM Studio, Windows/macOS/Linux installation, model selection, offline verification, and troubleshooting.
+
 ## Current milestone: offline MVP
 
 The APK build uses the Android inference sample maintained in the
