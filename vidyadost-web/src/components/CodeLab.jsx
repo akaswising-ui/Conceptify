@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, Clipboard, Code2, Play, RotateCcw, Save, Terminal, XCircle } from 'lucide-react';
 import { codingTracks, starterCode } from '../data.js';
 
-const JS_RUNNER_DOCUMENT = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39; &#39;unsafe-eval&#39;; connect-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;"></head><body><script>window.addEventListener("message",function(event){if(!event.data||event.data.type!=="run-code")return;var logs=[];var safeConsole={log:function(){logs.push(Array.prototype.map.call(arguments,String).join(" "));},error:function(){logs.push("ERROR: "+Array.prototype.map.call(arguments,String).join(" "));}};try{var tests=new Function("console",event.data.code+"\\n; return typeof add === \\"function\\" ? [add(3,4),add(-2,2)] : null;")(safeConsole);window.parent.postMessage({type:"vidyadost-code-result",ok:Array.isArray(tests)&&tests[0]===7&&tests[1]===0,logs:logs,tests:tests}, "*");}catch(error){window.parent.postMessage({type:"vidyadost-code-result",ok:false,logs:logs,error:String(error)}, "*");}});</script></body></html>';
+const JS_RUNNER_DOCUMENT = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39; &#39;unsafe-eval&#39;; connect-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;"></head><body><script>window.addEventListener("message",function(event){if(!event.data||event.data.type!=="run-code")return;var logs=[];var safeConsole={log:function(){logs.push(Array.prototype.map.call(arguments,String).join(" "));},error:function(){logs.push("ERROR: "+Array.prototype.map.call(arguments,String).join(" "));}};try{var tests=new Function("console",event.data.code+"\n; return typeof add === \\"function\\" ? [add(3,4),add(-2,2)] : null;")(safeConsole);window.parent.postMessage({type:"vidyadost-code-result",ok:Array.isArray(tests)&&tests[0]===7&&tests[1]===0,logs:logs,tests:tests}, "*");}catch(error){window.parent.postMessage({type:"vidyadost-code-result",ok:false,logs:logs,error:String(error)}, "*");}});</script></body></html>';
 
 export default function CodeLab({ savedProjects = {}, onSaveProject = () => {}, onBack, onComplete, onIncorrect = () => {} }) {
   const startedAt = useRef(Date.now());
@@ -44,7 +44,7 @@ export default function CodeLab({ savedProjects = {}, onSaveProject = () => {}, 
 
   const changeTrack = (nextTrack) => {
     setTrack(nextTrack);
-    setCode(savedProjects?.[nextTrack]?.code || starterCode[nextTrack] || (nextTrack === 'Java' ? 'public class Main {\\n    public static int add(int a, int b) {\\n        return a + b;\\n    }\\n\\n    public static void main(String[] args) {\\n        System.out.println(add(3, 4));\\n    }\\n}' : ''));
+    setCode(savedProjects?.[nextTrack]?.code || starterCode[nextTrack] || (nextTrack === 'Java' ? 'public class Main {\n    public static int add(int a, int b) {\n        return a + b;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(add(3, 4));\n    }\n}' : ''));
     setResult(null);
     setPreviewDoc('');
     setRewarded(false);
@@ -53,7 +53,7 @@ export default function CodeLab({ savedProjects = {}, onSaveProject = () => {}, 
 
   const resetCode = () => {
     if (!window.confirm('Reset this editor to its starter code?')) return;
-    setCode(starterCode[track] || (track === 'Java' ? 'public class Main {\\n    public static int add(int a, int b) {\\n        return a + b;\\n    }\\n\\n    public static void main(String[] args) {\\n        System.out.println(add(3, 4));\\n    }\\n}' : ''));
+    setCode(starterCode[track] || (track === 'Java' ? 'public class Main {\n    public static int add(int a, int b) {\n        return a + b;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(add(3, 4));\n    }\n}' : ''));
     setResult(null); setPreviewDoc(''); setRewarded(false);
   };
 
