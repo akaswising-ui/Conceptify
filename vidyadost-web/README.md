@@ -1,4 +1,4 @@
-# VidyaDost Web
+# Conceptify Web
 
 A mobile-first learning companion built as an independent React + Vite module inside the AI-Dost-Android repository. It does not modify the Android release pipeline or replace the native Android source.
 
