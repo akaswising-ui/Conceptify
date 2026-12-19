@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Code2, Play, Terminal, XCircle } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Clipboard, Code2, Play, RotateCcw, Save, Terminal, XCircle } from 'lucide-react';
 import { codingTracks, starterCode } from '../data.js';
 
 const JS_RUNNER_DOCUMENT = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39; &#39;unsafe-eval&#39;; connect-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;"></head><body><script>window.addEventListener("message",function(event){if(!event.data||event.data.type!=="run-code")return;var logs=[];var safeConsole={log:function(){logs.push(Array.prototype.map.call(arguments,String).join(" "));},error:function(){logs.push("ERROR: "+Array.prototype.map.call(arguments,String).join(" "));}};try{var tests=new Function("console",event.data.code+"\\n; return typeof add === \\"function\\" ? [add(3,4),add(-2,2)] : null;")(safeConsole);window.parent.postMessage({type:"vidyadost-code-result",ok:Array.isArray(tests)&&tests[0]===7&&tests[1]===0,logs:logs,tests:tests}, "*");}catch(error){window.parent.postMessage({type:"vidyadost-code-result",ok:false,logs:logs,error:String(error)}, "*");}});</script></body></html>';
@@ -7,7 +7,7 @@ const JS_RUNNER_DOCUMENT = '<!doctype html><html><head><meta http-equiv="Content
 export default function CodeLab({ savedProjects = {}, onSaveProject = () => {}, onBack, onComplete, onIncorrect = () => {} }) {
   const startedAt = useRef(Date.now());
   const [track, setTrack] = useState('Python');
-  const [code, setCode] = useState(starterCode.Python);
+  const [code, setCode] = useState(savedProjects?.Python?.code || starterCode.Python);
   const [result, setResult] = useState(null);
   const [previewDoc, setPreviewDoc] = useState('');
   const [rewarded, setRewarded] = useState(false);
