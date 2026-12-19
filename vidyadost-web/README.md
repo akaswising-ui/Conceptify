@@ -17,7 +17,7 @@ Create a production build with `npm run build`; Vite writes the output to `dist/
 ## Implemented in this branch
 
 - Four-tab application shell with Conceptify branding, responsive mobile layout, search and in-app notifications.
-- AI Dost local tutor with arithmetic and topic-specific explanations, saved conversation history and optional browser speech input.
+- Conceptify Tutor local assistant with arithmetic and topic-specific explanations, saved conversation history and optional browser speech input.
 - Session planner for AI Tutor, Maths, Language, Coding, School Board, Revision, Daily Challenge and Mock Examination entry flows.
 - Four featured courses: Intro to AI, Advanced Maths, Chinese HSK1 and Python Basics.
 - Language drills for Chinese, English, Spanish, French, Japanese, Hindi and Sanskrit. A language lesson rewards XP only after all of its questions are answered correctly.

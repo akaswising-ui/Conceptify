@@ -10,8 +10,8 @@ import ProfilePage from './pages/ProfilePage.jsx';
 import { createInitialState, getLocalDateKey, hydrateLearningState, loadLearningState, saveLearningState } from './lib/storage.js';
 
 const uiCopy = {
-  English: { home: 'Home', analysis: 'Analysis', courses: 'Courses', profile: 'Profile', ready: 'Local learning mode', xp: 'TOTAL XP', streak: 'DAY STREAK', hearts: 'HEARTS', homeTitle: 'AI Dost', analysisTitle: 'Skill Analysis', coursesTitle: 'My Courses', profileTitle: 'Your Profile' },
-  Hindi: { home: 'होम', analysis: 'विश्लेषण', courses: 'कोर्स', profile: 'प्रोफ़ाइल', ready: 'लोकल लर्निंग मोड', xp: 'कुल XP', streak: 'दिन की स्ट्रीक', hearts: 'हार्ट', homeTitle: 'AI दोस्त', analysisTitle: 'कौशल विश्लेषण', coursesTitle: 'मेरे कोर्स', profileTitle: 'आपकी प्रोफ़ाइल' }
+  English: { home: 'Home', analysis: 'Analysis', courses: 'Courses', profile: 'Profile', ready: 'Local learning mode', xp: 'TOTAL XP', streak: 'DAY STREAK', hearts: 'HEARTS', homeTitle: 'Conceptify AI', analysisTitle: 'Skill Analysis', coursesTitle: 'My Courses', profileTitle: 'Your Profile' },
+  Hindi: { home: 'होम', analysis: 'विश्लेषण', courses: 'कोर्स', profile: 'प्रोफ़ाइल', ready: 'लोकल लर्निंग मोड', xp: 'कुल XP', streak: 'दिन की स्ट्रीक', hearts: 'हार्ट', homeTitle: 'कॉन्सेप्टिफाई AI', analysisTitle: 'कौशल विश्लेषण', coursesTitle: 'मेरे कोर्स', profileTitle: 'आपकी प्रोफ़ाइल' }
 };
 
 function createTutorReply(message, language) {
@@ -120,7 +120,8 @@ export default function App() {
     });
   };
 
-  const loseHeart = () => setLearning((previous) => ({ ...previous, hearts: Math.max(0, previous.hearts - 1) }));
+  const recordIncorrect = (kind) => setLearning((previous) => ({ ...previous, incorrectAnswers: (previous.incorrectAnswers || 0) + 1, codingIncorrect: (previous.codingIncorrect || 0) + (kind === 'coding' ? 1 : 0), languageIncorrect: (previous.languageIncorrect || 0) + (kind === 'language' ? 1 : 0), boardIncorrect: (previous.boardIncorrect || 0) + (kind === 'board' ? 1 : 0) }));
+  const loseHeart = () => setLearning((previous) => ({ ...previous, hearts: Math.max(0, previous.hearts - 1), incorrectAnswers: (previous.incorrectAnswers || 0) + 1, languageIncorrect: (previous.languageIncorrect || 0) + 1 }));
   const restoreHearts = () => setLearning((previous) => ({ ...previous, hearts: 5 }));
   const updateLearning = (updates) => setLearning((previous) => ({ ...previous, ...updates }));
 
@@ -140,6 +141,7 @@ export default function App() {
 
   const startSession = (session) => {
     setShowSessionPlanner(false);
+    updateLearning({ lastSessionPlan: { id: session.id, title: session.title, topic: session.topic, difficulty: session.difficulty, plannedMinutes: session.duration, startedAt: new Date().toISOString() } });
     if (session.mode === 'tutor') {
       setActiveTab('home');
       sendChat('Help me study ' + session.topic + ' at ' + session.difficulty.toLowerCase() + ' level. Plan a ' + session.duration + '-minute session.');
@@ -147,7 +149,6 @@ export default function App() {
     }
     setCourseMode(session.mode);
     setActiveTab('courses');
-    if (session.mode === 'language') updateLearning({ lastSessionTopic: session.topic });
   };
 
   const handleUtilitySelect = (item) => {
@@ -173,7 +174,9 @@ export default function App() {
       const parsed = JSON.parse(await file.text());
       const imported = parsed.learning || parsed;
       if (!imported || typeof imported !== 'object' || !Number.isFinite(Number(imported.xp)) || !imported.courseProgress) throw new Error('Invalid backup format');
-      setLearning((previous) => ({ ...previous, ...imported }));
+      const fresh = createInitialState();
+      const safeImport = { ...fresh, ...imported, timeSpent: { ...fresh.timeSpent, ...(imported.timeSpent || {}) }, skills: { ...fresh.skills, ...(imported.skills || {}) }, courseProgress: { ...fresh.courseProgress, ...(imported.courseProgress || {}) }, languageProgress: { ...fresh.languageProgress, ...(imported.languageProgress || {}) }, activityLog: Array.isArray(imported.activityLog) ? imported.activityLog.slice(-500) : [], chat: Array.isArray(imported.chat) ? imported.chat.slice(-100) : [], savedProjects: imported.savedProjects && typeof imported.savedProjects === 'object' ? imported.savedProjects : {} };
+      setLearning(safeImport);
       alert('Conceptify backup restored on this device.');
     } catch {
       alert('This backup file is not valid. Your current learning data was not changed.');
@@ -207,7 +210,7 @@ export default function App() {
         <main className="page-content" key={activeTab}>
           {activeTab === 'home' && <HomeDost learning={learning} t={t} onSend={sendChat} onBeginSession={() => setShowSessionPlanner(true)} onOpenCourses={() => setActiveTab('courses')} onOpenNotifications={() => setUtilityMode('notifications')} />}
           {activeTab === 'analysis' && <SkillAnalysis learning={learning} />}
-          {activeTab === 'courses' && <CoursesHub learning={learning} initialMode={courseMode} onModeHandled={() => setCourseMode('overview')} onRecordActivity={recordActivity} onLoseHeart={loseHeart} onRestoreHearts={restoreHearts} />}
+          {activeTab === 'courses' && <CoursesHub learning={learning} initialMode={courseMode} onModeHandled={() => setCourseMode('overview')} onRecordActivity={recordActivity} onIncorrect={recordIncorrect} onLoseHeart={loseHeart} onRestoreHearts={restoreHearts} />}
           {activeTab === 'profile' && <ProfilePage learning={learning} t={t} onUpdate={updateLearning} onExport={exportData} onImport={importData} onDeleteData={deleteData} />}
         </main>
 

@@ -13,7 +13,7 @@ const modules = [
   { id: 'boards', title: 'Indian School Boards', subtitle: 'Notes, formulas, MCQs and revision sets.', detail: 'Class 6–12', icon: GraduationCap, tone: 'blue' }
 ];
 
-export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onLoseHeart, onRestoreHearts }) {
+export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts }) {
   const [mode, setMode] = useState('overview');
   const [selectedLanguage, setSelectedLanguage] = useState('chinese');
 
@@ -33,7 +33,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
   };
 
   if (mode === 'ai') {
-    return <AICourse onBack={backToOverview} onComplete={() => onRecordActivity('course', 'ai')} />;
+    return <AICourse onBack={backToOverview} onComplete={() => onRecordActivity('course', 'ai')} onIncorrect={() => onIncorrect('course')} />;
   }
 
   if (mode === 'language') {
@@ -67,11 +67,11 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
   }
 
   if (mode === 'coding') {
-    return <CodeLab onBack={backToOverview} onComplete={() => onRecordActivity('coding', 'python')} />;
+    return <CodeLab onBack={backToOverview} onComplete={() => onRecordActivity('coding', 'python')} onIncorrect={() => onIncorrect('coding')} />;
   }
 
   if (mode === 'boards') {
-    return <SchoolHub onBack={backToOverview} onComplete={() => onRecordActivity('board', 'math')} />;
+    return <SchoolHub onBack={backToOverview} onComplete={() => onRecordActivity('board', 'math')} onIncorrect={() => onIncorrect('board')} />;
   }
 
   return (

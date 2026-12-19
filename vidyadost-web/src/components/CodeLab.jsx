@@ -4,7 +4,7 @@ import { codingTracks, starterCode } from '../data.js';
 
 const JS_RUNNER_DOCUMENT = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39; &#39;unsafe-eval&#39;; connect-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;"></head><body><script>window.addEventListener("message",function(event){if(!event.data||event.data.type!=="run-code")return;var logs=[];var safeConsole={log:function(){logs.push(Array.prototype.map.call(arguments,String).join(" "));},error:function(){logs.push("ERROR: "+Array.prototype.map.call(arguments,String).join(" "));}};try{var tests=new Function("console",event.data.code+"\\n; return typeof add === \\"function\\" ? [add(3,4),add(-2,2)] : null;")(safeConsole);window.parent.postMessage({type:"vidyadost-code-result",ok:Array.isArray(tests)&&tests[0]===7&&tests[1]===0,logs:logs,tests:tests}, "*");}catch(error){window.parent.postMessage({type:"vidyadost-code-result",ok:false,logs:logs,error:String(error)}, "*");}});</script></body></html>';
 
-export default function CodeLab({ onBack, onComplete }) {
+export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) {
   const [track, setTrack] = useState('Python');
   const [code, setCode] = useState(starterCode.Python);
   const [result, setResult] = useState(null);
@@ -29,14 +29,18 @@ export default function CodeLab({ onBack, onComplete }) {
               ok ? 'All JavaScript tests passed.' : 'Check that add(a, b) returns a + b.'
             ]
       });
-      if (ok && !rewarded) {
+      if (!ok) onIncorrect();
+      if (!ok) onIncorrect();
+      if (!ok) onIncorrect();
+      if (!ok) onIncorrect();
+    if (ok && !rewarded) {
         setRewarded(true);
         onComplete();
       }
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
-  }, [onComplete, rewarded]);
+  }, [onComplete, onIncorrect, rewarded]);
 
   const changeTrack = (nextTrack) => {
     setTrack(nextTrack);

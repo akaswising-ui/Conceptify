@@ -32,8 +32,8 @@ export default function HomeDost({ learning, t, onSend, onBeginSession, onOpenCo
       <section className="hero-card">
         <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
         <button type="button" className="history-button" aria-label="Open chat history" onClick={() => setShowHistory((value) => !value)}><History size={17} /></button>
-        <div className="bot-stage"><div className="bot-aura"><div className="bot-face"><Bot size={54} strokeWidth={1.45} /><span className="bot-eye left" /><span className="bot-eye right" /></div></div><div className="active-badge"><span /> ACTIVE · LOCAL TUTOR</div></div>
-        <div className="hero-copy"><div className="eyebrow hero-kicker"><Sparkles size={12} /> YOUR PERSONAL STUDY COMPANION</div><h2>Hi, {learning.studentName || 'learner'}.</h2><p>Hi, your AI Dost is ready!</p><span className="hero-subtitle">Ask a question, practise a skill, or pick up where you left off.</span></div>
+        <div className="bot-stage"><div className="bot-aura"><div className="bot-face"><Bot size={54} strokeWidth={1.45} /><span className="bot-eye left" /><span className="bot-eye right" /></div></div><div className="active-badge"><span /> ACTIVE · LOCAL CONCEPTIFY TUTOR</div></div>
+        <div className="hero-copy"><div className="eyebrow hero-kicker"><Sparkles size={12} /> YOUR PERSONAL STUDY COMPANION</div><h2>Hi, {learning.studentName || 'learner'}.</h2><p>Hi, your Conceptify tutor is ready!</p><span className="hero-subtitle">Ask a question, practise a skill, or pick up where you left off.</span></div>
         <button type="button" className="primary-button begin-button" onClick={onBeginSession}><span className="primary-button-icon"><Play size={16} fill="currentColor" /></span><span>Begin Session</span><ArrowRight size={17} /></button>
         {showHistory && <div className="history-popover"><div className="popover-heading"><strong>Recent conversation</strong><button type="button" onClick={() => setShowHistory(false)} aria-label="Close history">×</button></div>{latestMessages.length ? latestMessages.map((item) => <div className={'history-line ' + item.role} key={item.id}><span>{item.role === 'user' ? 'YOU' : 'DOST'} · {item.timestamp ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Saved'}</span><p>{item.text}</p></div>) : <p className="muted small">Your questions and study tips will appear here.</p>}</div>}
       </section>
@@ -44,6 +44,8 @@ export default function HomeDost({ learning, t, onSend, onBeginSession, onOpenCo
         <div className="quick-stat"><span className="stat-icon hearts"><Heart size={16} /></span><div><strong>{learning.hearts}/5</strong><small>{t('hearts')}</small></div></div>
       </section>
 
+      {learning.lastSessionPlan && <section className="panel last-session-card"><span className="eyebrow">LAST PLANNED SESSION</span><strong>{learning.lastSessionPlan.title}</strong><p>{learning.lastSessionPlan.topic} · {learning.lastSessionPlan.difficulty} · planned {learning.lastSessionPlan.plannedMinutes} min</p></section>}
+
       <section className="panel daily-progress-panel">
         <div className="section-heading"><div><span className="eyebrow">TODAY'S LEARNING GOAL</span><h3>{todayMinutes} / {goal} minutes</h3></div><span className="goal-ring"><Target size={17} /></span></div>
         <div className="goal-progress-track"><span style={{ width: goalPercent + '%' }} /></div>
@@ -51,7 +53,7 @@ export default function HomeDost({ learning, t, onSend, onBeginSession, onOpenCo
       </section>
 
       <section className="panel chat-panel">
-        <div className="section-heading"><div><span className="eyebrow">ASK · EXPLORE · UNDERSTAND</span><h3>Talk to AI Dost</h3></div><span className="online-chip"><span /> LOCAL QUICK TUTOR</span></div>
+        <div className="section-heading"><div><span className="eyebrow">ASK · EXPLORE · UNDERSTAND</span><h3>Talk to Conceptify</h3></div><span className="online-chip"><span /> LOCAL TUTOR</span></div>
         <div className="chat-preview">{latestMessages.length === 0 ? <div className="chat-bubble assistant"><span className="bubble-avatar"><Bot size={15} /></span><p>Namaste! I can help you break a topic into small, clear steps. What are you learning today?</p></div> : latestMessages.map((item) => <div className={'chat-bubble ' + item.role} key={item.id}>{item.role === 'assistant' && <span className="bubble-avatar"><Bot size={15} /></span>}<p>{item.text}</p><time>{item.timestamp ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</time></div>)}</div>
         <form className="chat-input-row" onSubmit={submit}><input value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Ask anything..." aria-label="Ask AI Dost a question" maxLength={500} /><button type="submit" aria-label="Send message" disabled={!prompt.trim()}><Send size={17} /></button>{speechSupported && <button type="button" aria-label="Use voice input" onClick={startVoice}><Mic size={16} /></button>}</form>
         <div className="suggestion-row">{suggestions.map((suggestion) => <button type="button" key={suggestion} onClick={() => onSend(suggestion)}>{suggestion}</button>)}</div>

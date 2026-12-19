@@ -8,7 +8,7 @@ const options = [
   'A keyboard shortcut used to save a file'
 ];
 
-export default function AICourse({ onBack, onComplete }) {
+export default function AICourse({ onBack, onComplete, onIncorrect = () => {} }) {
   const [answer, setAnswer] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [rewarded, setRewarded] = useState(false);
@@ -23,6 +23,7 @@ export default function AICourse({ onBack, onComplete }) {
         ? 'AI systems use data and methods such as machine learning to recognise patterns, make predictions or generate useful outputs.'
         : 'Think about the kinds of tasks people normally do with intelligence: recognising patterns, understanding language or making predictions.'
     });
+    if (!correct) onIncorrect();
     if (correct && !rewarded) {
       setRewarded(true);
       onComplete();

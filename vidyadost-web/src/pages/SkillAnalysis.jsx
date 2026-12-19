@@ -59,7 +59,11 @@ export default function SkillAnalysis({ learning }) {
   const courseValues = Object.values(learning.courseProgress || {});
   const courseAverage = courseValues.length ? Math.round(courseValues.reduce((sum, value) => sum + value, 0) / courseValues.length) : 0;
   const completed = learning.completedActivities || 0;
-  const accuracy = completed ? Math.round((completed / Math.max(1, completed + (learning.incorrectAnswers || 0))) * 100) : 0;
+  const accuracy = completed + (learning.incorrectAnswers || 0) ? Math.round((completed / Math.max(1, completed + (learning.incorrectAnswers || 0))) * 100) : 0;
+  const categoryAccuracy = (done, failed) => done + failed ? Math.round(done / (done + failed) * 100) : 0;
+  const codingAccuracy = categoryAccuracy(learning.codingCompleted || 0, learning.codingIncorrect || 0);
+  const languageAccuracy = categoryAccuracy(learning.languageCompleted || 0, learning.languageIncorrect || 0);
+  const quizAccuracy = categoryAccuracy(learning.boardCompleted || 0, learning.boardIncorrect || 0);
   const goalMinutes = learning.dailyGoalMinutes || 10;
   const todayMinutes = daily[daily.length - 1].value;
   const goalPercent = Math.min(100, Math.round(todayMinutes / goalMinutes * 100));
@@ -114,7 +118,10 @@ export default function SkillAnalysis({ learning }) {
       <section className="analysis-bottom-grid">
         <div className="mini-insight"><span>COURSE PROGRESS</span><strong>{courseAverage}%</strong><small>Average across featured courses</small></div>
         <div className="mini-insight"><span>DAILY GOAL</span><strong>{goalPercent}%</strong><small>{todayMinutes}/{goalMinutes} minutes today</small></div>
-        <div className="mini-insight"><span>COMPLETION SIGNAL</span><strong>{accuracy}%</strong><small>Based on completed activity records</small></div>
+        <div className="mini-insight"><span>LANGUAGE ACCURACY</span><strong>{languageAccuracy}%</strong><small>{learning.languageCompleted || 0} complete · {learning.languageIncorrect || 0} misses</small></div>
+        <div className="mini-insight"><span>CODING ACCURACY</span><strong>{codingAccuracy}%</strong><small>{learning.codingCompleted || 0} complete · {learning.codingIncorrect || 0} failed runs</small></div>
+        <div className="mini-insight"><span>QUIZ ACCURACY</span><strong>{quizAccuracy}%</strong><small>{learning.boardCompleted || 0} passed · {learning.boardIncorrect || 0} incorrect</small></div>
+        <div className="mini-insight"><span>OVERALL SIGNAL</span><strong>{accuracy}%</strong><small>{completed} completed · {learning.incorrectAnswers || 0} incorrect attempts</small></div>
       </section>
       <section className="insight-strip"><span className="insight-spark"><TrendingUp size={17} /></span><div><strong>Keep your learning balanced</strong><p>Try one short activity from a different subject next.</p></div></section>
     </div>

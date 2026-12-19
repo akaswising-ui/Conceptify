@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Calculator, CheckCircle2, ClipboardList, FileText, GraduationCap, Lightbulb, Sparkles } from 'lucide-react';
 import { boardOptions, classOptions, subjectOptions, studyContent } from '../data.js';
 
-export default function SchoolHub({ onBack, onComplete }) {
+export default function SchoolHub({ onBack, onComplete, onIncorrect = () => {} }) {
   const [board, setBoard] = useState('CBSE');
   const [schoolClass, setSchoolClass] = useState('7');
   const [subject, setSubject] = useState('Mathematics');
@@ -29,6 +29,7 @@ export default function SchoolHub({ onBack, onComplete }) {
     setSelectedAnswer(answer);
     const correct = answer === content.question.answer;
     setFeedback({ correct, message: content.question.explanation });
+    if (!correct) onIncorrect();
     if (correct && !rewarded) {
       setRewarded(true);
       onComplete();
