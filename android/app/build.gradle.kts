@@ -7,7 +7,7 @@ android {
     namespace = "com.conceptify.learning"
     compileSdk = 35
 
-    defaultConfig {
+    buildFeatures {\n        buildConfig = true\n    }\n\n    defaultConfig {
         applicationId = "com.conceptify.learning"
         minSdk = 23
         targetSdk = 35
