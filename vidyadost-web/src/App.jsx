@@ -178,9 +178,9 @@ export default function App() {
     <div className={'app-viewport theme-' + learning.theme}>
       <div className="app-shell">
         <header className="topbar">
-          <div className="brand-symbol"><span>V</span><i /></div>
+          <div className="brand-symbol"><span>C</span><i /></div>
           <div className="brand-copy">
-            <span className="eyebrow">VIDYADOST · LEARNING OS</span>
+            <span className="eyebrow">CONCEPTIFY · LEARNING OS</span>
             <h1>{title}</h1>
           </div>
           <div className="topbar-xp" aria-label={learning.xp + ' experience points'}>
