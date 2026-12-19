@@ -45,7 +45,6 @@ function normalizeState(parsed) {
     ...parsed,
     skills: hasRealActivity ? { ...initial.skills, ...(parsed.skills || {}) } : initial.skills,
     courseProgress: hasRealActivity ? { ...initial.courseProgress, ...(parsed.courseProgress || {}) } : initial.courseProgress,
-    languageProgress: { ...initial.languageProgress, ...(parsed.languageProgress || {}) },
     longestStreak: Math.max(Number(parsed.longestStreak) || 0, Number(parsed.streak) || 0),
     dailyGoalMinutes: Math.max(5, Math.min(180, Number(parsed.dailyGoalMinutes) || 10)),
     timeSpent: { ...initial.timeSpent, ...(parsed.timeSpent || {}) },
