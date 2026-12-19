@@ -50,3 +50,8 @@ Create a production build with `npm run build`; Vite writes the output to `dist/
 - `public/sw.js` — application shell cache for offline revisit support.
 
 The Android source and Android release workflow remain separate from this web module.
+
+
+### Coding editor update
+
+The code lab now includes six visible tracks, line numbers, Tab/Enter indentation helpers, reset, copy and locally persisted save controls. Saved snippets restore when a track is reopened. The Java entry is deliberately labelled as source-structure validation only; it is not represented as a working compiler. A secure server-side JVM runner with authenticated requests, container isolation and resource limits is still required for real Java execution.

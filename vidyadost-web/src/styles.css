@@ -305,6 +305,17 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .challenge-prompt { padding: 13px 3px 12px; }
 .challenge-prompt h3 { margin: 5px 0; font-size: 14px; }
 .challenge-prompt p { margin: 0; color: #8ea8ba; font-size: 9px; line-height: 1.5; }
+
+.editor-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-left: 1px solid rgba(103,165,195,.12); border-right: 1px solid rgba(103,165,195,.12); background: #091724; color: #7898aa; font-size: 8px; }
+.editor-tools > div { display: flex; align-items: center; gap: 5px; }
+.editor-tools button { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 7px; border: 1px solid rgba(0,229,255,.16); border-radius: 7px; color: #a8d6e5; background: rgba(0,229,255,.05); font-size: 8px; font-weight: 800; }
+.editor-tools button:focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px; }
+.code-editor-layout { display: grid; grid-template-columns: 30px minmax(0,1fr); overflow: hidden; border: 1px solid rgba(103,165,195,.12); border-top: 0; border-radius: 0 0 9px 9px; background: #06111d; }
+.editor-gutter { overflow: hidden; margin: 0; padding: 13px 7px 13px 0; border-right: 1px solid rgba(103,165,195,.1); color: #527083; background: #081522; font: 10px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; text-align: right; user-select: none; }
+.code-editor-layout .code-editor { min-width: 0; min-height: 190px; margin: 0; padding: 13px 10px; border: 0; border-radius: 0; resize: vertical; white-space: pre; overflow-wrap: normal; }
+.editor-save-state { min-height: 16px; padding: 3px 2px 0; color: #68cbd5; font-size: 8px; }
+.runtime-notice { margin: 0 0 10px; padding: 9px 10px; border: 1px solid rgba(255,186,99,.23); border-radius: 8px; color: #efc58f; background: rgba(133,83,24,.12); font-size: 9px; line-height: 1.5; }
+
 .editor-topline, .console-heading { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid rgba(103, 165, 195, .12); border-radius: 9px 9px 0 0; color: #7195aa; background: #081522; font-size: 8px; font-weight: 900; letter-spacing: .1em; }
 .editor-topline span:first-child { display: flex; align-items: center; gap: 6px; }
 .editor-dot { width: 6px; height: 6px; border-radius: 50%; background: #42d7a8; box-shadow: 0 0 8px #42d7a8; }

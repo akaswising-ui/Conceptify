@@ -92,9 +92,13 @@ export default function App() {
       const selectedCourse = courseId || config.course;
       const courseProgress = { ...previous.courseProgress };
       const languageProgress = { ...(previous.languageProgress || {}) };
+      const codingProgress = { ...(previous.codingProgress || {}) };
       if (kind === 'language' && Object.prototype.hasOwnProperty.call(languageProgress, selectedCourse)) {
         languageProgress[selectedCourse] = Math.min(100, languageProgress[selectedCourse] + 10);
         if (selectedCourse === 'chinese') courseProgress.chinese = Math.min(100, courseProgress.chinese + 10);
+      } else if (kind === 'coding') {
+        codingProgress[selectedCourse] = Math.min(100, (codingProgress[selectedCourse] || 0) + 20);
+        if (selectedCourse === 'python' && Object.prototype.hasOwnProperty.call(courseProgress, 'python')) courseProgress.python = Math.min(100, courseProgress.python + (100 / 9));
       } else if (kind !== 'language' && Object.prototype.hasOwnProperty.call(courseProgress, selectedCourse)) {
         const courseSizes = { ai: 8, math: 12, python: 9 };
         courseProgress[selectedCourse] = Math.min(100, courseProgress[selectedCourse] + (100 / (courseSizes[selectedCourse] || 10)));
@@ -111,7 +115,7 @@ export default function App() {
       return {
         ...previous, xp: previous.xp + points, streak, longestStreak: Math.max(previous.longestStreak || 0, streak),
         lastActiveDate: today, timeSpent: { ...previous.timeSpent, [config.subject]: (previous.timeSpent[config.subject] || 0) + minutes },
-        skills, courseProgress, languageProgress, activityLog: [...(previous.activityLog || []), entry].slice(-500),
+        skills, courseProgress, languageProgress, codingProgress, activityLog: [...(previous.activityLog || []), entry].slice(-500),
         completedActivities: previous.completedActivities + 1,
         codingCompleted: previous.codingCompleted + (kind === 'coding' ? 1 : 0),
         languageCompleted: previous.languageCompleted + (kind === 'language' ? 1 : 0),
@@ -175,7 +179,7 @@ export default function App() {
       const imported = parsed.learning || parsed;
       if (!imported || typeof imported !== 'object' || !Number.isFinite(Number(imported.xp)) || !imported.courseProgress) throw new Error('Invalid backup format');
       const fresh = createInitialState();
-      const safeImport = { ...fresh, ...imported, timeSpent: { ...fresh.timeSpent, ...(imported.timeSpent || {}) }, skills: { ...fresh.skills, ...(imported.skills || {}) }, courseProgress: { ...fresh.courseProgress, ...(imported.courseProgress || {}) }, languageProgress: { ...fresh.languageProgress, ...(imported.languageProgress || {}) }, activityLog: Array.isArray(imported.activityLog) ? imported.activityLog.slice(-500) : [], chat: Array.isArray(imported.chat) ? imported.chat.slice(-100) : [], savedProjects: imported.savedProjects && typeof imported.savedProjects === 'object' ? imported.savedProjects : {} };
+      const safeImport = { ...fresh, ...imported, timeSpent: { ...fresh.timeSpent, ...(imported.timeSpent || {}) }, skills: { ...fresh.skills, ...(imported.skills || {}) }, courseProgress: { ...fresh.courseProgress, ...(imported.courseProgress || {}) }, languageProgress: { ...fresh.languageProgress, ...(imported.languageProgress || {}) }, codingProgress: { ...fresh.codingProgress, ...(imported.codingProgress || {}) }, activityLog: Array.isArray(imported.activityLog) ? imported.activityLog.slice(-500) : [], chat: Array.isArray(imported.chat) ? imported.chat.slice(-100) : [], savedProjects: imported.savedProjects && typeof imported.savedProjects === 'object' ? imported.savedProjects : {} };
       setLearning(safeImport);
       alert('Conceptify backup restored on this device.');
     } catch {

@@ -47,11 +47,13 @@ export const languageDrills = {
   ]
 };
 
-export const codingTracks = ['Python', 'JavaScript', 'HTML / CSS', 'Logic'];
+export const codingTracks = ['Python', 'JavaScript', 'HTML', 'CSS', 'Java', 'Logic'];
 export const starterCode = {
   Python: 'def add(a, b):\n    return a + b\n\nprint(add(3, 4))',
   JavaScript: 'function add(a, b) {\n  return a + b;\n}\n\nconsole.log("add(3, 4) =", add(3, 4));',
-  'HTML / CSS': '<main class="card">\n  <h1>Hello, learner!</h1>\n  <p>My first web card.</p>\n  <button>Keep learning</button>\n</main>',
+  HTML: '<main class="card">\n  <h1>Hello, learner!</h1>\n  <p>My first web card.</p>\n  <button>Keep learning</button>\n</main>',
+  CSS: '.card {\n  padding: 24px;\n  border-radius: 16px;\n  background: #ffffff;\n  color: #14253a;\n}',
+  Java: 'public class Main {\n    public static void main(String[] args) {\n        int first = 3;\n        int second = 4;\n        System.out.println(first + second);\n    }\n}',
   Logic: 'START\n  READ a, b\n  IF a + b > 5\n    PRINT "Large sum"\n  ELSE\n    PRINT "Small sum"\n  END IF\nEND'
 };
 

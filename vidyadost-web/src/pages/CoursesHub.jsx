@@ -81,7 +81,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
   }
 
   if (mode === 'coding') {
-    return <CodeLab savedProjects={learning.savedProjects || {}} onSaveProject={onSaveProject} onBack={backToOverview} onComplete={(details) => onRecordActivity('coding', 'python', details)} onIncorrect={() => onIncorrect('coding')} />;
+    return <CodeLab savedProjects={learning.savedProjects || {}} codingProgress={learning.codingProgress || {}} onSaveProject={onSaveProject} onBack={backToOverview} onComplete={(details) => onRecordActivity('coding', details.courseId || 'python', details)} onIncorrect={() => onIncorrect('coding')} />;
   }
 
   if (mode === 'boards') {

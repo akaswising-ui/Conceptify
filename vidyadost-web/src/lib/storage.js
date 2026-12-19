@@ -21,6 +21,7 @@ export function createInitialState() {
     timeSpent: { Math: 0, Coding: 0, Lang: 0 },
     skills: { Logic: 0, Creativity: 0, Focus: 0 },
     courseProgress: { ai: 0, math: 0, chinese: 0, python: 0 },
+    codingProgress: { python: 0, javascript: 0, html: 0, css: 0, java: 0, logic: 0 },
     languageProgress: { chinese: 0, english: 0, spanish: 0, french: 0, japanese: 0, hindi: 0, sanskrit: 0 },
     completedActivities: 0,
     codingCompleted: 0,
