@@ -21,7 +21,7 @@ Create a production build with `npm run build`; Vite writes the output to `dist/
 - Session planner for AI Tutor, Maths, Language, Coding, School Board, Revision, Daily Challenge and Mock Examination entry flows.
 - Four featured courses: Intro to AI, Advanced Maths, Chinese HSK1 and Python Basics.
 - Language drills for Chinese, English, Spanish, French, Japanese, Hindi and Sanskrit. A language lesson rewards XP only after all of its questions are answered correctly.
-- Interactive coding challenges for Python, JavaScript, HTML/CSS and Logic. The current Python/Logic activities are guided validators, not general language runtimes; Java compiler execution is not included.
+- Interactive coding editor tracks for Python, JavaScript, HTML/CSS, Logic and Java. Code Lab supports local project save/load, copy and reset controls. Java source editing is available, but Java compilation is deliberately disabled because no secure Java runner backend is configured. Python/Logic activities are guided validators, not general language runtimes.
 - School-board revision starter content for CBSE, ICSE, ISC, HBSE, UP, Maharashtra, Rajasthan and an extensible Other State Board option, Classes 6–12, and a broad subject selector.
 - Analysis charts calculated from successfully completed activity records, with daily/weekly/monthly filters, weekly activity and goal progress.
 - XP, streak, course completion indicators, practice hearts, achievements and an activity history ledger.
@@ -32,7 +32,7 @@ Create a production build with `npm run build`; Vite writes the output to `dist/
 
 - AI Dost is a **local deterministic study helper** in this build. No remote generative-AI model, hosted inference endpoint, cloud account service or cloud sync is configured. It must not be treated as a general-purpose AI model.
 - Browser speech recognition is shown only where the browser exposes a supported API. Text-to-speech, image question understanding and PDF extraction are not wired to an AI service.
-- Java is not included as a code execution track. Python and Logic use challenge-specific validators rather than Python/Logic interpreters. JavaScript runs in a sandboxed browser frame; HTML/CSS uses an isolated preview.
+- Java is present as an editable coding track, but it is not compiled or executed in this build because no secure Java runner backend is configured. Python and Logic use challenge-specific validators rather than Python/Logic interpreters. JavaScript runs in a sandboxed browser frame; HTML/CSS uses an isolated preview. Code Lab supports local save/load, copy and reset actions.
 - School-board pages contain editable starter learning material, not a verified complete official syllabus for every board, class and academic year. Board/class selectors are organizational filters; content must be verified against the current official textbooks before being represented as official.
 - In-app notifications are displayed in the application. Scheduled background push notifications and cloud messaging are not configured.
 - Offline support caches the web shell and stores progress locally. It does not include a local LLM, remote synchronization or guaranteed offline access to every future route before that route has been cached.
