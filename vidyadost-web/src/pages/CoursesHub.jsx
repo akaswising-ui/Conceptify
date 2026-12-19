@@ -5,6 +5,7 @@ import LanguageDrill from '../components/LanguageDrill.jsx';
 import CodeLab from '../components/CodeLab.jsx';
 import SchoolHub from '../components/SchoolHub.jsx';
 import AICourse from '../components/AICourse.jsx';
+import CourseDetail from '../components/CourseDetail.jsx';
 import './CoursesHub.css';
 
 const modules = [
@@ -13,9 +14,10 @@ const modules = [
   { id: 'boards', title: 'Indian School Boards', subtitle: 'Notes, formulas, MCQs and revision sets.', detail: 'Class 6–12', icon: GraduationCap, tone: 'blue' }
 ];
 
-export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts }) {
+export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts, onSaveProject }) {
   const [mode, setMode] = useState('overview');
   const [selectedLanguage, setSelectedLanguage] = useState('chinese');
+  const [selectedCourse, setSelectedCourse] = useState('ai');
 
   useEffect(() => {
     if (initialMode && initialMode !== 'overview') {
@@ -28,9 +30,21 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
   const backToOverview = () => setMode('overview');
 
   const openFeaturedCourse = (courseId) => {
-    const destination = { ai: 'ai', math: 'boards', chinese: 'language', python: 'coding' };
-    setMode(destination[courseId] || 'overview');
+    setSelectedCourse(courseId);
+    setMode('detail');
   };
+
+  const startCourseLesson = (courseId) => {
+    if (courseId === 'ai') setMode('ai');
+    else if (courseId === 'math') setMode('boards');
+    else if (courseId === 'chinese') { setSelectedLanguage('chinese'); setMode('language-drill'); }
+    else if (courseId === 'python') setMode('coding');
+    else setMode('overview');
+  };
+
+  if (mode === 'detail') {
+    return <CourseDetail courseId={selectedCourse} progress={learning.courseProgress[selectedCourse] || 0} onBack={backToOverview} onStart={startCourseLesson} />;
+  }
 
   if (mode === 'ai') {
     return <AICourse onBack={backToOverview} onComplete={(details) => onRecordActivity('course', 'ai', details)} onIncorrect={() => onIncorrect('course')} />;
@@ -67,7 +81,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
   }
 
   if (mode === 'coding') {
-    return <CodeLab onBack={backToOverview} onComplete={(details) => onRecordActivity('coding', 'python', details)} onIncorrect={() => onIncorrect('coding')} />;
+    return <CodeLab savedProjects={learning.savedProjects || {}} onSaveProject={onSaveProject} onBack={backToOverview} onComplete={(details) => onRecordActivity('coding', 'python', details)} onIncorrect={() => onIncorrect('coding')} />;
   }
 
   if (mode === 'boards') {
