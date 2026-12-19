@@ -59,7 +59,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
         languageId={selectedLanguage}
         hearts={learning.hearts}
         onBack={() => setMode('language')}
-        onComplete={() => onRecordActivity('language', selectedLanguage === 'chinese' ? 'chinese' : undefined)}
+        onComplete={() => onRecordActivity('language', selectedLanguage)}
         onLoseHeart={onLoseHeart}
         onRestoreHearts={onRestoreHearts}
       />

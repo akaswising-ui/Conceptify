@@ -91,9 +91,13 @@ export default function App() {
       const streak = previous.lastActiveDate === today ? previous.streak : previous.lastActiveDate === yesterday ? previous.streak + 1 : 1;
       const selectedCourse = courseId || config.course;
       const courseProgress = { ...previous.courseProgress };
-      if (Object.prototype.hasOwnProperty.call(courseProgress, selectedCourse)) {
-        const courseSizes = { ai: 8, math: 12, chinese: 10, python: 9 };
-        courseProgress[selectedCourse] = Math.min(100, courseProgress[selectedCourse] + (100 / courseSizes[selectedCourse]));
+      const languageProgress = { ...(previous.languageProgress || {}) };
+      if (kind === 'language' && Object.prototype.hasOwnProperty.call(languageProgress, selectedCourse)) {
+        languageProgress[selectedCourse] = Math.min(100, languageProgress[selectedCourse] + 10);
+        if (selectedCourse === 'chinese') courseProgress.chinese = Math.min(100, courseProgress.chinese + 10);
+      } else if (kind !== 'language' && Object.prototype.hasOwnProperty.call(courseProgress, selectedCourse)) {
+        const courseSizes = { ai: 8, math: 12, python: 9 };
+        courseProgress[selectedCourse] = Math.min(100, courseProgress[selectedCourse] + (100 / (courseSizes[selectedCourse] || 10)));
       }
       const skills = { ...previous.skills };
       const deltas = kind === 'coding' ? { Logic: 2, Creativity: 2, Focus: 1 } : kind === 'language' ? { Logic: 1, Creativity: 1, Focus: 2 } : { Logic: 2, Creativity: 1, Focus: 2 };
@@ -107,7 +111,7 @@ export default function App() {
       return {
         ...previous, xp: previous.xp + points, streak, longestStreak: Math.max(previous.longestStreak || 0, streak),
         lastActiveDate: today, timeSpent: { ...previous.timeSpent, [config.subject]: (previous.timeSpent[config.subject] || 0) + minutes },
-        skills, courseProgress, activityLog: [...(previous.activityLog || []), entry].slice(-500),
+        skills, courseProgress, languageProgress, activityLog: [...(previous.activityLog || []), entry].slice(-500),
         completedActivities: previous.completedActivities + 1,
         codingCompleted: previous.codingCompleted + (kind === 'coding' ? 1 : 0),
         languageCompleted: previous.languageCompleted + (kind === 'language' ? 1 : 0),
@@ -160,7 +164,7 @@ export default function App() {
     anchor.href = url;
     anchor.download = 'conceptify-learning-backup.json';
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
   const importData = async (file) => {
