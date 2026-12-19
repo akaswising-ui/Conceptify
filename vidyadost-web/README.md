@@ -1,46 +1,52 @@
-# Conceptify Web
+# Conceptify
 
-A mobile-first learning companion built as an independent React + Vite module inside the AI-Dost-Android repository. It does not modify the Android release pipeline or replace the native Android source.
+Conceptify is a mobile-first learning studio in the `vidyadost-web/` directory of this repository. It preserves the original four-screen design language: Home, Analysis, Courses and Profile, with a persistent bottom dock and dark cyan/blue visual system.
 
 ## Run locally
 
 Requirements: Node.js 20 or newer and npm.
 
-1. Open a terminal in this directory.
-2. Run npm install.
-3. Run npm run dev.
-4. Open the local URL printed by Vite.
+```sh
+cd vidyadost-web
+npm install
+npm run dev
+```
 
-Create a production build with npm run build. The output is written to dist/.
+Create a production build with `npm run build`; Vite writes the output to `dist/`.
 
-## Included learning flows
+## Implemented in this branch
 
-- Home: AI Dost greeting, local quick-tutor prompts, recent chat history, session entry point, XP, streak and hearts.
-- Analysis: subject time donut chart and Logic / Creativity / Focus proficiency bars.
-- Courses: Intro to AI, Advanced Maths, Chinese HSK1 and Python Basics progress cards.
-- Language Studio: Chinese, English, Spanish, French, Japanese, and Hindi / Sanskrit starter drills with multiple-choice and word-tile questions.
-- Code Lab: Python guided function checks, JavaScript execution in a restricted sandboxed frame, HTML/CSS isolated preview, and a Logic challenge validator.
-- School Hub: CBSE, ICSE / ISC, HBSE, UP, Maharashtra and Rajasthan board selectors; Class 6–12; subject and chapter filters; notes, formulas, MCQs and practice sets.
-- Profile: editable student name, theme, notification and sound preferences, Hindi / English UI preference, achievements.
+- Four-tab application shell with Conceptify branding, responsive mobile layout, search and in-app notifications.
+- AI Dost local tutor with arithmetic and topic-specific explanations, saved conversation history and optional browser speech input.
+- Session planner for AI Tutor, Maths, Language, Coding, School Board, Revision, Daily Challenge and Mock Examination entry flows.
+- Four featured courses: Intro to AI, Advanced Maths, Chinese HSK1 and Python Basics.
+- Language drills for Chinese, English, Spanish, French, Japanese, Hindi and Sanskrit. A language lesson rewards XP only after all of its questions are answered correctly.
+- Interactive coding challenges for Python, JavaScript, HTML/CSS and Logic. The current Python/Logic activities are guided validators, not general language runtimes; Java compiler execution is not included.
+- School-board revision starter content for CBSE, ICSE, ISC, HBSE, UP, Maharashtra, Rajasthan and an extensible Other State Board option, Classes 6–12, and a broad subject selector.
+- Analysis charts calculated from successfully completed activity records, with daily/weekly/monthly filters, weekly activity and goal progress.
+- XP, streak, course completion indicators, practice hearts, achievements and an activity history ledger.
+- IndexedDB persistence with a localStorage fallback and JSON export/import controls.
+- PWA shell caching for repeat visits and basic offline navigation after the app has been loaded once.
 
-## State and privacy
+## Honest service boundaries
 
-XP, streak, hearts, chat history, course progress, time spent, skill indicators and profile preferences are saved in browser localStorage. No login, cloud sync, analytics endpoint or AI-provider API is configured. The AI Dost chat is a small local study helper in this starter implementation, not a connected generative-AI service.
+- AI Dost is a **local deterministic study helper** in this build. No remote generative-AI model, hosted inference endpoint, cloud account service or cloud sync is configured. It must not be treated as a general-purpose AI model.
+- Browser speech recognition is shown only where the browser exposes a supported API. Text-to-speech, image question understanding and PDF extraction are not wired to an AI service.
+- Java is not included as a code execution track. Python and Logic use challenge-specific validators rather than Python/Logic interpreters. JavaScript runs in a sandboxed browser frame; HTML/CSS uses an isolated preview.
+- School-board pages contain editable starter learning material, not a verified complete official syllabus for every board, class and academic year. Board/class selectors are organizational filters; content must be verified against the current official textbooks before being represented as official.
+- In-app notifications are displayed in the application. Scheduled background push notifications and cloud messaging are not configured.
+- Offline support caches the web shell and stores progress locally. It does not include a local LLM, remote synchronization or guaranteed offline access to every future route before that route has been cached.
+- Authentication, password recovery, account deletion on a server, secure account credential storage and a hosted backend API are not configured. Data deletion in the app clears the local browser copy only.
 
-Python and Logic activities use guided validators for the included starter challenges rather than a general-purpose interpreter. JavaScript runs in a sandboxed iframe with network connections blocked by the frame CSP. HTML/CSS previews also run in an isolated frame. Do not paste secrets or sensitive information into the code editor.
+## Structure
 
-The included school notes, formulas and questions are starter practice material. They are not a complete or officially verified board syllabus; learners should use the current official board syllabus and textbooks for full coverage.
+- `src/App.jsx` — application shell, session routing, tutor, activity ledger and local backup flow.
+- `src/components/SessionPlanner.jsx` — configurable learning session selector.
+- `src/components/UtilityCenter.jsx` — in-app search and notifications.
+- `src/data.js` — editable course, language, coding and board starter data.
+- `src/lib/storage.js` — IndexedDB and localStorage persistence.
+- `src/pages/` — Home, Analysis, Courses and Profile.
+- `src/styles.css` — neon glass UI and responsive components.
+- `public/sw.js` — application shell cache for offline revisit support.
 
-## Project layout
-
-- src/App.jsx — application shell, tab navigation, persistent learning state and local tutor.
-- src/data.js — featured courses, language drills, coding tracks and starter school content.
-- src/lib/storage.js — local persistence and initial state.
-- src/components/BottomNav.jsx — persistent four-tab navigation.
-- src/components/LanguageDrill.jsx — interactive language practice.
-- src/components/CodeLab.jsx — coding editor, guided checks and isolated previews.
-- src/components/SchoolHub.jsx — board, class, subject and study-tool selectors.
-- src/pages/ — Home, Analysis, Courses and Profile screens.
-- src/styles.css — dark neon responsive design system.
-
-The Android app and its existing build workflow remain at the repository root.
+The Android source and Android release workflow remain separate from this web module.

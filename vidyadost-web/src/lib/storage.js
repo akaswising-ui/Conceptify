@@ -1,9 +1,15 @@
-const STORAGE_KEY = 'vidyadost-learning-state-v1';
+const STORAGE_KEY = 'conceptify-learning-state-v2';
+const LEGACY_STORAGE_KEY = 'vidyadost-learning-state-v1';
+const DB_NAME = 'conceptify-learning';
+const DB_VERSION = 1;
+const STORE_NAME = 'state';
+const STATE_RECORD_KEY = 'primary';
 
 export function createInitialState() {
   return {
     xp: 0,
     streak: 0,
+    longestStreak: 0,
     lastActiveDate: null,
     hearts: 5,
     language: 'English',
@@ -13,41 +19,105 @@ export function createInitialState() {
     studentName: 'Student',
     joinedAt: new Date().toISOString(),
     timeSpent: { Math: 0, Coding: 0, Lang: 0 },
-    skills: { Logic: 18, Creativity: 22, Focus: 16 },
-    courseProgress: { ai: 18, math: 28, chinese: 12, python: 22 },
+    skills: { Logic: 0, Creativity: 0, Focus: 0 },
+    courseProgress: { ai: 0, math: 0, chinese: 0, python: 0 },
     completedActivities: 0,
     codingCompleted: 0,
     languageCompleted: 0,
     boardCompleted: 0,
-    chat: []
+    dailyGoalMinutes: 10,
+    reminderTime: '18:00',
+    activityLog: [],
+    chat: [],
+    savedProjects: {},
+    searchHistory: [],
+    reminders: []
   };
 }
 
-export function loadLearningState() {
+function normalizeState(parsed) {
   const initial = createInitialState();
+  if (!parsed || typeof parsed !== 'object') return initial;
+  return {
+    ...initial,
+    ...parsed,
+    longestStreak: Math.max(Number(parsed.longestStreak) || 0, Number(parsed.streak) || 0),
+    dailyGoalMinutes: Math.max(5, Math.min(180, Number(parsed.dailyGoalMinutes) || 10)),
+    timeSpent: { ...initial.timeSpent, ...(parsed.timeSpent || {}) },
+    skills: { ...initial.skills, ...(parsed.skills || {}) },
+    courseProgress: { ...initial.courseProgress, ...(parsed.courseProgress || {}) },
+    activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog.slice(-500) : [],
+    chat: Array.isArray(parsed.chat) ? parsed.chat.slice(-100) : [],
+    searchHistory: Array.isArray(parsed.searchHistory) ? parsed.searchHistory.slice(0, 12) : [],
+    reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+    savedProjects: parsed.savedProjects && typeof parsed.savedProjects === 'object' ? parsed.savedProjects : {}
+  };
+}
+
+function readLocalState() {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return initial;
-    const parsed = JSON.parse(saved);
-    return {
-      ...initial,
-      ...parsed,
-      timeSpent: { ...initial.timeSpent, ...(parsed.timeSpent || {}) },
-      skills: { ...initial.skills, ...(parsed.skills || {}) },
-      courseProgress: { ...initial.courseProgress, ...(parsed.courseProgress || {}) },
-      chat: Array.isArray(parsed.chat) ? parsed.chat.slice(-16) : []
-    };
+    const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+    return saved ? normalizeState(JSON.parse(saved)) : createInitialState();
   } catch {
-    return initial;
+    return createInitialState();
+  }
+}
+
+function openDatabase() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+    request.onblocked = () => resolve(null);
+  });
+}
+
+export function loadLearningState() {
+  return readLocalState();
+}
+
+export async function hydrateLearningState() {
+  const local = readLocalState();
+  const db = await openDatabase();
+  if (!db) return local;
+  try {
+    const stored = await new Promise((resolve) => {
+      const transaction = db.transaction(STORE_NAME, 'readonly');
+      const request = transaction.objectStore(STORE_NAME).get(STATE_RECORD_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => resolve(null);
+    });
+    db.close();
+    if (!stored || typeof stored !== 'object') return local;
+    const merged = normalizeState({ ...local, ...stored });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch { /* IndexedDB remains the durable copy. */ }
+    return merged;
+  } catch {
+    db.close();
+    return local;
   }
 }
 
 export function saveLearningState(state) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage can be disabled or full; the app remains usable for this session.
-  }
+  const normalized = normalizeState(state);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized)); } catch { /* Keep the current session usable. */ }
+  openDatabase().then((db) => {
+    if (!db) return;
+    try {
+      const transaction = db.transaction(STORE_NAME, 'readwrite');
+      transaction.objectStore(STORE_NAME).put(normalized, STATE_RECORD_KEY);
+      transaction.oncomplete = () => db.close();
+      transaction.onerror = () => db.close();
+      transaction.onabort = () => db.close();
+    } catch {
+      db.close();
+    }
+  });
 }
 
 export function getLocalDateKey(date = new Date()) {
