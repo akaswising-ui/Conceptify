@@ -74,15 +74,15 @@ export default function App() {
 
   const recordActivity = (kind, courseId, details = {}) => {
     const defaults = {
-      coding: { points: 35, minutes: 10, subject: 'Coding', course: 'python' },
-      board: { points: 20, minutes: 8, subject: 'Math', course: 'math' },
-      language: { points: 15, minutes: 5, subject: 'Lang', course: 'chinese' },
-      course: { points: 10, minutes: 3, subject: 'Math', course: 'ai' },
-      tutor: { points: 5, minutes: 2, subject: 'Math', course: 'ai' }
+      coding: { points: 35, subject: 'Coding', course: 'python' },
+      board: { points: 20, subject: 'Math', course: 'math' },
+      language: { points: 15, subject: 'Lang', course: 'chinese' },
+      course: { points: 10, subject: 'Math', course: 'ai' },
+      tutor: { points: 5, subject: 'Math', course: 'ai' }
     };
     const config = defaults[kind] || defaults.course;
     const points = Number.isFinite(details.points) ? details.points : config.points;
-    const minutes = Number.isFinite(details.minutes) ? details.minutes : config.minutes;
+    const minutes = Number.isFinite(details.minutes) ? Math.max(0, details.minutes) : 0;
     const today = getLocalDateKey();
     const yesterdayDate = new Date();
     yesterdayDate.setDate(yesterdayDate.getDate() - 1);

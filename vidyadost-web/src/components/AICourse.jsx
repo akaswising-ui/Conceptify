@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, BrainCircuit, CheckCircle2, Sparkles, XCircle } from 'lucide-react';
 
 const options = [
@@ -9,6 +9,7 @@ const options = [
 ];
 
 export default function AICourse({ onBack, onComplete, onIncorrect = () => {} }) {
+  const startedAt = useRef(Date.now());
   const [answer, setAnswer] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [rewarded, setRewarded] = useState(false);
@@ -26,7 +27,7 @@ export default function AICourse({ onBack, onComplete, onIncorrect = () => {} })
     if (!correct) onIncorrect();
     if (correct && !rewarded) {
       setRewarded(true);
-      onComplete();
+      onComplete({ minutes: Math.round((Date.now() - startedAt.current) / 6000) / 10 });
     }
   };
 

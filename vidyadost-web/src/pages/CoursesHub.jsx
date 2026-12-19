@@ -33,7 +33,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
   };
 
   if (mode === 'ai') {
-    return <AICourse onBack={backToOverview} onComplete={() => onRecordActivity('course', 'ai')} onIncorrect={() => onIncorrect('course')} />;
+    return <AICourse onBack={backToOverview} onComplete={(details) => onRecordActivity('course', 'ai', details)} onIncorrect={() => onIncorrect('course')} />;
   }
 
   if (mode === 'language') {
@@ -59,7 +59,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
         languageId={selectedLanguage}
         hearts={learning.hearts}
         onBack={() => setMode('language')}
-        onComplete={() => onRecordActivity('language', selectedLanguage)}
+        onComplete={(details) => onRecordActivity('language', selectedLanguage, details)}
         onLoseHeart={onLoseHeart}
         onRestoreHearts={onRestoreHearts}
       />
@@ -67,11 +67,11 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
   }
 
   if (mode === 'coding') {
-    return <CodeLab onBack={backToOverview} onComplete={() => onRecordActivity('coding', 'python')} onIncorrect={() => onIncorrect('coding')} />;
+    return <CodeLab onBack={backToOverview} onComplete={(details) => onRecordActivity('coding', 'python', details)} onIncorrect={() => onIncorrect('coding')} />;
   }
 
   if (mode === 'boards') {
-    return <SchoolHub onBack={backToOverview} onComplete={() => onRecordActivity('board', 'math')} onIncorrect={() => onIncorrect('board')} />;
+    return <SchoolHub onBack={backToOverview} onComplete={(details) => onRecordActivity('board', 'math', details)} onIncorrect={() => onIncorrect('board')} />;
   }
 
   return (

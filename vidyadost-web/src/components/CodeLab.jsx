@@ -5,6 +5,7 @@ import { codingTracks, starterCode } from '../data.js';
 const JS_RUNNER_DOCUMENT = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39; &#39;unsafe-eval&#39;; connect-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;"></head><body><script>window.addEventListener("message",function(event){if(!event.data||event.data.type!=="run-code")return;var logs=[];var safeConsole={log:function(){logs.push(Array.prototype.map.call(arguments,String).join(" "));},error:function(){logs.push("ERROR: "+Array.prototype.map.call(arguments,String).join(" "));}};try{var tests=new Function("console",event.data.code+"\\n; return typeof add === \\"function\\" ? [add(3,4),add(-2,2)] : null;")(safeConsole);window.parent.postMessage({type:"vidyadost-code-result",ok:Array.isArray(tests)&&tests[0]===7&&tests[1]===0,logs:logs,tests:tests}, "*");}catch(error){window.parent.postMessage({type:"vidyadost-code-result",ok:false,logs:logs,error:String(error)}, "*");}});</script></body></html>';
 
 export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) {
+  const startedAt = useRef(Date.now());
   const [track, setTrack] = useState('Python');
   const [code, setCode] = useState(starterCode.Python);
   const [result, setResult] = useState(null);
@@ -32,7 +33,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
       if (!ok) onIncorrect();
       if (ok && !rewarded) {
         setRewarded(true);
-        onComplete();
+        onComplete({ minutes: Math.round((Date.now() - startedAt.current) / 6000) / 10 });
       }
     };
     window.addEventListener('message', receive);
@@ -45,6 +46,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
     setResult(null);
     setPreviewDoc('');
     setRewarded(false);
+    startedAt.current = Date.now();
   };
 
   const run = () => {
@@ -70,7 +72,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
       if (!ok) onIncorrect();
       if (ok && !rewarded) {
         setRewarded(true);
-        onComplete();
+        onComplete({ minutes: Math.round((Date.now() - startedAt.current) / 6000) / 10 });
       }
       return;
     }

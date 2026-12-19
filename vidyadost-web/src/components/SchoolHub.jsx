@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, Calculator, CheckCircle2, ClipboardList, FileText, GraduationCap, Lightbulb, Sparkles } from 'lucide-react';
 import { boardOptions, classOptions, subjectOptions, studyContent } from '../data.js';
 
 export default function SchoolHub({ onBack, onComplete, onIncorrect = () => {} }) {
+  const startedAt = useRef(Date.now());
   const [board, setBoard] = useState('CBSE');
   const [schoolClass, setSchoolClass] = useState('7');
   const [subject, setSubject] = useState('Mathematics');
@@ -32,7 +33,7 @@ export default function SchoolHub({ onBack, onComplete, onIncorrect = () => {} }
     if (!correct) onIncorrect();
     if (correct && !rewarded) {
       setRewarded(true);
-      onComplete();
+      onComplete({ minutes: Math.round((Date.now() - startedAt.current) / 6000) / 10 });
     }
   };
 
@@ -41,6 +42,7 @@ export default function SchoolHub({ onBack, onComplete, onIncorrect = () => {} }
     setSelectedAnswer('');
     setFeedback(null);
     setRewarded(false);
+    startedAt.current = Date.now();
   };
 
   return (

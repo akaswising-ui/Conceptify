@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Heart, RotateCcw, Sparkles, XCircle } from 'lucide-react';
 import { languageDrills, languageTracks } from '../data.js';
 
 export default function LanguageDrill({ languageId, hearts, onBack, onComplete, onLoseHeart, onRestoreHearts }) {
   const track = languageTracks.find((item) => item.id === languageId) || languageTracks[0];
   const questions = useMemo(() => languageDrills[track.id] || languageDrills.chinese, [track.id]);
+  const startedAt = useRef(Date.now());
   const [questionIndex, setQuestionIndex] = useState(0);
   const [choice, setChoice] = useState('');
   const [selectedTiles, setSelectedTiles] = useState([]);
@@ -31,7 +32,7 @@ export default function LanguageDrill({ languageId, hearts, onBack, onComplete, 
     if (!feedback?.correct) return;
     if (questionIndex + 1 >= questions.length) {
       setComplete(true);
-      if (!rewarded) { onComplete(); setRewarded(true); }
+      if (!rewarded) { const minutes = Math.round((Date.now() - startedAt.current) / 6000) / 10; onComplete({ minutes }); setRewarded(true); }
       return;
     }
     setQuestionIndex((value) => value + 1);
@@ -42,7 +43,7 @@ export default function LanguageDrill({ languageId, hearts, onBack, onComplete, 
 
   const restart = () => {
     setQuestionIndex(0); setChoice(''); setSelectedTiles([]); setFeedback(null);
-    setComplete(false); setCorrectCount(0); setRewarded(false);
+    setComplete(false); setCorrectCount(0); setRewarded(false); startedAt.current = Date.now();
   };
 
   return (
