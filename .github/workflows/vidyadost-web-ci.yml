@@ -1,0 +1,29 @@
+name: Conceptify Web CI
+
+on:
+  pull_request:
+    paths:
+      - 'vidyadost-web/**'
+      - '.github/workflows/vidyadost-web-ci.yml'
+  push:
+    branches: [main, feature/vidyadost-learning-web]
+    paths:
+      - 'vidyadost-web/**'
+      - '.github/workflows/vidyadost-web-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vidyadost-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build
