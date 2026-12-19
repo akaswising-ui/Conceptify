@@ -20,17 +20,35 @@ permissions:
   contents: read
 
 concurrency:
-  group: ai-study-dost-\${{ github.ref }}
+  group: ai-study-dost-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  android:
-    name: Android build
-    if: \${{ hashFiles('AI-Study-Dost-v1.4.2-source.zip') != '' }}
+  prepare:
+    name: Check source archive
     runs-on: ubuntu-latest
     outputs:
-      signed: \${{ steps.secrets.outputs.signed }}
-      play_ready: \${{ steps.secrets.outputs.play_ready }}
+      has_source: ${{ steps.check.outputs.has_source }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        shell: bash
+        run: |
+          if [[ -f AI-Study-Dost-v1.4.2-source.zip ]]; then
+            echo "has_source=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_source=false" >> "$GITHUB_OUTPUT"
+            echo "Upload AI-Study-Dost-v1.4.2-source.zip to the repository root to enable Android builds."
+          fi
+
+  android:
+    name: Android build
+    needs: prepare
+    if: needs.prepare.outputs.has_source == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.secrets.outputs.signed }}
+      play_ready: ${{ steps.secrets.outputs.play_ready }}
     steps:
       - name: Checkout source and pipeline
         uses: actions/checkout@v4
@@ -65,7 +83,7 @@ jobs:
 
       - name: Configure optional Firebase Android services
         env:
-          GOOGLE_SERVICES_JSON_BASE64: \${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -76,11 +94,11 @@ jobs:
       - name: Configure release signing and Play credentials
         id: secrets
         env:
-          ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
-          PLAY_STORE_SERVICE_ACCOUNT_JSON: \${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_STORE_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
         shell: bash
         run: |
           set -euo pipefail
@@ -101,17 +119,26 @@ jobs:
           echo "signed=$signing_ready" >> "$GITHUB_OUTPUT"
           echo "play_ready=$play_ready" >> "$GITHUB_OUTPUT"
 
-      - name: Build and test Android app
+      - name: Build and run JVM tests and lint
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
           gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease
 
+      - name: Run Android instrumentation tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: cd "$PROJECT_DIR" && gradle --no-daemon connectedDebugAndroidTest
+
       - name: Stage APK and AAB outputs
         shell: bash
         env:
-          SIGNED_RELEASE: \${{ steps.secrets.outputs.signed }}
+          SIGNED_RELEASE: ${{ steps.secrets.outputs.signed }}
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
@@ -138,7 +165,8 @@ jobs:
 
   backend:
     name: Backend tests
-    if: \${{ hashFiles('AI-Study-Dost-v1.4.2-source.zip') != '' }}
+    needs: prepare
+    if: needs.prepare.outputs.has_source == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -160,8 +188,8 @@ jobs:
 
   github-release:
     name: Publish signed GitHub Release
-    needs: [android, backend]
-    if: \${{ startsWith(github.ref, 'refs/tags/v') && needs.android.outputs.signed == 'true' }}
+    needs: [prepare, android, backend]
+    if: ${{ needs.prepare.outputs.has_source == 'true' && startsWith(github.ref, 'refs/tags/v') && needs.android.outputs.signed == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -172,7 +200,7 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
-          name: AI Study Dost \${{ github.ref_name }}
+          name: AI Study Dost ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
@@ -181,8 +209,8 @@ jobs:
 
   google-play-publish:
     name: Optional Google Play upload
-    needs: [android, backend]
-    if: \${{ github.event_name == 'workflow_dispatch' && inputs.play_track != 'none' && needs.android.outputs.signed == 'true' && needs.android.outputs.play_ready == 'true' }}
+    needs: [prepare, android, backend]
+    if: ${{ needs.prepare.outputs.has_source == 'true' && github.event_name == 'workflow_dispatch' && inputs.play_track != 'none' && needs.android.outputs.signed == 'true' && needs.android.outputs.play_ready == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -192,19 +220,19 @@ jobs:
           name: ai-study-dost-1.4.2-builds
           path: dist
       - name: Upload signed AAB to a testing track
-        if: \${{ inputs.play_track != 'production' }}
+        if: ${{ inputs.play_track != 'production' }}
         uses: r0adkll/upload-google-play@v1.1.5
         with:
-          serviceAccountJsonPlainText: \${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
           packageName: com.aidstudydost.app
           releaseFiles: dist/signed/*.aab
-          tracks: \${{ inputs.play_track }}
+          tracks: ${{ inputs.play_track }}
           status: completed
       - name: Start staged production rollout
-        if: \${{ inputs.play_track == 'production' }}
+        if: ${{ inputs.play_track == 'production' }}
         uses: r0adkll/upload-google-play@v1.1.5
         with:
-          serviceAccountJsonPlainText: \${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
           packageName: com.aidstudydost.app
           releaseFiles: dist/signed/*.aab
           tracks: production
