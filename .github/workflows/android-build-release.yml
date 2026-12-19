@@ -1,57 +1,57 @@
-name: AI Study Dost Android CI and Release
+name: Conceptify Android APK
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
-    paths-ignore: ['docs/**', '*.md']
+    branches: [main, feature/vidyadost-learning-web]
+    paths:
+      - 'vidyadost-web/**'
+      - 'android/**'
+      - '.github/workflows/android-build-release.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'vidyadost-web/**'
+      - 'android/**'
+      - '.github/workflows/android-build-release.yml'
   workflow_dispatch:
-    inputs:
-      play_track:
-        description: 'Optional Google Play track. Choose none to only build/test.'
-        required: true
-        type: choice
-        default: none
-        options: [none, internal, alpha, beta, production]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ai-study-dost-${{ github.ref }}
+  group: conceptify-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  prepare:
-    name: Check source archive
+  build-apk:
+    name: Build Conceptify Android APK
     runs-on: ubuntu-latest
-    outputs:
-      has_source: ${{ steps.check.outputs.has_source }}
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - id: check
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: vidyadost-web/package.json
+
+      - name: Build the React application
+        working-directory: vidyadost-web
+        run: |
+          npm install
+          npm run build
+
+      - name: Package the web build into Android assets
         shell: bash
         run: |
-          if [[ -f AI-Study-Dost-v1.4.2-source.zip ]]; then
-            echo "has_source=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_source=false" >> "$GITHUB_OUTPUT"
-            echo "Upload AI-Study-Dost-v1.4.2-source.zip to the repository root to enable Android builds."
-          fi
-
-  android:
-    name: Android build
-    needs: prepare
-    if: needs.prepare.outputs.has_source == 'true'
-    runs-on: ubuntu-latest
-    outputs:
-      signed: ${{ steps.secrets.outputs.signed }}
-      play_ready: ${{ steps.secrets.outputs.play_ready }}
-    steps:
-      - name: Checkout source and pipeline
-        uses: actions/checkout@v4
+          set -euo pipefail
+          rm -rf android/app/src/main/assets/www
+          mkdir -p android/app/src/main/assets/www
+          cp -R vidyadost-web/dist/. android/app/src/main/assets/www/
+          test -s android/app/src/main/assets/www/index.html
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -59,183 +59,38 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK tools
+      - name: Install Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Gradle 9.6.0
-        uses: gradle/actions/setup-gradle@v6
+      - name: Install Android SDK Platform and Build Tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.6.0'
+          gradle-version: '8.9'
 
-      - name: Install Android SDK Platform 37 and Build Tools
-        run: sdkmanager "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+      - name: Run Android lint, unit tests and build debug APK
+        working-directory: android
+        run: |
+          gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 
-      - name: Verify source archive and extract
+      - name: Verify APK output
         shell: bash
         run: |
           set -euo pipefail
-          echo '2a3b92c1d3f6e6470132a7731e6d5cbf84d99e1079e88616407ac27864ea8004  AI-Study-Dost-v1.4.2-source.zip' | sha256sum --check --strict
-          unzip -t AI-Study-Dost-v1.4.2-source.zip
-          mkdir -p project-src
-          unzip -q AI-Study-Dost-v1.4.2-source.zip -d project-src
-          test -f project-src/AI-Study-Dost/app/build.gradle.kts
-          echo "PROJECT_DIR=$GITHUB_WORKSPACE/project-src/AI-Study-Dost" >> "$GITHUB_ENV"
-
-      - name: Configure optional Firebase Android services
-        env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ -n "\${GOOGLE_SERVICES_JSON_BASE64:-}" ]]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > "$PROJECT_DIR/app/google-services.json"
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          file "$APK"
+          if [[ "$(od -An -tx1 -N4 "$APK" | tr -d ' \n')" != "504b0304" ]]; then
+            echo "APK is not a valid ZIP-based Android package"
+            exit 1
           fi
 
-      - name: Configure release signing and Play credentials
-        id: secrets
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          PLAY_STORE_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          signing_ready=false
-          play_ready=false
-          if [[ -n "\${ANDROID_KEYSTORE_BASE64:-}" && -n "\${ANDROID_KEYSTORE_PASSWORD:-}" && -n "\${ANDROID_KEY_ALIAS:-}" && -n "\${ANDROID_KEY_PASSWORD:-}" ]]; then
-            key_path="$RUNNER_TEMP/ai-study-dost-upload-key.jks"
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key_path"
-            test -s "$key_path"
-            keytool -list -keystore "$key_path" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-            echo "ANDROID_KEYSTORE_PATH=$key_path" >> "$GITHUB_ENV"
-            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
-            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-            signing_ready=true
-          fi
-          if [[ "$signing_ready" == true && -n "\${PLAY_STORE_SERVICE_ACCOUNT_JSON:-}" ]]; then play_ready=true; fi
-          echo "signed=$signing_ready" >> "$GITHUB_OUTPUT"
-          echo "play_ready=$play_ready" >> "$GITHUB_OUTPUT"
-
-      - name: Build and run JVM tests and lint
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$PROJECT_DIR"
-          gradle --no-daemon clean testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease
-
-      - name: Run Android instrumentation tests on emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          script: cd "$PROJECT_DIR" && gradle --no-daemon connectedDebugAndroidTest
-
-      - name: Stage APK and AAB outputs
-        shell: bash
-        env:
-          SIGNED_RELEASE: ${{ steps.secrets.outputs.signed }}
-        run: |
-          set -euo pipefail
-          cd "$PROJECT_DIR"
-          mkdir -p "$GITHUB_WORKSPACE/dist/testing"
-          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/dist/testing/"
-          if [[ "$SIGNED_RELEASE" == true ]]; then
-            mkdir -p "$GITHUB_WORKSPACE/dist/signed"
-            cp app/build/outputs/apk/release/*.apk "$GITHUB_WORKSPACE/dist/signed/"
-            cp app/build/outputs/bundle/release/*.aab "$GITHUB_WORKSPACE/dist/signed/"
-          else
-            mkdir -p "$GITHUB_WORKSPACE/dist/unsigned-do-not-distribute"
-            cp app/build/outputs/apk/release/*.apk "$GITHUB_WORKSPACE/dist/unsigned-do-not-distribute/" || true
-            cp app/build/outputs/bundle/release/*.aab "$GITHUB_WORKSPACE/dist/unsigned-do-not-distribute/" || true
-            echo 'Unsigned release outputs are for local inspection only; do not distribute or upload to Play.' > "$GITHUB_WORKSPACE/dist/unsigned-do-not-distribute/NOTICE.txt"
-          fi
-
-      - name: Upload APK and AAB artifacts
+      - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ai-study-dost-1.4.2-builds
-          path: dist/**
+          name: Conceptify-Android-debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
-
-  backend:
-    name: Backend tests
-    needs: prepare
-    if: needs.prepare.outputs.has_source == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Verify archive and extract backend
-        run: |
-          set -euo pipefail
-          echo '2a3b92c1d3f6e6470132a7731e6d5cbf84d99e1079e88616407ac27864ea8004  AI-Study-Dost-v1.4.2-source.zip' | sha256sum --check --strict
-          mkdir -p project-src
-          unzip -q AI-Study-Dost-v1.4.2-source.zip -d project-src
-      - name: Install backend dependencies and run tests
-        working-directory: project-src/AI-Study-Dost/backend
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          python -m unittest -v test_security.py test_api.py
-
-  github-release:
-    name: Publish signed GitHub Release
-    needs: [prepare, android, backend]
-    if: ${{ needs.prepare.outputs.has_source == 'true' && startsWith(github.ref, 'refs/tags/v') && needs.android.outputs.signed == 'true' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: ai-study-dost-1.4.2-builds
-          path: dist
-      - uses: softprops/action-gh-release@v2
-        with:
-          name: AI Study Dost ${{ github.ref_name }}
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          files: |
-            dist/signed/*.apk
-            dist/signed/*.aab
-
-  google-play-publish:
-    name: Optional Google Play upload
-    needs: [prepare, android, backend]
-    if: ${{ needs.prepare.outputs.has_source == 'true' && github.event_name == 'workflow_dispatch' && inputs.play_track != 'none' && needs.android.outputs.signed == 'true' && needs.android.outputs.play_ready == 'true' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: ai-study-dost-1.4.2-builds
-          path: dist
-      - name: Upload signed AAB to a testing track
-        if: ${{ inputs.play_track != 'production' }}
-        uses: r0adkll/upload-google-play@v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
-          packageName: com.aidstudydost.app
-          releaseFiles: dist/signed/*.aab
-          tracks: ${{ inputs.play_track }}
-          status: completed
-      - name: Start staged production rollout
-        if: ${{ inputs.play_track == 'production' }}
-        uses: r0adkll/upload-google-play@v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
-          packageName: com.aidstudydost.app
-          releaseFiles: dist/signed/*.aab
-          tracks: production
-          status: inProgress
-          userFraction: 0.1
-          inAppUpdatePriority: 0
