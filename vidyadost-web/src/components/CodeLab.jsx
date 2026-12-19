@@ -4,14 +4,16 @@ import { codingTracks, starterCode } from '../data.js';
 
 const JS_RUNNER_DOCUMENT = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39; &#39;unsafe-eval&#39;; connect-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;"></head><body><script>window.addEventListener("message",function(event){if(!event.data||event.data.type!=="run-code")return;var logs=[];var safeConsole={log:function(){logs.push(Array.prototype.map.call(arguments,String).join(" "));},error:function(){logs.push("ERROR: "+Array.prototype.map.call(arguments,String).join(" "));}};try{var tests=new Function("console",event.data.code+"\\n; return typeof add === \\"function\\" ? [add(3,4),add(-2,2)] : null;")(safeConsole);window.parent.postMessage({type:"vidyadost-code-result",ok:Array.isArray(tests)&&tests[0]===7&&tests[1]===0,logs:logs,tests:tests}, "*");}catch(error){window.parent.postMessage({type:"vidyadost-code-result",ok:false,logs:logs,error:String(error)}, "*");}});</script></body></html>';
 
-export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) {
+export default function CodeLab({ savedProjects = {}, onSaveProject = () => {}, onBack, onComplete, onIncorrect = () => {} }) {
   const startedAt = useRef(Date.now());
   const [track, setTrack] = useState('Python');
   const [code, setCode] = useState(starterCode.Python);
   const [result, setResult] = useState(null);
   const [previewDoc, setPreviewDoc] = useState('');
   const [rewarded, setRewarded] = useState(false);
+  const [copyState, setCopyState] = useState('Copy');
   const runnerRef = useRef(null);
+  const savedCode = savedProjects?.[track]?.code;
 
   useEffect(() => {
     const receive = (event) => {
@@ -42,11 +44,28 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
 
   const changeTrack = (nextTrack) => {
     setTrack(nextTrack);
-    setCode(starterCode[nextTrack]);
+    setCode(savedProjects?.[nextTrack]?.code || starterCode[nextTrack] || (nextTrack === 'Java' ? 'public class Main {\\n    public static int add(int a, int b) {\\n        return a + b;\\n    }\\n\\n    public static void main(String[] args) {\\n        System.out.println(add(3, 4));\\n    }\\n}' : ''));
     setResult(null);
     setPreviewDoc('');
     setRewarded(false);
     startedAt.current = Date.now();
+  };
+
+  const resetCode = () => {
+    if (!window.confirm('Reset this editor to its starter code?')) return;
+    setCode(starterCode[track] || (track === 'Java' ? 'public class Main {\\n    public static int add(int a, int b) {\\n        return a + b;\\n    }\\n\\n    public static void main(String[] args) {\\n        System.out.println(add(3, 4));\\n    }\\n}' : ''));
+    setResult(null); setPreviewDoc(''); setRewarded(false);
+  };
+
+  const saveCode = () => {
+    onSaveProject(track, code);
+    setResult({ ok: false, lines: ['Project saved locally on this device.', 'Track: ' + track, 'Saved at: ' + new Date().toLocaleString()] });
+  };
+
+  const copyCode = async () => {
+    try { await navigator.clipboard.writeText(code); setCopyState('Copied'); }
+    catch { setCopyState('Clipboard unavailable'); }
+    window.setTimeout(() => setCopyState('Copy'), 1800);
   };
 
   const run = () => {
@@ -54,6 +73,10 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
     if (track === 'JavaScript') {
       runnerRef.current?.contentWindow?.postMessage({ type: 'run-code', code }, '*');
       setResult({ pending: true, lines: ['Running in a sandboxed browser frame…'] });
+      return;
+    }
+    if (track === 'Java') {
+      setResult({ ok: false, lines: ['Java source editing and local saving are available.', 'No Java compiler service is configured in this build.', 'The source was NOT compiled or executed. Connect a secured, resource-limited server-side Java runner to enable execution.'] });
       return;
     }
     if (track === 'Python') {
@@ -115,7 +138,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
       </section>
       <section className="panel code-panel">
         <div className="track-switcher">
-          {codingTracks.map((item) => <button type="button" key={item} className={track === item ? 'selected' : ''} onClick={() => changeTrack(item)}>{item}</button>)}
+          {[...codingTracks, 'Java'].map((item) => <button type="button" key={item} className={track === item ? 'selected' : ''} onClick={() => changeTrack(item)}>{item}</button>)}
         </div>
         <div className="challenge-prompt">
           <span className="eyebrow">CHALLENGE 01 · {track.toUpperCase()}</span>
@@ -124,7 +147,14 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
         </div>
         <div className="editor-topline"><span><span className="editor-dot" /> editor</span><span>{track === 'HTML / CSS' ? 'HTML' : track.toUpperCase()}</span></div>
         <textarea className="code-editor" spellCheck="false" value={code} onChange={(event) => { setCode(event.target.value); setResult(null); }} aria-label="Challenge code editor" />
-        <button type="button" className="primary-button full-button run-button" onClick={run}><Play size={15} fill="currentColor" /> Run Code <span>+35 XP</span></button>
+        <div className="editor-actions">
+          <button type="button" onClick={resetCode}><RotateCcw size={14} /> Reset</button>
+          <button type="button" onClick={copyCode}><Clipboard size={14} /> {copyState}</button>
+          <button type="button" onClick={saveCode}><Save size={14} /> Save project</button>
+          {savedCode && <span className="saved-indicator"><CheckCircle2 size={13} /> Saved version available</span>}
+        </div>
+        <button type="button" className="primary-button full-button run-button" onClick={run} disabled={track === 'Java'}><Play size={15} fill="currentColor" /> {track === 'Java' ? 'Java runtime not connected' : 'Run Code'} <span>{track === 'Java' ? 'NOT RUN' : '+35 XP'}</span></button>
+        {track === 'Java' && <p className="micro-note">Java editor and local saving work. Compilation is disabled until a secure Java execution backend is configured.</p>}
         {track === 'HTML / CSS' && previewDoc && (
           <div className="preview-wrap">
             <div className="editor-topline"><span>LIVE PREVIEW</span><span>ISOLATED FRAME</span></div>

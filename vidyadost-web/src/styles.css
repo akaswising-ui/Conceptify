@@ -422,3 +422,10 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .last-session-card p { margin: 4px 0 0; color: var(--muted); font-size: 8px; }
 .analysis-bottom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 410px) { .analysis-bottom-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Code Lab editor utilities */
+.editor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.editor-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border:1px solid rgba(148,163,184,.2);border-radius:9px;background:rgba(15,35,58,.75);color:#cbd5e1;font-size:12px}
+.editor-actions button:focus-visible{outline:2px solid #00e5ff;outline-offset:2px}
+.saved-indicator{display:inline-flex;align-items:center;gap:4px;color:#10b981;font-size:11px}
+@media(max-width:380px){.editor-actions button{flex:1}.saved-indicator{width:100%}}
