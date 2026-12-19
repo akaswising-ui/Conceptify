@@ -30,10 +30,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
             ]
       });
       if (!ok) onIncorrect();
-      if (!ok) onIncorrect();
-      if (!ok) onIncorrect();
-      if (!ok) onIncorrect();
-    if (ok && !rewarded) {
+      if (ok && !rewarded) {
         setRewarded(true);
         onComplete();
       }
@@ -70,6 +67,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
           ok ? 'Challenge checks passed for the supplied examples: 3 + 4 = 7 and -2 + 2 = 0.' : 'Edit the function and run the checks again.'
         ]
       });
+      if (!ok) onIncorrect();
       if (ok && !rewarded) {
         setRewarded(true);
         onComplete();
@@ -82,6 +80,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
       const hasOutput = /PRINT\s+"(?:Large|Small) sum"/i.test(code);
       const ok = hasInput && hasCondition && hasOutput;
       setResult({ ok, lines: [ok ? 'Logic flow checks passed.' : 'Check the READ, IF and PRINT steps.', 'The challenge expects an input pair, a condition and an output for each branch.'] });
+      if (!ok) onIncorrect();
       if (ok && !rewarded) {
         setRewarded(true);
         onComplete();
@@ -94,6 +93,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
     setPreviewDoc(doc);
     const ok = hasHeading && hasCard;
     setResult({ ok, lines: [ok ? 'Preview rendered.' : 'Preview rendered. For the challenge, include an h1 and a card element with class="card".', ok ? 'HTML challenge checks passed.' : 'Keep editing and run the checks again.'] });
+    if (!ok) onIncorrect();
     if (ok && !rewarded) {
       setRewarded(true);
       onComplete();
