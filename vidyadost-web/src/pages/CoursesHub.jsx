@@ -8,7 +8,7 @@ import AICourse from '../components/AICourse.jsx';
 import './CoursesHub.css';
 
 const modules = [
-  { id: 'language', title: 'Language Studio', subtitle: 'Daily words, bite-sized drills and streaks.', detail: '6 language paths', icon: Languages, tone: 'violet' },
+  { id: 'language', title: 'Language Studio', subtitle: 'Daily words, bite-sized drills and streaks.', detail: '7 language paths', icon: Languages, tone: 'violet' },
   { id: 'coding', title: 'Interactive Code Lab', subtitle: 'Write code, run guided checks and improve.', detail: '4 coding tracks', icon: Code2, tone: 'green' },
   { id: 'boards', title: 'Indian School Boards', subtitle: 'Notes, formulas, MCQs and revision sets.', detail: 'Class 6–12', icon: GraduationCap, tone: 'blue' }
 ];

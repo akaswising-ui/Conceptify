@@ -5,14 +5,14 @@ import { boardOptions, classOptions, subjectOptions, studyContent } from '../dat
 export default function SchoolHub({ onBack, onComplete }) {
   const [board, setBoard] = useState('CBSE');
   const [schoolClass, setSchoolClass] = useState('7');
-  const [subject, setSubject] = useState('Maths');
+  const [subject, setSubject] = useState('Mathematics');
   const [chapter, setChapter] = useState('');
   const [tool, setTool] = useState('notes');
   const [selectedAnswer, setSelectedAnswer] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [rewarded, setRewarded] = useState(false);
 
-  const content = useMemo(() => studyContent[subject] || studyContent.Maths, [subject]);
+  const content = useMemo(() => studyContent[subject] || studyContent.Mathematics, [subject]);
   const activeChapter = chapter || content.chapters[0];
 
   const changeSubject = (value) => {

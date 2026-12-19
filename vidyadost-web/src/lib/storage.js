@@ -38,9 +38,12 @@ export function createInitialState() {
 function normalizeState(parsed) {
   const initial = createInitialState();
   if (!parsed || typeof parsed !== 'object') return initial;
+  const hasRealActivity = (Array.isArray(parsed.activityLog) && parsed.activityLog.length > 0) || Number(parsed.completedActivities) > 0;
   return {
     ...initial,
     ...parsed,
+    skills: hasRealActivity ? { ...initial.skills, ...(parsed.skills || {}) } : initial.skills,
+    courseProgress: hasRealActivity ? { ...initial.courseProgress, ...(parsed.courseProgress || {}) } : initial.courseProgress,
     longestStreak: Math.max(Number(parsed.longestStreak) || 0, Number(parsed.streak) || 0),
     dailyGoalMinutes: Math.max(5, Math.min(180, Number(parsed.dailyGoalMinutes) || 10)),
     timeSpent: { ...initial.timeSpent, ...(parsed.timeSpent || {}) },
