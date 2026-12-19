@@ -1,59 +1,58 @@
-# AI Study Dost — GitHub build and release setup
+# Conceptify Android APK build
 
-Repository: `akaswising-ui/AI-Dost-Android` (currently private).
+The Android app is a native Android WebView shell around the existing React/Vite application in `vidyadost-web/`. The production web bundle is packaged inside the APK; it is not loaded from a hosted website.
 
-## First source upload
+## Build locally
 
-Upload the attached source archive `AI-Study-Dost-v1.4.2-source.zip` to the repository root. The workflow validates its SHA-256 before unpacking it. The pipeline intentionally skips build jobs until this archive exists in the repository.
+Requirements: Node.js 20+, JDK 17, Android SDK Platform 35, Android Build Tools 35.0.0, and Gradle 8.9.
 
-## Automated build
+From the repository root:
 
-After the source archive is committed, GitHub Actions builds the Android app on a hosted Ubuntu runner with JDK 17, Android SDK Platform 37 and Gradle 9.6.0. It runs Android unit tests, lint, backend unit tests, and produces a debug APK artifact for device testing.
+```bash
+cd vidyadost-web
+npm install
+npm run build
+cd ..
+mkdir -p android/app/src/main/assets/www
+cp -R vidyadost-web/dist/. android/app/src/main/assets/www/
+cd android
+gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+```
 
-## Add repository secrets
+The debug APK is generated at:
 
-Go to **Settings → Secrets and variables → Actions → New repository secret**. Do not paste secrets into chat or commit them.
+```
+android/app/build/outputs/apk/debug/app-debug.apk
+```
 
-### Android upload signing (required for signed APK/AAB)
+## GitHub Actions build
 
-- `ANDROID_KEYSTORE_BASE64`: base64-encoded `.jks` upload keystore.
-- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
-- `ANDROID_KEY_ALIAS`: key alias.
-- `ANDROID_KEY_PASSWORD`: key password.
+The workflow is `.github/workflows/android-build-release.yml`. It builds the web app, copies the bundle into Android assets, installs the Android SDK and runs Android lint, JVM unit tests and the debug APK build. It then verifies the APK output and uploads an artifact named `Conceptify-Android-debug-APK`.
 
-For a new app, generate a new upload key in a secure computer and back up the keystore offline. If the app already has a Play App Signing upload key, use that existing key; do not replace it casually.
+Open **Actions → Conceptify Android APK → latest successful run → Artifacts** to download it.
 
-Linux/macOS base64 example: `base64 -w 0 upload-key.jks` (macOS: `base64 < upload-key.jks | tr -d '\n'`).
+## Install on Android
 
-### Firebase (optional)
+1. Download and extract the artifact ZIP.
+2. Open `app-debug.apk` on the Android phone.
+3. Allow the browser or file manager to install unknown apps when Android asks.
+4. Install Conceptify.
 
-- `GOOGLE_SERVICES_JSON_BASE64`: base64-encoded `google-services.json` matching application ID `com.aidstudydost.app`.
+The debug APK uses the automatically generated Android debug signing key. It is for testing and sideloading, not a Play Store release. A production release needs a private upload keystore and proper signing configuration stored as GitHub Actions secrets.
 
-Store Firebase Admin/FCM credentials in the backend hosting provider's secret manager, never in source code or Android assets.
+## Current boundaries
 
-### Google Play (required for automatic Play upload)
+- The app content and IndexedDB/localStorage data are stored locally in the WebView origin. The app shell does not require a public website to load.
+- External web, phone and email links are handed to Android.
+- JSON backup import uses the Android document picker.
+- This wrapper does not add cloud sync, hosted authentication, remote AI inference or a local LLM.
+- Java code execution remains unavailable; the current Code Lab Java track is an editor, not a compiler.
+- The CI build validates lint, JVM unit tests and APK packaging. It does not perform physical-device interaction tests or Play Store publishing.
 
-- `PLAY_STORE_SERVICE_ACCOUNT_JSON`: service-account JSON key with the required Play Developer API permission for this app.
+## Project files
 
-The app must first exist in Play Console and the service account must be granted release permissions.
-
-## Run a test build
-
-1. Open **Actions → AI Study Dost Android CI and Release**.
-2. Select **Run workflow**, keep Play track at `none`.
-3. Download `ai-study-dost-1.4.2-builds` from the finished run.
-4. Install the debug APK on a test phone. This APK is for testing, not public distribution.
-
-## Signed GitHub Release
-
-After configuring all four Android signing secrets, push a tag such as `v1.4.2`. The workflow creates a GitHub Release with the signed APK and AAB only after the Android and backend jobs pass.
-
-The repository remains private. GitHub Releases from a private repo are not publicly downloadable. Do not change repository visibility without explicitly deciding to expose the source code as well.
-
-## Google Play publishing
-
-Use **Run workflow** and select `internal`, `alpha`, `beta`, or `production`. Production uses a 10% staged rollout. A real public launch also requires the Play Console listing, privacy policy, Data safety form, content rating, app-access declarations, target API compliance, and review approval.
-
-## Backend production deployment
-
-The workflow tests the FastAPI backend; it does not provision a public server. Deploy `backend/` to an HTTPS host with PostgreSQL, SMTP, a strong `JWT_SECRET`, AI provider credentials, monitoring, backups and rate limiting. Configure the app's backend URL from **Profile → AI Server Settings**. AI chat, cloud sync, account services and server OCR are not production-connected until this HTTPS endpoint is deployed and configured.
+- `android/app/src/main/java/com/conceptify/learning/MainActivity.kt`: WebView host, asset loader, file picker and navigation behavior.
+- `android/app/build.gradle.kts`: Android application configuration.
+- `android/app/src/main/AndroidManifest.xml`: package permissions and launcher activity.
+- `.github/workflows/android-build-release.yml`: repeatable Android APK pipeline.
+- `android/README.md`: build instructions.
