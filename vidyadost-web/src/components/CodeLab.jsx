@@ -85,7 +85,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
       if (!ok) onIncorrect();
       if (ok && !rewarded) {
         setRewarded(true);
-        onComplete();
+        onComplete({ minutes: Math.round((Date.now() - startedAt.current) / 6000) / 10 });
       }
       return;
     }
@@ -98,7 +98,7 @@ export default function CodeLab({ onBack, onComplete, onIncorrect = () => {} }) 
     if (!ok) onIncorrect();
     if (ok && !rewarded) {
       setRewarded(true);
-      onComplete();
+      onComplete({ minutes: Math.round((Date.now() - startedAt.current) / 6000) / 10 });
     }
   };
 
