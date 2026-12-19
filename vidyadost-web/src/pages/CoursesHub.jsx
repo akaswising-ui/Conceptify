@@ -4,11 +4,13 @@ import { featuredCourses, languageTracks } from '../data.js';
 import LanguageDrill from '../components/LanguageDrill.jsx';
 import CodeLab from '../components/CodeLab.jsx';
 import SchoolHub from '../components/SchoolHub.jsx';
+import AICourse from '../components/AICourse.jsx';
+import './CoursesHub.css';
 
 const modules = [
-  { id: 'language', title: 'Language Studio', subtitle: 'Daily words, bite-sized drills and streaks.', detail: '6 language paths', icon: Languages, tone: 'violet', action: 'Practise now' },
-  { id: 'coding', title: 'Interactive Code Lab', subtitle: 'Write code, run guided checks and improve.', detail: '4 coding tracks', icon: Code2, tone: 'green', action: 'Open editor' },
-  { id: 'boards', title: 'Indian School Boards', subtitle: 'Notes, formulas, MCQs and revision sets.', detail: 'Class 6–12', icon: GraduationCap, tone: 'blue', action: 'Choose board' }
+  { id: 'language', title: 'Language Studio', subtitle: 'Daily words, bite-sized drills and streaks.', detail: '6 language paths', icon: Languages, tone: 'violet' },
+  { id: 'coding', title: 'Interactive Code Lab', subtitle: 'Write code, run guided checks and improve.', detail: '4 coding tracks', icon: Code2, tone: 'green' },
+  { id: 'boards', title: 'Indian School Boards', subtitle: 'Notes, formulas, MCQs and revision sets.', detail: 'Class 6–12', icon: GraduationCap, tone: 'blue' }
 ];
 
 export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onLoseHeart, onRestoreHearts }) {
@@ -25,11 +27,20 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
   const openMode = (nextMode) => setMode(nextMode);
   const backToOverview = () => setMode('overview');
 
+  const openFeaturedCourse = (courseId) => {
+    const destination = { ai: 'ai', math: 'boards', chinese: 'language', python: 'coding' };
+    setMode(destination[courseId] || 'overview');
+  };
+
+  if (mode === 'ai') {
+    return <AICourse onBack={backToOverview} onComplete={() => onRecordActivity('course', 'ai')} />;
+  }
+
   if (mode === 'language') {
     return (
       <div className="page-stack">
         <div className="activity-topline"><button type="button" className="back-button" onClick={backToOverview}>← All learning paths</button><span className="engine-label"><Languages size={13} /> LANGUAGE ENGINE</span></div>
-        <section className="activity-heading compact-heading"><span className="eyebrow">DUOLINGO-STYLE DAILY PRACTICE</span><h2>Choose a language.</h2><p>Short lessons with instant feedback and XP rewards.</p></section>
+        <section className="activity-heading compact-heading"><span className="eyebrow">DAILY LANGUAGE PRACTICE</span><h2>Choose a language.</h2><p>Short lessons with instant feedback and XP rewards.</p></section>
         <div className="language-track-grid">
           {languageTracks.map((track) => (
             <button type="button" key={track.id} className={'language-track-card ' + track.tone + (selectedLanguage === track.id ? ' chosen' : '')} onClick={() => setSelectedLanguage(track.id)}>
@@ -78,16 +89,16 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
           {featuredCourses.map((course, index) => {
             const progress = learning.courseProgress[course.progressKey] || 0;
             return (
-              <article className={'featured-course-card ' + course.tone} key={course.id}>
-                <div className="course-art"><span>{course.icon}</span><small>0{index + 1}</small></div>
-                <div className="course-info">
-                  <div className="course-meta"><span>{course.duration}</span><span>{progress}%</span></div>
-                  <h4>{course.title}</h4>
-                  <p>{course.subtitle}</p>
-                  <div className="progress-track"><span style={{ width: progress + '%' }} /></div>
-                  <small className="course-detail">{course.detail}</small>
-                </div>
-              </article>
+              <button type="button" className={'featured-course-card ' + course.tone} key={course.id} onClick={() => openFeaturedCourse(course.id)}>
+                <span className="course-art"><span>{course.icon}</span><small>0{index + 1}</small></span>
+                <span className="course-info">
+                  <span className="course-meta"><span>{course.duration}</span><span>{progress}%</span></span>
+                  <strong className="course-title">{course.title}</strong>
+                  <span className="course-description">{course.subtitle}</span>
+                  <span className="progress-track"><span style={{ width: progress + '%' }} /></span>
+                  <span className="course-detail">{course.detail}</span>
+                </span>
+              </button>
             );
           })}
         </div>
