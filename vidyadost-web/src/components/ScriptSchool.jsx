@@ -224,9 +224,15 @@ export default function ScriptSchool({
   };
 
   const markCharacter = (character) => {
-    if (!character || completedCharacters.includes(character.key)) return;
-    onCompleteCharacter?.(character);
-    setCharacterFeedback('Character added to your learned list. Keep reviewing it in later practice.');
+    if (!character) return;
+    const alreadyDone = activeReviewMode
+      ? completedCharacterReviews.includes(character.key)
+      : completedCharacters.includes(character.key);
+    if (alreadyDone) return;
+    onCompleteCharacter?.({ ...character, reviewMode: activeReviewMode });
+    setCharacterFeedback(activeReviewMode
+      ? 'Good recall. This earlier character has been reviewed again.'
+      : 'Character added to your learned list. It will return in later review chapters.');
   };
 
   const checkCharacter = () => {
@@ -422,11 +428,11 @@ export default function ScriptSchool({
           <label className="ss-search"><Search size={15} /><input value={query} onChange={(event) => { setQuery(event.target.value); setCharacterPage(0); }} placeholder="Find a character…" aria-label="Find a character" /><span>{matchingCharacters.length}</span></label>
           <div className="ss-character-grid" dir={curriculum.direction || 'ltr'}>
             {visibleCharacters.map((item) => {
-              const learned = completedCharacters.includes(item.key);
+              const learned = (activeReviewMode ? completedCharacterReviews : completedCharacters).includes(item.key);
               return (
                 <button type="button" key={item.key} className={'ss-character-card' + (selectedKey === item.key ? ' selected' : '') + (learned ? ' learned' : '')} aria-pressed={selectedKey === item.key} onClick={() => selectCharacter(item.key)} aria-label={'Study ' + item.glyph}>
                   <strong>{displayGlyph(item.glyph, curriculum.scriptType, track.id)}</strong>
-                  <small>{learned ? 'LEARNED' : 'STUDY'}</small>
+                  <small>{learned ? (activeReviewMode ? 'REVIEWED' : 'LEARNED') : activeReviewMode ? 'RECALL' : 'STUDY'}</small>
                   {learned && <CheckCircle2 size={13} />}
                 </button>
               );
@@ -443,7 +449,7 @@ export default function ScriptSchool({
               <input id="ss-character-answer" className="ss-answer-input" value={characterAnswer} onChange={(event) => setCharacterAnswer(event.target.value)} placeholder="Enter character" autoComplete="off" />
               <div className="ss-practice-actions">
                 <button type="button" className="ss-check-button" onClick={checkCharacter} disabled={!characterAnswer.trim()}><Check size={15} /> Check</button>
-                <button type="button" className="ss-learn-button" onClick={() => markCharacter(selectedCharacter)} disabled={completedCharacters.includes(selectedCharacter.key)}>{completedCharacters.includes(selectedCharacter.key) ? 'Already learned' : 'I recognise this'}</button>
+                <button type="button" className="ss-learn-button" onClick={() => markCharacter(selectedCharacter)} disabled={(activeReviewMode ? completedCharacterReviews : completedCharacters).includes(selectedCharacter.key)}>{(activeReviewMode ? completedCharacterReviews : completedCharacters).includes(selectedCharacter.key) ? (activeReviewMode ? 'Reviewed' : 'Already learned') : activeReviewMode ? 'I remember this' : 'I recognise this'}</button>
               </div>
               {characterFeedback && <p className="ss-feedback">{characterFeedback}</p>}
             </section>
