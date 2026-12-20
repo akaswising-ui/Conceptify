@@ -80,3 +80,11 @@
 .ls-score-row span { color: #829fb1; font-size: 8px; }
 .ls-service-note { padding: 9px; border: 1px solid rgba(230,187,113,.14); border-radius: 9px; background: rgba(115,77,22,.08); }
 @media (min-width: 480px) { .ls-course-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+
+.ls-catalog-search { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 12px; border: 1px solid rgba(91,171,202,.22); border-radius: 11px; color: #78dce9; background: rgba(5,19,32,.9); }
+.ls-catalog-search input { min-width: 0; flex: 1; border: 0; outline: 0; color: #e7f8ff; background: transparent; font: inherit; font-size: 11px; }
+.ls-catalog-search input::placeholder { color: #69869a; }
+.ls-catalog-search > span { min-width: 22px; text-align: center; color: #8aabbb; font-size: 9px; font-weight: 900; }
+.ls-catalog-note { margin: 0; color: #6f8da2; font-size: 8px; line-height: 1.5; }
+.ls-empty-search { grid-column: 1 / -1; margin: 0; padding: 16px; border: 1px dashed rgba(91,171,202,.22); border-radius: 12px; color: #8aaabd; text-align: center; font-size: 10px; }
+.ls-course-card .ls-course-copy small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
