@@ -12,6 +12,11 @@ function getGlyph(item) {
   return item?.glyph || item?.character || String(item ?? '');
 }
 
+function displayGlyph(glyph, scriptType) {
+  if (scriptType !== 'Alphabet') return glyph;
+  return glyph + ' ' + glyph.toLocaleLowerCase();
+}
+
 export default function ScriptSchool({
   track,
   seed,
@@ -191,7 +196,7 @@ export default function ScriptSchool({
               const learned = completedCharacters.includes(item.key);
               return (
                 <button type="button" key={item.key} className={'ss-character-card' + (selectedKey === item.key ? ' selected' : '') + (learned ? ' learned' : '')} onClick={() => selectCharacter(item.key)} aria-label={'Study ' + item.glyph}>
-                  <strong>{item.glyph}</strong>
+                  <strong>{displayGlyph(item.glyph, curriculum.scriptType)}</strong>
                   <small>{learned ? 'LEARNED' : 'STUDY'}</small>
                   {learned && <CheckCircle2 size={13} />}
                 </button>
@@ -203,7 +208,7 @@ export default function ScriptSchool({
           {selectedCharacter && (
             <section className="ss-practice panel" dir={curriculum.direction || 'ltr'}>
               <div className="ss-practice-top"><div><span className="eyebrow">CHARACTER PRACTICE</span><h3>{selectedCharacter.group}</h3></div><button type="button" className="ss-close" aria-label="Close character practice" onClick={() => setSelectedGlyph('')}><X size={16} /></button></div>
-              <div className="ss-glyph-stage"><strong>{selectedCharacter.glyph}</strong><button type="button" onClick={() => playAudio(selectedCharacter.glyph)}><Volume2 size={15} /> Hear character</button></div>
+              <div className="ss-glyph-stage"><strong>{displayGlyph(selectedCharacter.glyph, curriculum.scriptType)}</strong><button type="button" onClick={() => playAudio(selectedCharacter.glyph)}><Volume2 size={15} /> Hear character</button></div>
               <label className="ss-input-label" htmlFor="ss-character-answer">Type the character you see</label>
               <input id="ss-character-answer" className="ss-answer-input" value={characterAnswer} onChange={(event) => setCharacterAnswer(event.target.value)} placeholder="Enter character" autoComplete="off" />
               <div className="ss-practice-actions">
