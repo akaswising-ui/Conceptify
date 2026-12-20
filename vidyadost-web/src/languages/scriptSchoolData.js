@@ -254,6 +254,28 @@ const scriptCurricula = {
       { title: 'Vowel signs and marks', items: gujarati.signs }
     ]
   },
+  greek: alphabetCourse('Greek alphabet (Ελληνικό αλφάβητο)', 'Greek uses 24 letters. Learn the names, sounds and uppercase/lowercase forms.', splitChars('ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ'), splitChars('άέήίόύώϊϋ')),
+  polish: alphabetCourse('Polish Latin alphabet', 'Polish has 32 letters with diacritics. Digraphs such as SZ and CZ are taught as reading combinations, not separate alphabet letters.', splitChars('AĄBCĆDEĘFGHIJKLŁMNŃOÓPQRSŚTUVWXYZŹŻ'), ['CH','CZ','DZ','DŹ','DŻ','RZ','SZ']),
+  irish: alphabetCourse('Irish Latin alphabet', 'The modern Irish alphabet uses 18 base letters. Acute accents (síneadh fada) mark long vowels.', splitChars('ABCDEFGHILMNOPRSTU'), ['Á','É','Í','Ó','Ú']),
+  welsh: alphabetCourse('Welsh alphabet', 'Welsh has 28 alphabet letters; CH, DD, FF, NG, LL, PH, RH and TH are treated as single letters.', ['A','B','C','CH','D','DD','E','F','FF','G','NG','H','I','L','LL','M','N','O','P','PH','R','RH','S','T','TH','U','W','Y']),
+  danish: alphabetCourse('Danish alphabet', 'Danish has 29 letters. Æ, Ø and Å come after Z.', splitChars('ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ')),
+  swedish: alphabetCourse('Swedish alphabet', 'Swedish has 29 letters. Å, Ä and Ö are separate letters and appear after Z.', splitChars('ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ')),
+  norwegian: alphabetCourse('Norwegian alphabet', 'Norwegian has 29 letters. The final letters are Æ, Ø and Å.', splitChars('ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅ')),
+  finnish: alphabetCourse('Finnish alphabet', 'Finnish uses the 26 basic Latin letters plus Å, Ä and Ö; Š and Ž occur in some names and loanwords.', splitChars('ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'), ['Š','Ž']),
+  czech: alphabetCourse('Czech alphabet', 'Czech includes letters with diacritics. CH is traditionally ordered as a separate alphabet unit.', ['A','Á','B','C','Č','D','Ď','E','É','Ě','F','G','H','CH','I','Í','J','K','L','M','N','Ň','O','Ó','P','Q','R','Ř','S','Š','T','Ť','U','Ú','Ů','V','W','X','Y','Ý','Z','Ž']),
+  hungarian: alphabetCourse('Hungarian alphabet', 'Hungarian includes digraphs and the trigraph DZS as alphabet letters.', ['A','Á','B','C','CS','D','DZ','DZS','E','É','F','G','GY','H','I','Í','J','K','L','LY','M','N','NY','O','Ó','Ö','Ő','P','Q','R','S','SZ','T','TY','U','Ú','Ü','Ű','V','W','X','Y','Z','ZS']),
+  romanian: alphabetCourse('Romanian Latin alphabet', 'Romanian has 31 letters, including Ă, Â, Î, Ș and Ț.', splitChars('AĂÂBCDEFGHIÎJKLMNOPQRSȘTȚUVWXYZ')),
+  urdu: {
+    scriptName: 'Urdu Perso-Arabic script (اردو رسم الخط)',
+    scriptType: 'Abjad',
+    direction: 'rtl',
+    note: 'Urdu is written right to left in a Nastaliq style. Many letters share shapes with Arabic but Urdu adds letters for sounds such as پ، چ، ٹ، ڈ، ڑ، ژ and گ. Letter connections and positional forms are essential.',
+    groups: [
+      { title: 'Urdu alphabet letters', items: splitChars('ابتپٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہھءیے') },
+      { title: 'Short-vowel and reading marks', items: splitChars('َ ِ ُ ً ٍ ٌ ْ ّ').filter(Boolean) },
+      { title: 'Common joined forms to recognise', items: ['لا','کی','کے','یہ','ہے'] }
+    ]
+  },
   punjabi: {
     scriptName: 'Gurmukhi script (ਗੁਰਮੁਖੀ)',
     scriptType: 'Abugida',
