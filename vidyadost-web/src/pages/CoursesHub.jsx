@@ -58,7 +58,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
         startInCourse={mode === 'language-drill'}
         hearts={learning.hearts}
         onBack={backToOverview}
-        onComplete={(details) => onRecordActivity('language', selectedLanguage, details)}
+        onComplete={(details) => onRecordActivity('language', details.courseId || selectedLanguage, details)}
         onLoseHeart={onLoseHeart}
         onRestoreHearts={onRestoreHearts}
         onSaveCourseState={onSaveCourseState}
