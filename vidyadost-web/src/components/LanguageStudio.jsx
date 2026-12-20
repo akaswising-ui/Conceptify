@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock3, Crown, Flame, Headphones,
-  Mic, Play, RotateCcw, Sparkles, Trophy, Volume2, XCircle, Zap
+  Mic, Play, RotateCcw, Search, Sparkles, Trophy, Volume2, XCircle, Zap
 } from 'lucide-react';
 import { languageTracks } from '../data.js';
 import './LanguageStudio.css';
@@ -315,6 +315,7 @@ export default function LanguageStudio({
 }) {
   const [view, setView] = useState(startInCourse ? 'roadmap' : 'catalog');
   const [selectedLanguage, setSelectedLanguage] = useState(initialLanguage);
+  const [catalogQuery, setCatalogQuery] = useState('');
   const [lessonIndex, setLessonIndex] = useState(0);
   const [challengeMode, setChallengeMode] = useState(false);
   const [answer, setAnswer] = useState('');
@@ -485,28 +486,34 @@ export default function LanguageStudio({
   const title = track.name + (track.level ? ' · ' + track.level : '');
 
   if (view === 'catalog') {
+    const matchingTracks = languageTracks.filter((item) => {
+      const query = catalogQuery.trim().toLocaleLowerCase();
+      return !query || [item.name, item.native, item.description, item.source].some((value) => String(value || '').toLocaleLowerCase().includes(query));
+    });
     return (
       <div className="language-studio page-stack">
         <div className="ls-topline"><button type="button" className="back-button" onClick={onBack}><ArrowLeft size={15} /> All courses</button><span className="engine-label"><BookOpen size={13} /> LANGUAGE STUDIO</span></div>
         <section className="ls-hero panel">
-          <span className="eyebrow">13 LANGUAGE PATHS</span>
+          <span className="eyebrow">{languageTracks.length} LANGUAGE COURSES</span>
           <h2>Choose your language.</h2>
-          <p>Start with the basics, unlock chapters and practise all four skills.</p>
+          <p>Explore the full language catalogue. Every path has its own saved progress and beginner practice.</p>
           <div className="ls-hero-metrics"><span><Zap size={13} /> XP rewards</span><span><Flame size={13} /> Daily streaks</span><span><Headphones size={13} /> Audio practice</span></div>
         </section>
+        <label className="ls-catalog-search"><Search size={16} /><input value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Search 46 language courses…" aria-label="Search language courses" /><span>{matchingTracks.length}</span></label>
         <div className="ls-course-grid">
-          {languageTracks.map((item) => {
+          {matchingTracks.length ? matchingTracks.map((item) => {
             const state = getCourseState(learning, item.id);
             const done = Array.isArray(state.completedLessons) ? state.completedLessons.length : 0;
             return (
               <button type="button" key={item.id} className={'ls-course-card ' + (item.tone || 'blue')} onClick={() => { setSelectedLanguage(item.id); setView('roadmap'); }}>
                 <span className="ls-native">{item.native}</span>
-                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.level || 'Starter'} · {item.description}</small><em>{done}/8 lessons complete</em></span>
+                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.source} · {item.level || 'Starter'} · {item.description}</small><em>{done}/8 lessons complete</em></span>
                 <ArrowRight size={16} />
               </button>
             );
-          })}
+          }) : <p className="ls-empty-search">No language courses match “{catalogQuery}”. Try another name.</p>}
         </div>
+        <p className="ls-catalog-note">The catalogue includes currently listed Duolingo language targets and additional Conceptify language paths. Lesson packs are original Conceptify starter material; they are not imported from Duolingo.</p>
       </div>
     );
   }
