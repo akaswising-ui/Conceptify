@@ -59,14 +59,24 @@ export default function ScriptSchool({
   const completedCharacters = Array.isArray(courseState?.completedCharacters) ? courseState.completedCharacters : [];
   const completedWords = Array.isArray(courseState?.completedWords) ? courseState.completedWords : [];
   const words = useMemo(() => {
-    const entries = (seed?.phrases || []).map((item, index) => ({
+    const entries = (seed?.words || []).map((item, index) => ({
       native: item.native,
-      roman: item.roman,
-      meaning: item.meaning,
-      key: 'phrase:' + item.native,
-      type: 'Word and phrase pack',
+      roman: item.roman || '',
+      meaning: item.meaning || '',
+      key: 'word:' + (item.id || item.native),
+      type: item.category || 'Vocabulary pack',
       index
     }));
+    (seed?.phrases || []).forEach((item, index) => {
+      entries.push({
+        native: item.native,
+        roman: item.roman,
+        meaning: item.meaning,
+        key: 'phrase:' + item.native,
+        type: 'Word and phrase pack',
+        index: entries.length
+      });
+    });
     if (seed?.sentence?.native) {
       entries.push({
         native: seed.sentence.native,
