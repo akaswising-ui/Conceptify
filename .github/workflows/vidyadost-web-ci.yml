@@ -6,7 +6,7 @@ on:
       - 'vidyadost-web/**'
       - '.github/workflows/vidyadost-web-ci.yml'
   push:
-    branches: [main, feature/vidyadost-learning-web]
+    branches: [main, feature/vidyadost-learning-web, feature/duolingo-language-studio]
     paths:
       - 'vidyadost-web/**'
       - '.github/workflows/vidyadost-web-ci.yml'
