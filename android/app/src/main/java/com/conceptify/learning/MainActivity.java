@@ -95,6 +95,8 @@ public final class MainActivity extends Activity {
         root = AppUi.column(this);
         root.setBackgroundColor(AppUi.BG);
         root.setFitsSystemWindows(true);
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
         setContentView(root);
 
         LinearLayout header = AppUi.row(this);
@@ -116,7 +118,9 @@ public final class MainActivity extends Activity {
         contentScroll.setClipToPadding(false);
         contentScroll.setVerticalScrollBarEnabled(false);
         screenContent = AppUi.column(this);
-        screenContent.setPadding(AppUi.dp(this, 16), AppUi.dp(this, 8), AppUi.dp(this, 16), AppUi.dp(this, 24));
+        screenContent.setPadding(AppUi.dp(this, 16), AppUi.dp(this, 8), AppUi.dp(this, 16), AppUi.dp(this, 32));
+        screenContent.setClipChildren(false);
+        screenContent.setClipToPadding(false);
         contentScroll.addView(screenContent, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(contentScroll, new LinearLayout.LayoutParams(
@@ -165,7 +169,10 @@ public final class MainActivity extends Activity {
         else if ("Analysis".equals(activeTab)) renderAnalysis();
         else if ("Courses".equals(activeTab)) renderCourses();
         else renderProfile();
-        contentScroll.post(() -> contentScroll.scrollTo(0, 0));
+        contentScroll.post(() -> {
+            if (showingTutor) contentScroll.fullScroll(View.FOCUS_DOWN);
+            else contentScroll.scrollTo(0, 0);
+        });
     }
 
     private void renderHome() {
@@ -321,6 +328,9 @@ public final class MainActivity extends Activity {
         input.setSingleLine(false);
         input.setMinLines(2);
         input.setMaxLines(4);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
         input.setTextColor(AppUi.TEXT);
         input.setHintTextColor(AppUi.MUTED);
         input.setHint("Write your question...");
@@ -468,7 +478,8 @@ public final class MainActivity extends Activity {
         if (activeCourse == null) return;
         String prompt = activeCourse.questions[practiceQuestionIndex];
         LinearLayout panel = AppUi.column(this);
-        panel.setPadding(AppUi.dp(this, 8), AppUi.dp(this, 4), AppUi.dp(this, 8), AppUi.dp(this, 4));
+        panel.setPadding(AppUi.dp(this, 8), AppUi.dp(this, 4), AppUi.dp(this, 8), AppUi.dp(this, 12));
+        panel.setClipChildren(false);
         TextView counter = AppUi.eyebrow(this, "QUESTION " + (practiceQuestionIndex + 1) + " OF " + activeCourse.questions.length);
         AppUi.addWrap(panel, counter, 8, this);
         AppUi.addWrap(panel, AppUi.text(this, prompt, 16, AppUi.TEXT, true), 10, this);
@@ -480,9 +491,15 @@ public final class MainActivity extends Activity {
         answer.setPadding(AppUi.dp(this, 12), AppUi.dp(this, 10), AppUi.dp(this, 12), AppUi.dp(this, 10));
         answer.setBackground(AppUi.rounded(this, AppUi.CARD_LIGHT, AppUi.BORDER, 12));
         AppUi.addWrap(panel, answer, 0, this);
+        ScrollView practiceScroll = new ScrollView(this);
+        practiceScroll.setFillViewport(false);
+        practiceScroll.setVerticalScrollBarEnabled(false);
+        practiceScroll.setClipToPadding(false);
+        practiceScroll.addView(panel, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(activeCourse.title)
-                .setView(panel)
+                .setView(practiceScroll)
                 .setNegativeButton("Exit", (d, which) -> activeCourse = null)
                 .setPositiveButton("Check answer", null)
                 .create();

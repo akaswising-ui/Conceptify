@@ -51,7 +51,12 @@ final class AppUi {
         view.setTextSize(size);
         view.setTextColor(color);
         view.setGravity(Gravity.CENTER_VERTICAL);
-        view.setLineSpacing(dp(context, 2), 1.0f);
+        view.setLineSpacing(dp(context, 3), 1.0f);
+        view.setIncludeFontPadding(false);
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            view.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY);
+            view.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NORMAL);
+        }
         view.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
         return view;
     }
@@ -69,7 +74,10 @@ final class AppUi {
         view.setTextSize(13);
         view.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         view.setTextColor(primary ? BG : TEXT);
-        view.setMinHeight(dp(context, 46));
+        view.setMinHeight(dp(context, 48));
+        view.setMinWidth(0);
+        view.setGravity(Gravity.CENTER);
+        view.setIncludeFontPadding(false);
         view.setPadding(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 8));
         view.setBackground(primary
                 ? gradient(context, CYAN, BLUE, 14)
@@ -94,6 +102,9 @@ final class AppUi {
         LinearLayout view = column(context);
         view.setPadding(dp(context, 16), dp(context, 15), dp(context, 16), dp(context, 15));
         view.setBackground(rounded(context, CARD, BORDER, 19));
+        view.setClipChildren(false);
+        view.setClipToPadding(false);
+        view.setElevation(dp(context, 2));
         return view;
     }
 
