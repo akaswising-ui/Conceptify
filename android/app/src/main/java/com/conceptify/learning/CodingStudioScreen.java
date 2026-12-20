@@ -195,7 +195,7 @@ final class CodingStudioScreen extends LinearLayout {
 
 
         AppUi.addWrap(content, AppUi.eyebrow(activity, "BITE-SIZED LESSONS · 150 LESSONS ACROSS 25 TRACKS"), 4, activity);
-        LinearLayout lessonButtons = AppUi.row(activity);
+        LinearLayout lessonButtonRow = AppUi.row(activity);
         for (int index = 0; index < CodingCatalog.lessonCount(); index++) {
             final int lessonIndex = index;
             boolean done = CodingLearningEngine.isLessonComplete(state, track.id, index);
@@ -206,14 +206,14 @@ final class CodingStudioScreen extends LinearLayout {
             button.setTextSize(10);
             LayoutParams buttonParams = new LayoutParams(0, AppUi.dp(activity, 44), 1);
             buttonParams.setMargins(AppUi.dp(activity, 2), 0, AppUi.dp(activity, 2), 0);
-            lessonButtons.addView(button, buttonParams);
+            lessonButtonRow.addView(button, buttonParams);
             button.setOnClickListener(view -> {
                 saveDraft();
                 selectedLesson = lessonIndex;
                 renderContent();
             });
         }
-        AppUi.addWrap(content, lessonButtons, 10, activity);
+        AppUi.addWrap(content, lessonButtonRow, 10, activity);
 
         int lesson = selectedLesson;
         LinearLayout lessonCard = AppUi.card(activity);
@@ -423,19 +423,6 @@ final class CodingStudioScreen extends LinearLayout {
                             firstCompletion ? "Lesson completed" : "Checkpoint reviewed",
                             Toast.LENGTH_SHORT).show();
                 }).show();
-    }
-
-    private void recordDailyChallenge(CodingCatalog.Track track) {
-        String today = LearningEngine.todayKey();
-        if (today.equals(state.optString("codingDailyChallengeDate", ""))) return;
-        try {
-            state.put("codingDailyChallengeDate", today);
-            state.put("codingDailyChallengeTrack", track.id);
-        } catch (JSONException ignored) { }
-        LearningStore.save(activity, state);
-        listener.onLessonCompleted(track.name, "Daily coding challenge");
-        Toast.makeText(activity, "Daily challenge completed · bonus XP earned",
-                Toast.LENGTH_SHORT).show();
     }
 
     private void showExample(CodingCatalog.Track track, int lesson) {
