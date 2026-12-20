@@ -144,7 +144,7 @@ mod tests {
 
     #[test]
     fn source_check_ignores_delimiters_inside_strings() {
-        let good = CString::new("public class Main { public static void main(String[] args) { String s = \\"}\\"; } }").unwrap();
+        let good = CString::new("public class Main { public static void main(String[] args) { String s = \"}\"; } }").unwrap();
         let bad = CString::new("public class Main { public static void main(String[] args) { ").unwrap();
         assert_eq!(conceptify_validate_source(0, good.as_ptr()), 1);
         assert_eq!(conceptify_validate_source(0, bad.as_ptr()), 0);
