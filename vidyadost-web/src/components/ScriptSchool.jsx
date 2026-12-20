@@ -290,6 +290,7 @@ export default function ScriptSchool({
           <div className="ss-import-row"><label className="ss-import-button"><Upload size={14} /> Import dictionary JSON<input type="file" accept=".json,application/json" onChange={importDictionaryPack} /></label><span>Up to 50,000 words per pack · 10 MB max</span></div>
           {importFeedback && <p className="ss-import-feedback" role="status">{importFeedback}</p>}
           <p className="ss-import-help">Pack format: <code>{'{"languageId":"' + track.id + '","words":[{"id":"word-1","native":"…","roman":"…","meaning":"…","category":"…"}]}'}</code></p>
+          <a className="ss-template-link" href="/language-dictionary-template.json" download>Download editable JSON template</a>
           <div className="ss-word-list">
             {filteredWords.map((word) => {
               const learned = completedWords.includes(word.key);
