@@ -144,6 +144,132 @@ const seeds = {
   }
 };
 
+
+// Original beginner phrase packs for the expanded catalogue.
+// These are Conceptify starter activities, not copied Duolingo course content.
+function makeStarterSeed(locale, phrases, sentence, options = {}) {
+  return {
+    locale,
+    ...options,
+    phrases: phrases.map(([native, roman, meaning]) => ({ native, roman, meaning })),
+    sentence: { native: sentence[0], roman: sentence[1], meaning: sentence[2] }
+  };
+}
+
+Object.assign(seeds, {
+  german: makeStarterSeed('de-DE', [
+    ['Hallo', 'hallo', 'Hello'], ['Danke', 'danke', 'Thank you'], ['Wasser', 'vasser', 'Water'], ['Guten Morgen', 'gooten morgen', 'Good morning']
+  ], ['Ich lerne Deutsch.', 'ikh lerne doych', 'I am learning German']),
+  italian: makeStarterSeed('it-IT', [
+    ['Ciao', 'chow', 'Hello'], ['Grazie', 'grat-see-eh', 'Thank you'], ['Acqua', 'ah-kwah', 'Water'], ['Buongiorno', 'bwon-jor-no', 'Good morning']
+  ], ['Sto imparando l’italiano.', 'stoh im-pah-ran-doh lee-tah-lyah-no', 'I am learning Italian']),
+  russian: makeStarterSeed('ru-RU', [
+    ['Привет', 'privet', 'Hello'], ['Спасибо', 'spasibo', 'Thank you'], ['Вода', 'voda', 'Water'], ['Доброе утро', 'dobroye utro', 'Good morning']
+  ], ['Я изучаю русский язык.', 'ya izuchayu russkiy yazyk', 'I am learning Russian']),
+  arabic: makeStarterSeed('ar-SA', [
+    ['مرحبا', 'marhaban', 'Hello'], ['شكراً', 'shukran', 'Thank you'], ['ماء', 'maa', 'Water'], ['صباح الخير', 'sabah al-khayr', 'Good morning']
+  ], ['أنا أتعلم العربية.', 'ana ataallam al-arabiyya', 'I am learning Arabic']),
+  portuguese: makeStarterSeed('pt-BR', [
+    ['Olá', 'ola', 'Hello'], ['Obrigado', 'obrigadu', 'Thank you'], ['Água', 'agua', 'Water'], ['Bom dia', 'bom jee-ah', 'Good morning']
+  ], ['Estou aprendendo português.', 'estou aprendendo portugues', 'I am learning Portuguese']),
+  turkish: makeStarterSeed('tr-TR', [
+    ['Merhaba', 'merhaba', 'Hello'], ['Teşekkürler', 'teshekkurler', 'Thank you'], ['Su', 'su', 'Water'], ['Günaydın', 'gunaydin', 'Good morning']
+  ], ['Türkçe öğreniyorum.', 'turkche ogreniyorum', 'I am learning Turkish']),
+  dutch: makeStarterSeed('nl-NL', [
+    ['Hallo', 'hallo', 'Hello'], ['Dank je', 'dank yuh', 'Thank you'], ['Water', 'water', 'Water'], ['Goedemorgen', 'khudemorkhen', 'Good morning']
+  ], ['Ik leer Nederlands.', 'ik leer nayderlands', 'I am learning Dutch']),
+  greek: makeStarterSeed('el-GR', [
+    ['Γεια σου', 'ya sou', 'Hello'], ['Ευχαριστώ', 'efharisto', 'Thank you'], ['Νερό', 'nero', 'Water'], ['Καλημέρα', 'kalimera', 'Good morning']
+  ], ['Μαθαίνω ελληνικά.', 'matheno ellinika', 'I am learning Greek']),
+  polish: makeStarterSeed('pl-PL', [
+    ['Cześć', 'cheshch', 'Hello'], ['Dziękuję', 'jenkoo-yeh', 'Thank you'], ['Woda', 'voda', 'Water'], ['Dzień dobry', 'jen dobri', 'Good morning']
+  ], ['Uczę się polskiego.', 'ucheh shyeh pol-skyego', 'I am learning Polish']),
+  swedish: makeStarterSeed('sv-SE', [
+    ['Hej', 'hey', 'Hello'], ['Tack', 'tack', 'Thank you'], ['Vatten', 'vatten', 'Water'], ['God morgon', 'goo morron', 'Good morning']
+  ], ['Jag lär mig svenska.', 'yah lair may svenska', 'I am learning Swedish']),
+  vietnamese: makeStarterSeed('vi-VN', [
+    ['Xin chào', 'sin chow', 'Hello'], ['Cảm ơn', 'kahm uhn', 'Thank you'], ['Nước', 'nuok', 'Water'], ['Chào buổi sáng', 'chow boooy sahng', 'Good morning']
+  ], ['Tôi đang học tiếng Việt.', 'toy dahng hawk tyeng vyet', 'I am learning Vietnamese']),
+  latin: makeStarterSeed('la', [
+    ['Salve', 'sal-weh', 'Hello'], ['Grātiās', 'grah-tee-ahs', 'Thank you'], ['Aqua', 'ah-kwa', 'Water'], ['Bonum mane', 'boh-noom mah-neh', 'Good morning']
+  ], ['Linguam Latīnam discō.', 'ling-wam lah-tee-nam dis-koh', 'I am learning Latin']),
+  norwegian: makeStarterSeed('nb-NO', [
+    ['Hei', 'hay', 'Hello'], ['Takk', 'tahk', 'Thank you'], ['Vann', 'vahn', 'Water'], ['God morgen', 'goo mor-gen', 'Good morning']
+  ], ['Jeg lærer norsk.', 'yai lairer norshk', 'I am learning Norwegian']),
+  irish: makeStarterSeed('ga-IE', [
+    ['Dia dhuit', 'dee-ah gwit', 'Hello'], ['Go raibh maith agat', 'guh rev mah ag-ut', 'Thank you'], ['Uisce', 'ish-keh', 'Water'], ['Maidin mhaith', 'modjin vah', 'Good morning']
+  ], ['Tá Gaeilge á foghlaim agam.', 'taw gayl-geh aw og-lim ag-um', 'I am learning Irish']),
+  hebrew: makeStarterSeed('he-IL', [
+    ['שלום', 'shalom', 'Hello'], ['תודה', 'todah', 'Thank you'], ['מים', 'mayim', 'Water'], ['בוקר טוב', 'boker tov', 'Good morning']
+  ], ['אני לומד עברית.', 'ani lomed ivrit', 'I am learning Hebrew']),
+  indonesian: makeStarterSeed('id-ID', [
+    ['Halo', 'halo', 'Hello'], ['Terima kasih', 'terima kasih', 'Thank you'], ['Air', 'air', 'Water'], ['Selamat pagi', 'selamat pagi', 'Good morning']
+  ], ['Saya sedang belajar bahasa Indonesia.', 'saya sedang belajar bahasa indonesia', 'I am learning Indonesian']),
+  'high-valyrian': makeStarterSeed('en-US', [
+    ['Rytsas', 'reet-sas', 'Hello'], ['Kirimvose', 'kee-rim-vo-seh', 'Thank you'], ['Vezof', 'veh-zof', 'Please'], ['Kessa', 'kess-ah', 'Yes']
+  ], ['Rytsas.', 'reet-sas', 'Hello'], { constructed: true, speechUnsupported: true }),
+  ukrainian: makeStarterSeed('uk-UA', [
+    ['Привіт', 'pryvit', 'Hello'], ['Дякую', 'dyakuyu', 'Thank you'], ['Вода', 'voda', 'Water'], ['Доброго ранку', 'dobroho ranku', 'Good morning']
+  ], ['Я вивчаю українську.', 'ya vyvchayu ukrayinsku', 'I am learning Ukrainian']),
+  finnish: makeStarterSeed('fi-FI', [
+    ['Hei', 'hey', 'Hello'], ['Kiitos', 'kee-toss', 'Thank you'], ['Vesi', 'veh-see', 'Water'], ['Hyvää huomenta', 'hyvaa huomenta', 'Good morning']
+  ], ['Opiskelen suomea.', 'opiskelen suomea', 'I am learning Finnish']),
+  danish: makeStarterSeed('da-DK', [
+    ['Hej', 'hi', 'Hello'], ['Tak', 'tack', 'Thank you'], ['Vand', 'van', 'Water'], ['Godmorgen', 'go-morn', 'Good morning']
+  ], ['Jeg lærer dansk.', 'yai lair dansk', 'I am learning Danish']),
+  romanian: makeStarterSeed('ro-RO', [
+    ['Salut', 'salut', 'Hello'], ['Mulțumesc', 'multsumesk', 'Thank you'], ['Apă', 'apa', 'Water'], ['Bună dimineața', 'buna dimineatsa', 'Good morning']
+  ], ['Învăț limba română.', 'invat limba romana', 'I am learning Romanian']),
+  czech: makeStarterSeed('cs-CZ', [
+    ['Ahoj', 'ahoy', 'Hello'], ['Děkuji', 'dyekuyi', 'Thank you'], ['Voda', 'voda', 'Water'], ['Dobré ráno', 'dobreh rano', 'Good morning']
+  ], ['Učím se česky.', 'oochim se chesky', 'I am learning Czech']),
+  zulu: makeStarterSeed('zu-ZA', [
+    ['Sawubona', 'sawubona', 'Hello'], ['Ngiyabonga', 'ngiyabonga', 'Thank you'], ['Amanzi', 'amanzi', 'Water'], ['Sawubona ekuseni', 'sawubona ekuseni', 'Good morning']
+  ], ['Ngifunda isiZulu.', 'ngifunda isizulu', 'I am learning Zulu']),
+  hawaiian: makeStarterSeed('haw-US', [
+    ['Aloha', 'ah-lo-ha', 'Hello'], ['Mahalo', 'mah-hah-lo', 'Thank you'], ['Wai', 'why', 'Water'], ['Aloha kakahiaka', 'ah-lo-ha kah-kah-hee-ah-kah', 'Good morning']
+  ], ['Ke aʻo nei au i ka ʻōlelo Hawaiʻi.', 'ke ao nei au i ka olelo hawaii', 'I am learning Hawaiian']),
+  swahili: makeStarterSeed('sw-KE', [
+    ['Habari', 'ha-ba-ri', 'Hello'], ['Asante', 'a-san-te', 'Thank you'], ['Maji', 'ma-jee', 'Water'], ['Habari za asubuhi', 'habari za asubuhi', 'Good morning']
+  ], ['Ninajifunza Kiswahili.', 'ninajifunza kiswahili', 'I am learning Swahili']),
+  welsh: makeStarterSeed('cy-GB', [
+    ['Helo', 'heh-lo', 'Hello'], ['Diolch', 'dee-olkh', 'Thank you'], ['Dŵr', 'door', 'Water'], ['Bore da', 'boh-reh dah', 'Good morning']
+  ], ['Dw i’n dysgu Cymraeg.', 'doo een dus-gee kum-ryeg', 'I am learning Welsh']),
+  hungarian: makeStarterSeed('hu-HU', [
+    ['Szia', 'see-ah', 'Hello'], ['Köszönöm', 'kuh-suh-nuhm', 'Thank you'], ['Víz', 'veez', 'Water'], ['Jó reggelt', 'yo reggelt', 'Good morning']
+  ], ['Magyarul tanulok.', 'magyarul tanulok', 'I am learning Hungarian']),
+  'scottish-gaelic': makeStarterSeed('gd-GB', [
+    ['Halò', 'ha-lo', 'Hello'], ['Tapadh leat', 'tah-puh let', 'Thank you'], ['Uisge', 'oosh-kuh', 'Water'], ['Madainn mhath', 'matin va', 'Good morning']
+  ], ['Tha mi ag ionnsachadh Gàidhlig.', 'ha mee ak yoon-sukh-uh gah-lik', 'I am learning Scottish Gaelic']),
+  'haitian-creole': makeStarterSeed('ht-HT', [
+    ['Bonjou', 'bon-jou', 'Hello'], ['Mèsi', 'meh-see', 'Thank you'], ['Dlo', 'dlo', 'Water'], ['Bon maten', 'bon mah-ten', 'Good morning']
+  ], ['M ap aprann kreyòl.', 'm ap aprann kreyol', 'I am learning Haitian Creole']),
+  esperanto: makeStarterSeed('eo', [
+    ['Saluton', 'sa-loo-ton', 'Hello'], ['Dankon', 'dan-kon', 'Thank you'], ['Akvo', 'ak-vo', 'Water'], ['Bonan matenon', 'bo-nan ma-te-non', 'Good morning']
+  ], ['Mi lernas Esperanton.', 'mi lernas esperanton', 'I am learning Esperanto']),
+  klingon: makeStarterSeed('en-US', [
+    ['nuqneH', 'nook-nekh', 'Hello'], ["qatlho'", 'khat-lho', 'Thank you'], ['bIQ', 'bik', 'Water'], ['maj', 'mahj', 'Good']
+  ], ['jIghoj.', 'jee-ghoj', 'I am learning'], { constructed: true, speechUnsupported: true }),
+  navajo: makeStarterSeed('en-US', [
+    ["Yá’át’ééh", 'yah-ah-teh', 'Hello'], ['Ahéheeʼ', 'ah-heh-heh', 'Thank you'], ['Tó', 'toh', 'Water'], ["Yáʼátʼééh abíní", 'yah-ah-teh ab-ih-nih', 'Good morning']
+  ], ["Yá’át’ééh.", 'yah-ah-teh', 'Hello'], { speechUnsupported: true }),
+  yiddish: makeStarterSeed('yi', [
+    ['שלום', 'sholem', 'Hello'], ['אַ דאַנק', 'a dank', 'Thank you'], ['וואַסער', 'vaser', 'Water'], ['גוטן מאָרגן', 'gutn morgn', 'Good morning']
+  ], ['איך לערן ייִדיש.', 'ikh lern yiddish', 'I am learning Yiddish'])
+});
+
+// English is taught here for Hindi-speaking learners, so the glosses are in Hindi.
+seeds.english = {
+  ...seeds.english,
+  phrases: [
+    { native: 'Hello', roman: 'hello', meaning: 'नमस्ते' },
+    { native: 'Thank you', roman: 'thank you', meaning: 'धन्यवाद' },
+    { native: 'Water', roman: 'water', meaning: 'पानी' },
+    { native: 'Good morning', roman: 'good morning', meaning: 'सुप्रभात' }
+  ],
+  sentence: { native: 'I am a learner.', roman: 'I am a learner', meaning: 'मैं एक विद्यार्थी हूँ' }
+};
+
 function normalizeAnswer(value) {
   return String(value || '')
     .normalize('NFC')
