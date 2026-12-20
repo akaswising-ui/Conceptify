@@ -23,7 +23,7 @@ export default function ScriptSchool({
   const curriculum = getScriptCurriculum(track.id);
   const [tab, setTab] = useState('characters');
   const [activeGroup, setActiveGroup] = useState(0);
-  const [selectedGlyph, setSelectedGlyph] = useState('');
+  const [selectedKey, setSelectedKey] = useState('');
   const [characterAnswer, setCharacterAnswer] = useState('');
   const [characterFeedback, setCharacterFeedback] = useState('');
   const [selectedWord, setSelectedWord] = useState(null);
@@ -78,7 +78,7 @@ export default function ScriptSchool({
     const term = normalize(query);
     return words.filter((item) => !term || [item.native, item.roman, item.meaning].some((value) => normalize(value).includes(term)));
   }, [words, query]);
-  const selectedCharacter = allCharacters.find((item) => item.glyph === selectedGlyph) || null;
+  const selectedCharacter = allCharacters.find((item) => item.key === selectedKey) || null;
   const selectedWordEntry = words.find((item) => item.key === selectedWord) || null;
   const totalCharacterCount = allCharacters.length;
   const characterPercent = totalCharacterCount ? Math.round(completedCharacters.length / totalCharacterCount * 100) : 0;
@@ -103,7 +103,7 @@ export default function ScriptSchool({
   };
 
   const selectCharacter = (glyph) => {
-    setSelectedGlyph(glyph);
+    setSelectedKey(allCharacters.find((item) => item.glyph === glyph)?.key || '');
     setCharacterAnswer('');
     setCharacterFeedback('');
     setAudioMessage('');
@@ -180,7 +180,7 @@ export default function ScriptSchool({
           </section>
           <div className="ss-group-tabs" aria-label="Character groups">
             {groups.map((group, index) => (
-              <button type="button" key={group.title} className={activeGroup === index ? 'active' : ''} onClick={() => { setActiveGroup(index); setSelectedGlyph(''); setCharacterAnswer(''); setCharacterFeedback(''); }}>
+              <button type="button" key={group.title} className={activeGroup === index ? 'active' : ''} onClick={() => { setActiveGroup(index); setSelectedKey(''); setCharacterAnswer(''); setCharacterFeedback(''); }}>
                 {group.title}
               </button>
             ))}
@@ -190,7 +190,7 @@ export default function ScriptSchool({
             {visibleCharacters.map((item) => {
               const learned = completedCharacters.includes(item.key);
               return (
-                <button type="button" key={item.key} className={'ss-character-card' + (selectedGlyph === item.glyph ? ' selected' : '') + (learned ? ' learned' : '')} onClick={() => selectCharacter(item.glyph)} aria-label={'Study ' + item.glyph}>
+                <button type="button" key={item.key} className={'ss-character-card' + (selectedKey === item.key ? ' selected' : '') + (learned ? ' learned' : '')} onClick={() => selectCharacter(item.glyph)} aria-label={'Study ' + item.glyph}>
                   <strong>{item.glyph}</strong>
                   <small>{learned ? 'LEARNED' : 'STUDY'}</small>
                   {learned && <CheckCircle2 size={13} />}
