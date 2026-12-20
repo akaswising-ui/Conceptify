@@ -82,6 +82,7 @@ export default function ScriptSchool({
   const completedCharacters = Array.isArray(courseState?.completedCharacters) ? courseState.completedCharacters : [];
   const completedCharacterReviews = Array.isArray(courseState?.completedCharacterReviews) ? courseState.completedCharacterReviews : [];
   const completedWords = Array.isArray(courseState?.completedWords) ? courseState.completedWords : [];
+  const dueCharacterReviews = Object.values(courseState?.characterReviewSchedule || {}).filter((item) => Number(item?.dueAt || 0) <= Date.now()).length;
   const words = useMemo(() => {
     const installedWords = [...(seed?.words || []), ...(Array.isArray(courseState?.importedWords) ? courseState.importedWords : [])];
     const entries = installedWords.map((item, index) => ({
@@ -153,7 +154,7 @@ export default function ScriptSchool({
     };
     return [
       { id: 'script-unit-foundations', title: 'Unit 1 · Foundations', subtitle: 'Learn the core writing symbols.', sections: [makeCharacterSection(core, 0, 'script-core')] },
-      { id: 'script-unit-variants', title: 'Unit 2 · Variants and marks', subtitle: 'Learn additional letters, signs and marks.', sections: [makeCharacterSection(variants, groups[1] ? 1 : 0, 'script-variants', groups[1]?.title || 'Review core forms')] },
+      { id: 'script-unit-variants', title: 'Unit 2 · Variants and marks', subtitle: 'Learn additional letters, signs and marks.', sections: [makeCharacterSection(variants, groups[1] ? 1 : 0, 'script-variants', groups[1]?.title || 'Review core forms', !groups[1])] },
       { id: 'script-unit-combinations', title: 'Unit 3 · Combinations and reading', subtitle: 'Practise joined forms, syllables and recall.', sections: combinationGroups },
       { id: 'script-unit-words', title: 'Unit 4 · Words and phrases', subtitle: 'Read, write and remember useful vocabulary.', sections: words.length ? [vocabularySection] : [] }
     ].map((unit) => ({ ...unit, sections: unit.sections.filter((section) => section.chapters.length > 0) })).filter((unit) => unit.sections.length > 0);
@@ -343,6 +344,7 @@ export default function ScriptSchool({
         <h2>Learn how to read and write.</h2>
         <p>{curriculum.scriptName} · {curriculum.scriptType}</p>
         <p className="ss-description">{curriculum.note}</p>
+        <p className="ss-description">{dueCharacterReviews} character reviews due · earlier symbols return in the review unit.</p>
         <div className="ss-progress-grid">
           <div><strong>{completedCharacters.length}/{totalCharacterCount}</strong><span>CHARACTERS LEARNED</span><div className="ss-progress-track"><i style={{ width: characterPercent + '%' }} /></div></div>
           <div><strong>{completedWords.length}/{words.length}</strong><span>WORDS PRACTISED</span><div className="ss-progress-track"><i style={{ width: wordPercent + '%' }} /></div></div>
@@ -420,7 +422,7 @@ export default function ScriptSchool({
           </section>
           <div className="ss-group-tabs" aria-label="Character groups">
             {groups.map((group, index) => (
-              <button type="button" key={group.title} className={activeGroup === index ? 'active' : ''} aria-pressed={activeGroup === index} onClick={() => { setActiveGroup(index); setCharacterPage(0); setSelectedKey(''); setCharacterAnswer(''); setCharacterFeedback(''); }}>
+              <button type="button" key={group.title} className={activeGroup === index ? 'active' : ''} aria-pressed={activeGroup === index} onClick={() => { setActiveGroup(index); setActiveChapterGlyphs(null); setActiveReviewMode(false); setCharacterPage(0); setSelectedKey(''); setCharacterAnswer(''); setCharacterFeedback(''); }}>
                 {group.title}
               </button>
             ))}
