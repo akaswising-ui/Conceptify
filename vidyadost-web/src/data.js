@@ -1,3 +1,5 @@
+import { extendedLanguageTracks } from './languages/extendedCatalog.js';
+
 export const featuredCourses = [
   { id: 'ai', title: 'Intro to AI', subtitle: 'Understand how intelligent systems learn.', detail: 'Explore models, patterns and responsible AI.', progressKey: 'ai', icon: '✳', tone: 'violet', duration: '8 lessons' },
   { id: 'math', title: 'Advanced Maths', subtitle: 'Build confidence with numbers and patterns.', detail: 'Practice algebra, geometry and problem solving.', progressKey: 'math', icon: '∑', tone: 'blue', duration: '12 lessons' },
@@ -5,7 +7,7 @@ export const featuredCourses = [
   { id: 'python', title: 'Python Basics', subtitle: 'Learn to think like a programmer.', detail: 'Variables, conditions, loops and functions.', progressKey: 'python', icon: '</>', tone: 'green', duration: '9 lessons' }
 ];
 
-export const languageTracks = [
+const baseLanguageTracks = [
   { id: 'chinese', name: 'Chinese (Simplified)', level: 'HSK 1', native: '简体中文', tone: 'rose', description: 'Mandarin vocabulary, simplified Hanzi, pinyin and tones.' },
   { id: 'chinese-traditional', name: 'Chinese (Traditional)', level: 'HSK 1', native: '繁體中文', tone: 'rose', description: 'Mandarin vocabulary, traditional Hanzi, pinyin and tones.' },
   { id: 'english', name: 'English', level: 'Starter', native: 'EN', tone: 'blue', description: 'Useful words, grammar and everyday sentence patterns.' },
@@ -20,6 +22,8 @@ export const languageTracks = [
   { id: 'tai', name: 'Tai', level: 'Starter', native: 'ไทย', tone: 'blue', description: 'A beginner Tai-language path starting with Central Thai.' },
   { id: 'marathi', name: 'Marathi', level: 'Starter', native: 'मराठी', tone: 'green', description: 'Marathi vocabulary, Devanagari reading and daily phrases.' }
 ];
+
+export const languageTracks = [...baseLanguageTracks, ...extendedLanguageTracks];
 
 export const languageDrills = {
   chinese: [
