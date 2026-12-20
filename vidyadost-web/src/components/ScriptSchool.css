@@ -73,3 +73,5 @@
 .ss-import-feedback { margin: 0; padding: 8px 10px; border: 1px solid rgba(70,208,169,.18); border-radius: 9px; color: #8de7c2; background: rgba(18,126,86,.1); font-size: 8px; line-height: 1.5; }
 .ss-import-help { margin: 0; color: #7897aa; font-size: 7px; line-height: 1.5; overflow-wrap: anywhere; }
 .ss-import-help code { color: #9bd8e3; white-space: normal; }
+
+.ss-template-link { display: inline-flex; align-self: flex-start; color: #72dbea; font-size: 8px; font-weight: 850; text-decoration: underline; text-underline-offset: 3px; }
