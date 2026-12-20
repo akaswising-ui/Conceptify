@@ -1,0 +1,38 @@
+name: Conceptify Language Catalogue Validation
+
+on:
+  push:
+    branches:
+      - feature/all-language-courses
+    paths:
+      - 'vidyadost-web/**'
+      - '.github/workflows/language-catalogue-validation.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'vidyadost-web/**'
+      - '.github/workflows/language-catalogue-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-language-studio:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vidyadost-web
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm install
+      - name: Build Conceptify
+        run: npm run build
+      - name: Verify offline app assets
+        run: test -s public/manifest.webmanifest && test -s public/sw.js && test -s public/robot.svg
