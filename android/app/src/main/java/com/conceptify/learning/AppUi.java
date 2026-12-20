@@ -54,7 +54,6 @@ final class AppUi {
         view.setLineSpacing(dp(context, 3), 1.0f);
         view.setIncludeFontPadding(false);
         if (android.os.Build.VERSION.SDK_INT >= 23) {
-            view.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY);
             view.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NORMAL);
         }
         view.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
