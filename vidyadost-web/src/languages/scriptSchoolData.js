@@ -180,7 +180,7 @@ const scriptCurricula = {
     note: 'Arabic is written right to left. Letters connect and change shape by position; short vowels are usually written as marks in learning texts.',
     groups: [
       { title: '28 base letters', items: arabicLetters },
-      { title: 'Short-vowel and reading marks', items: splitChars('َ ِ ُ ً ٍ ٌ ْ ّ ٰ').filter(Boolean) }
+      { title: 'Short-vowel and reading marks', items: splitChars('َ ِ ُ ً ٍ ٌ ْ ّ ٰ').filter((item) => item.trim()) }
     ]
   },
   hebrew: {
@@ -191,7 +191,7 @@ const scriptCurricula = {
     groups: [
       { title: '22 base letters', items: hebrewLetters },
       { title: 'Final forms (sofit)', items: splitChars('ךםןףץ') },
-      { title: 'Vowel points (niqqud)', items: splitChars('ַ ָ ֶ ֵ ִ ֹ ֻ ְ ּ ־').filter(Boolean) }
+      { title: 'Vowel points (niqqud)', items: splitChars('ַ ָ ֶ ֵ ִ ֹ ֻ ְ ּ ־').filter((item) => item.trim()) }
     ]
   },
   bengali: {
@@ -272,7 +272,7 @@ const scriptCurricula = {
     note: 'Urdu is written right to left in a Nastaliq style. Many letters share shapes with Arabic but Urdu adds letters for sounds such as پ، چ، ٹ، ڈ، ڑ، ژ and گ. Letter connections and positional forms are essential.',
     groups: [
       { title: 'Urdu alphabet letters', items: splitChars('ابتپٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہھءیے') },
-      { title: 'Short-vowel and reading marks', items: splitChars('َ ِ ُ ً ٍ ٌ ْ ّ').filter(Boolean) },
+      { title: 'Short-vowel and reading marks', items: splitChars('َ ِ ُ ً ٍ ٌ ْ ّ').filter((item) => item.trim()) },
       { title: 'Common joined forms to recognise', items: ['لا','کی','کے','یہ','ہے'] }
     ]
   },
