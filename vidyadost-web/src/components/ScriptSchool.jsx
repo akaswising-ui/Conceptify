@@ -33,6 +33,7 @@ export default function ScriptSchool({
   const [tab, setTab] = useState('path');
   const [activeGroup, setActiveGroup] = useState(0);
   const [activeChapterGlyphs, setActiveChapterGlyphs] = useState(null);
+  const [activeReviewMode, setActiveReviewMode] = useState(false);
   const [activeWordKeys, setActiveWordKeys] = useState(null);
   const [chapterPageBySection, setChapterPageBySection] = useState({});
   const [characterPage, setCharacterPage] = useState(0);
@@ -79,6 +80,7 @@ export default function ScriptSchool({
   const lastVisibleCharacter = Math.min((safeCharacterPage + 1) * characterPageSize, matchingCharacters.length);
 
   const completedCharacters = Array.isArray(courseState?.completedCharacters) ? courseState.completedCharacters : [];
+  const completedCharacterReviews = Array.isArray(courseState?.completedCharacterReviews) ? courseState.completedCharacterReviews : [];
   const completedWords = Array.isArray(courseState?.completedWords) ? courseState.completedWords : [];
   const words = useMemo(() => {
     const installedWords = [...(seed?.words || []), ...(Array.isArray(courseState?.importedWords) ? courseState.importedWords : [])];
@@ -122,11 +124,12 @@ export default function ScriptSchool({
   const characterPercent = totalCharacterCount ? Math.min(100, Math.round(completedCharacters.length / totalCharacterCount * 100)) : 0;
   const wordPercent = words.length ? Math.min(100, Math.round(completedWords.length / words.length * 100)) : 0;
   const scriptPathUnits = useMemo(() => {
-    const makeCharacterSection = (group, groupIndex, sectionId, titleOverride) => ({
+    const makeCharacterSection = (group, groupIndex, sectionId, titleOverride, review = false) => ({
       id: sectionId,
       title: titleOverride || group.title,
       type: 'characters',
       groupIndex,
+      review,
       chapters: Array.from({ length: Math.ceil(group.items.length / 12) }, (_, index) => {
         const start = index * 12;
         const items = group.items.slice(start, start + 12);
@@ -135,9 +138,10 @@ export default function ScriptSchool({
     });
     const core = groups[0] || { title: 'Writing basics', items: [] };
     const variants = groups[1] || core;
-    const combinationGroups = groups.length > 2
-      ? groups.slice(2).map((group, offset) => makeCharacterSection(group, offset + 2, 'script-combinations-' + (offset + 1)))
-      : [makeCharacterSection(core, 0, 'script-review', 'Review core characters')];
+    const combinationGroups = [
+      makeCharacterSection(core, 0, 'script-core-review', 'Review earlier characters', true),
+      ...groups.slice(2).map((group, offset) => makeCharacterSection(group, offset + 2, 'script-combinations-' + (offset + 1)))
+    ];
     const vocabularySection = {
       id: 'script-vocabulary',
       title: 'Everyday words and phrases',
@@ -159,17 +163,18 @@ export default function ScriptSchool({
     unit.sections.flatMap((section) => section.chapters.map((chapter) => {
       const groupTitle = section.type === 'characters' ? groups[section.groupIndex]?.title || '' : '';
       const complete = section.type === 'characters'
-        ? chapter.items.every((item) => completedCharacters.includes(groupTitle + ':' + getGlyph(item)))
+        ? chapter.items.every((item) => (section.review ? completedCharacterReviews : completedCharacters).includes(groupTitle + ':' + getGlyph(item)))
         : chapter.items.every((item) => completedWords.includes(item.key));
       return { ...chapter, unitId: unit.id, unitTitle: unit.title, sectionId: section.id, sectionTitle: section.title, sectionType: section.type, groupIndex: section.groupIndex, complete };
     }))
-  ), [scriptPathUnits, groups, completedCharacters, completedWords]);
+  ), [scriptPathUnits, groups, completedCharacters, completedCharacterReviews, completedWords]);
 
   const openScriptChapter = (section, chapter) => {
     setQuery('');
     setImportFeedback('');
     if (section.type === 'characters') {
       setActiveGroup(section.groupIndex);
+      setActiveReviewMode(Boolean(section.review));
       setActiveChapterGlyphs(chapter.items.map(getGlyph));
       setActiveWordKeys(null);
       setCharacterPage(0);
@@ -178,6 +183,7 @@ export default function ScriptSchool({
       setCharacterFeedback('');
       setTab('characters');
     } else {
+      setActiveReviewMode(false);
       setActiveWordKeys(chapter.items.map((item) => item.key));
       setActiveChapterGlyphs(null);
       setSelectedWord(null);
@@ -256,7 +262,7 @@ export default function ScriptSchool({
     setCharacterPage(0);
     setImportFeedback('');
     setAudioMessage('');
-    if (next === 'characters') setActiveChapterGlyphs(null);
+    if (next === 'characters') { setActiveChapterGlyphs(null); setActiveReviewMode(false); }
     if (next === 'words') setActiveWordKeys(null);
   };
 
