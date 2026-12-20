@@ -56,7 +56,8 @@ jobs:
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
       - name: Build Rust core for Android ABIs
-        run: cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o android/app/src/main/jniLibs build --release --manifest-path native/conceptify-core/Cargo.toml
+        working-directory: native/conceptify-core
+        run: cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../../android/app/src/main/jniLibs build --release
       - name: Test and build Android app
         working-directory: android
         run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
