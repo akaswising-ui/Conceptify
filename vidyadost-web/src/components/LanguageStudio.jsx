@@ -206,8 +206,8 @@ Object.assign(seeds, {
     ['Halo', 'halo', 'Hello'], ['Terima kasih', 'terima kasih', 'Thank you'], ['Air', 'air', 'Water'], ['Selamat pagi', 'selamat pagi', 'Good morning']
   ], ['Saya sedang belajar bahasa Indonesia.', 'saya sedang belajar bahasa indonesia', 'I am learning Indonesian']),
   'high-valyrian': makeStarterSeed('en-US', [
-    ['Rytsas', 'reet-sas', 'Hello'], ['Kirimvose', 'kee-rim-vo-seh', 'Thank you'], ['Vezof', 'veh-zof', 'Please'], ['Kessa', 'kess-ah', 'Yes']
-  ], ['Rytsas.', 'reet-sas', 'Hello'], { constructed: true, speechUnsupported: true }),
+    ['Rytsas', 'reet-sas', 'Hello'], ['Kirimvose', 'kee-rim-vo-seh', 'Thank you'], ['Kostilus', 'kos-tee-loos', 'Please'], ['Geros ilas', 'geh-ros ee-las', 'Goodbye']
+  ], ['Sȳz iksan, kirimvose.', 'seez ik-san kee-rim-vo-seh', 'I am good, thank you'], { constructed: true, speechUnsupported: true }),
   ukrainian: makeStarterSeed('uk-UA', [
     ['Привіт', 'pryvit', 'Hello'], ['Дякую', 'dyakuyu', 'Thank you'], ['Вода', 'voda', 'Water'], ['Доброго ранку', 'dobroho ranku', 'Good morning']
   ], ['Я вивчаю українську.', 'ya vyvchayu ukrayinsku', 'I am learning Ukrainian']),
@@ -248,11 +248,11 @@ Object.assign(seeds, {
     ['Saluton', 'sa-loo-ton', 'Hello'], ['Dankon', 'dan-kon', 'Thank you'], ['Akvo', 'ak-vo', 'Water'], ['Bonan matenon', 'bo-nan ma-te-non', 'Good morning']
   ], ['Mi lernas Esperanton.', 'mi lernas esperanton', 'I am learning Esperanto']),
   klingon: makeStarterSeed('en-US', [
-    ['nuqneH', 'nook-nekh', 'Hello'], ["qatlho'", 'khat-lho', 'Thank you'], ['bIQ', 'bik', 'Water'], ['maj', 'mahj', 'Good']
-  ], ['jIghoj.', 'jee-ghoj', 'I am learning'], { constructed: true, speechUnsupported: true }),
+    ['nuqneH', 'nook-nekh', 'What do you want? (traditional greeting)'], ["HIja'", 'hee-jah', 'Yes'], ["ghobe'", 'gho-beh', 'No'], ['maj', 'mahj', 'Good']
+  ], ['jIyaj.', 'jee-yahj', 'I understand'], { constructed: true, speechUnsupported: true }),
   navajo: makeStarterSeed('en-US', [
-    ["Yá’át’ééh", 'yah-ah-teh', 'Hello'], ['Ahéheeʼ', 'ah-heh-heh', 'Thank you'], ['Tó', 'toh', 'Water'], ["Yáʼátʼééh abíní", 'yah-ah-teh ab-ih-nih', 'Good morning']
-  ], ["Yá’át’ééh.", 'yah-ah-teh', 'Hello'], { speechUnsupported: true }),
+    ["Yá’át’ééh", 'yah-ah-teh', 'Hello'], ['Ahéheeʼ', 'ah-heh-heh', 'Thank you'], ['Tó', 'toh', 'Water'], ["Yáʼátʼééh abíní", 'yah-ah-teh ah-bee-nee', 'Good morning']
+  ], ['Diné bizaad bíhoosh’aah.', 'dih-neh bee-zahd bee-hoh-shah', 'I am learning Navajo'], { speechUnsupported: true }),
   yiddish: makeStarterSeed('yi', [
     ['שלום', 'sholem', 'Hello'], ['אַ דאַנק', 'a dank', 'Thank you'], ['וואַסער', 'vaser', 'Water'], ['גוטן מאָרגן', 'gutn morgn', 'Good morning']
   ], ['איך לערן ייִדיש.', 'ikh lern yiddish', 'I am learning Yiddish'])
@@ -366,6 +366,10 @@ export default function LanguageStudio({
   };
 
   const startSpeechCheck = () => {
+    if (seed.speechUnsupported) {
+      setSpeechStatus('Microphone speech recognition is not configured for this language yet. Reading and writing lessons remain available.');
+      return;
+    }
     if (typeof window === 'undefined') return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -499,7 +503,7 @@ export default function LanguageStudio({
           <p>Explore the full language catalogue. Every path has its own saved progress and beginner practice.</p>
           <div className="ls-hero-metrics"><span><Zap size={13} /> XP rewards</span><span><Flame size={13} /> Daily streaks</span><span><Headphones size={13} /> Audio practice</span></div>
         </section>
-        <label className="ls-catalog-search"><Search size={16} /><input value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Search 46 language courses…" aria-label="Search language courses" /><span>{matchingTracks.length}</span></label>
+        <label className="ls-catalog-search"><Search size={16} /><input value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder={`Search ${languageTracks.length} language courses…`} aria-label="Search language courses" /><span>{matchingTracks.length}</span></label>
         <div className="ls-course-grid">
           {matchingTracks.length ? matchingTracks.map((item) => {
             const state = getCourseState(learning, item.id);
