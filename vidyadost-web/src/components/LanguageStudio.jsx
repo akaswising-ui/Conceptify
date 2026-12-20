@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock3, Crown, Flame, Headphones,
-  Mic, Play, RotateCcw, Sparkles, Trophy, Volume2, XCircle, Zap
+  Mic, PencilLine, Play, RotateCcw, Sparkles, Trophy, Volume2, XCircle, Zap
 } from 'lucide-react';
 import { languageTracks } from '../data.js';
 import { extendedLanguageSeeds } from '../languages/extendedCatalog.js';
