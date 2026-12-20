@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, Check, CheckCircle2, Languages, PencilLine, Search, Volume2, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, CheckCircle2, Languages, PencilLine, Search, Upload, Volume2, X } from 'lucide-react';
 import { getScriptCurriculum } from '../languages/scriptSchoolData.js';
 import './ScriptSchool.css';
 
@@ -25,11 +25,13 @@ export default function ScriptSchool({
   courseState,
   onBack,
   onCompleteCharacter,
-  onCompleteWord
+  onCompleteWord,
+  onImportWords
 }) {
   const curriculum = getScriptCurriculum(track.id);
   const [tab, setTab] = useState('characters');
   const [activeGroup, setActiveGroup] = useState(0);
+  const [characterPage, setCharacterPage] = useState(0);
   const [selectedKey, setSelectedKey] = useState('');
   const [characterAnswer, setCharacterAnswer] = useState('');
   const [characterFeedback, setCharacterFeedback] = useState('');
@@ -38,6 +40,7 @@ export default function ScriptSchool({
   const [wordFeedback, setWordFeedback] = useState('');
   const [query, setQuery] = useState('');
   const [audioMessage, setAudioMessage] = useState('');
+  const [importFeedback, setImportFeedback] = useState('');
 
   const groups = curriculum.groups || [];
   const allCharacters = useMemo(
@@ -48,7 +51,7 @@ export default function ScriptSchool({
     }))),
     [groups]
   );
-  const visibleCharacters = useMemo(() => {
+  const matchingCharacters = useMemo(() => {
     const group = groups[activeGroup];
     if (!group) return [];
     const term = normalize(query, track.id);
@@ -56,12 +59,19 @@ export default function ScriptSchool({
       const glyph = getGlyph(item);
       return { glyph, key: group.title + ':' + glyph, group: group.title };
     }).filter((item) => !term || normalize(item.glyph, track.id).includes(term));
-  }, [groups, activeGroup, query]);
+  }, [groups, activeGroup, query, track.id]);
+  const characterPageSize = 120;
+  const characterPageCount = Math.max(1, Math.ceil(matchingCharacters.length / characterPageSize));
+  const safeCharacterPage = Math.min(characterPage, characterPageCount - 1);
+  const visibleCharacters = matchingCharacters.slice(safeCharacterPage * characterPageSize, (safeCharacterPage + 1) * characterPageSize);
+  const firstVisibleCharacter = matchingCharacters.length ? safeCharacterPage * characterPageSize + 1 : 0;
+  const lastVisibleCharacter = Math.min((safeCharacterPage + 1) * characterPageSize, matchingCharacters.length);
 
   const completedCharacters = Array.isArray(courseState?.completedCharacters) ? courseState.completedCharacters : [];
   const completedWords = Array.isArray(courseState?.completedWords) ? courseState.completedWords : [];
   const words = useMemo(() => {
-    const entries = (seed?.words || []).map((item, index) => ({
+    const installedWords = [...(seed?.words || []), ...(Array.isArray(courseState?.importedWords) ? courseState.importedWords : [])];
+    const entries = installedWords.map((item, index) => ({
       native: item.native,
       roman: item.roman || '',
       meaning: item.meaning || '',
@@ -90,16 +100,16 @@ export default function ScriptSchool({
       });
     }
     return entries;
-  }, [seed]);
+  }, [seed, courseState?.importedWords]);
   const filteredWords = useMemo(() => {
-    const term = normalize(query);
-    return words.filter((item) => !term || [item.native, item.roman, item.meaning].some((value) => normalize(value).includes(term)));
-  }, [words, query]);
+    const term = normalize(query, track.id);
+    return words.filter((item) => !term || [item.native, item.roman, item.meaning].some((value) => normalize(value, track.id).includes(term)));
+  }, [words, query, track.id]);
   const selectedCharacter = allCharacters.find((item) => item.key === selectedKey) || null;
   const selectedWordEntry = words.find((item) => item.key === selectedWord) || null;
   const totalCharacterCount = allCharacters.length;
-  const characterPercent = totalCharacterCount ? Math.round(completedCharacters.length / totalCharacterCount * 100) : 0;
-  const wordPercent = words.length ? Math.round(completedWords.length / words.length * 100) : 0;
+  const characterPercent = totalCharacterCount ? Math.min(100, Math.round(completedCharacters.length / totalCharacterCount * 100)) : 0;
+  const wordPercent = words.length ? Math.min(100, Math.round(completedWords.length / words.length * 100)) : 0;
 
   const playAudio = (value) => {
     if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
@@ -162,7 +172,45 @@ export default function ScriptSchool({
   const changeTab = (next) => {
     setTab(next);
     setQuery('');
+    setCharacterPage(0);
+    setImportFeedback('');
     setAudioMessage('');
+  };
+
+  const importDictionaryPack = async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setImportFeedback('');
+    try {
+      if (file.size > 10 * 1024 * 1024) throw new Error('Dictionary packs must be 10 MB or smaller.');
+      const payload = JSON.parse(await file.text());
+      if (payload?.languageId && payload.languageId !== track.id) {
+        throw new Error('This pack is for ' + payload.languageId + ', not ' + track.id + '.');
+      }
+      const source = Array.isArray(payload) ? payload : payload?.words;
+      if (!Array.isArray(source) || source.length === 0 || source.length > 50000) {
+        throw new Error('The JSON file must contain a words array with 1 to 50,000 entries.');
+      }
+      const valid = [];
+      source.forEach((item, index) => {
+        if (!item || typeof item.native !== 'string' || !item.native.trim() || typeof item.meaning !== 'string' || !item.meaning.trim()) return;
+        valid.push({
+          id: String(item.id || (track.id + '-import-' + index + '-' + item.native.trim())).slice(0, 180),
+          native: item.native.trim().slice(0, 180),
+          roman: typeof item.roman === 'string' ? item.roman.trim().slice(0, 180) : '',
+          meaning: item.meaning.trim().slice(0, 240),
+          category: typeof item.category === 'string' ? item.category.trim().slice(0, 80) : 'Imported vocabulary'
+        });
+      });
+      if (!valid.length) throw new Error('No valid words were found. Each entry needs native and meaning text.');
+      onImportWords?.(valid);
+      setImportFeedback('Imported ' + valid.length + ' vocabulary entries. They are now searchable in this course.');
+    } catch (error) {
+      setImportFeedback(error instanceof Error ? error.message : 'The dictionary pack could not be imported.');
+    } finally {
+      input.value = '';
+    }
   };
 
   return (
@@ -197,12 +245,12 @@ export default function ScriptSchool({
           </section>
           <div className="ss-group-tabs" aria-label="Character groups">
             {groups.map((group, index) => (
-              <button type="button" key={group.title} className={activeGroup === index ? 'active' : ''} aria-pressed={activeGroup === index} onClick={() => { setActiveGroup(index); setSelectedKey(''); setCharacterAnswer(''); setCharacterFeedback(''); }}>
+              <button type="button" key={group.title} className={activeGroup === index ? 'active' : ''} aria-pressed={activeGroup === index} onClick={() => { setActiveGroup(index); setCharacterPage(0); setSelectedKey(''); setCharacterAnswer(''); setCharacterFeedback(''); }}>
                 {group.title}
               </button>
             ))}
           </div>
-          <label className="ss-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a character…" aria-label="Find a character" /><span>{visibleCharacters.length}</span></label>
+          <label className="ss-search"><Search size={15} /><input value={query} onChange={(event) => { setQuery(event.target.value); setCharacterPage(0); }} placeholder="Find a character…" aria-label="Find a character" /><span>{matchingCharacters.length}</span></label>
           <div className="ss-character-grid" dir={curriculum.direction || 'ltr'}>
             {visibleCharacters.map((item) => {
               const learned = completedCharacters.includes(item.key);
@@ -216,6 +264,7 @@ export default function ScriptSchool({
             })}
           </div>
           {visibleCharacters.length === 0 && <div className="ss-empty">No matching character in this group.</div>}
+          {matchingCharacters.length > characterPageSize && <div className="ss-pagination"><span>{firstVisibleCharacter}–{lastVisibleCharacter} of {matchingCharacters.length}</span><button type="button" disabled={safeCharacterPage === 0} onClick={() => setCharacterPage((page) => Math.max(0, page - 1))}>Previous</button><button type="button" disabled={safeCharacterPage >= characterPageCount - 1} onClick={() => setCharacterPage((page) => Math.min(characterPageCount - 1, page + 1))}>Next</button></div>}
 
           {selectedCharacter && (
             <section className="ss-practice panel" dir={curriculum.direction || 'ltr'}>
@@ -235,9 +284,12 @@ export default function ScriptSchool({
         <>
           <section className="ss-section-head">
             <div><span className="eyebrow">VOCABULARY BUILDER</span><h3>Learn words in {track.name}</h3></div>
-            <span className="ss-count">{words.length} starter items</span>
+            <span className="ss-count">{words.length} words and phrases</span>
           </section>
           <label className="ss-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search native word or meaning…" aria-label="Search vocabulary" /><span>{filteredWords.length}</span></label>
+          <div className="ss-import-row"><label className="ss-import-button"><Upload size={14} /> Import dictionary JSON<input type="file" accept=".json,application/json" onChange={importDictionaryPack} /></label><span>Up to 50,000 words per pack · 10 MB max</span></div>
+          {importFeedback && <p className="ss-import-feedback" role="status">{importFeedback}</p>}
+          <p className="ss-import-help">Pack format: <code>{'{"languageId":"' + track.id + '","words":[{"id":"word-1","native":"…","roman":"…","meaning":"…","category":"…"}]}'}</code></p>
           <div className="ss-word-list">
             {filteredWords.map((word) => {
               const learned = completedWords.includes(word.key);
