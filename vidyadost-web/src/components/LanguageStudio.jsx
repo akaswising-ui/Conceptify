@@ -487,9 +487,9 @@ export default function LanguageStudio({
       <div className="language-studio page-stack">
         <div className="ls-topline"><button type="button" className="back-button" onClick={onBack}><ArrowLeft size={15} /> All courses</button><span className="engine-label"><BookOpen size={13} /> LANGUAGE STUDIO</span></div>
         <section className="ls-hero panel">
-          <span className="eyebrow">{languageTracks.length} LANGUAGE COURSES</span>
+          <span className="eyebrow">{languageTracks.length} LANGUAGE COURSES · {languageLessons.length} CHAPTERS EACH</span>
           <h2>Choose your language.</h2>
-          <p>Start with the basics, unlock chapters and practise all four skills.</p>
+          <p>Learn in short steps. Each course is divided into units, sections and chapters, with earlier words returning in later practice.</p>
           <div className="ls-hero-metrics"><span><Zap size={13} /> XP rewards</span><span><Flame size={13} /> Daily streaks</span><span><Headphones size={13} /> Audio practice</span></div>
         </section>
         <div className="ls-catalog-toolbar">
@@ -503,7 +503,7 @@ export default function LanguageStudio({
             return (
               <button type="button" key={item.id} className={'ls-course-card ' + (item.tone || 'blue')} onClick={() => { setSelectedLanguage(item.id); setView('roadmap'); }}>
                 <span className="ls-native">{item.native}</span>
-                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.level || 'Starter'} · {item.description} · Script School</small><em>{done}/8 lessons complete</em></span>
+                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.level || 'Starter'} · {item.description} · Script School</small><em>{done}/{languageLessons.length} chapters complete</em></span>
                 <ArrowRight size={16} />
               </button>
             );
@@ -557,9 +557,9 @@ export default function LanguageStudio({
           <h2>{title}</h2>
           <p>{track.description}</p>
           {selectedLanguage === 'tai' && <p className="ls-variety-note">This starter course currently uses Central Thai. The Tai language family includes other varieties that can be added as separate tracks.</p>}
-          <div className="ls-progress-copy"><span>{completedCount} of 8 lessons completed</span><strong>{Math.round(completedCount / 8 * 100)}%</strong></div>
-          <div className="progress-track"><span style={{ width: (completedCount / 8 * 100) + '%' }} /></div>
-          <div className="ls-hero-metrics"><span><Zap size={13} /> {learning?.xp || 0} total XP</span><span><Flame size={13} /> {learning?.streak || 0} day streak</span><span><span className="ls-heart">♥</span> {hearts} hearts</span></div>
+          <div className="ls-progress-copy"><span>{completedCount} of {totalLessonCount} chapters completed</span><strong>{Math.round(completedCount / totalLessonCount * 100)}%</strong></div>
+          <div className="progress-track"><span style={{ width: (completedCount / totalLessonCount * 100) + '%' }} /></div>
+          <div className="ls-hero-metrics"><span><Zap size={13} /> {learning?.xp || 0} total XP</span><span><Flame size={13} /> {learning?.streak || 0} day streak</span><span><span className="ls-heart">♥</span> {hearts} hearts</span><span><Clock3 size={13} /> {reviewDueCount} reviews due</span></div>
         </section>
 
         <section className="ls-daily-card panel">
@@ -578,23 +578,42 @@ export default function LanguageStudio({
           <button type="button" className="ls-small-action" onClick={() => setView('script')}>Open <ArrowRight size={13} /></button>
         </section>
 
-        <div className="ls-roadmap-heading"><div><span className="eyebrow">YOUR LEARNING PATH</span><h3>Units and chapters</h3></div><button type="button" className="ls-outline-action" onClick={() => setView('leaderboard')}><Trophy size={14} /> Leaderboard</button></div>
-        {unitDefinitions.map((unit, unitIndex) => {
-          const lessons = lessonDefinitions.filter((item) => item.unit === unitIndex);
+        <div className="ls-roadmap-heading"><div><span className="eyebrow">YOUR LEARNING PATH</span><h3>Units · Sections · Chapters</h3></div><button type="button" className="ls-outline-action" onClick={() => setView('leaderboard')}><Trophy size={14} /> Leaderboard</button></div>
+        {languageCourseUnits.map((unit, unitIndex) => {
+          const unitLessons = languageLessons.filter((item) => item.unitId === unit.id);
+          const unitDone = unitLessons.filter((item) => completedLessons.includes(item.id)).length;
           return (
-            <section className="ls-unit panel" key={unit.title}>
-              <div className="ls-unit-heading"><span className="ls-unit-number">0{unitIndex + 1}</span><div><strong>{unit.title}</strong><small>{unit.subtitle}</small></div><span className="ls-unit-count">{lessons.filter((item) => completedLessons.includes(item.id)).length}/{lessons.length}</span></div>
-              <div className="ls-chapter-list">
-                {lessons.map((lesson) => {
-                  const index = lessonDefinitions.findIndex((item) => item.id === lesson.id);
-                  const complete = completedLessons.includes(lesson.id);
-                  const available = index <= completedCount;
+            <section className="ls-unit panel" key={unit.id}>
+              <div className="ls-unit-heading">
+                <span className="ls-unit-number">0{unitIndex + 1}</span>
+                <div><strong>{unit.title}</strong><small>{unit.subtitle}</small></div>
+                <span className="ls-unit-count">{unitDone}/{unitLessons.length}</span>
+              </div>
+              <div className="ls-section-list">
+                {unit.sections.map((section) => {
+                  const lessons = languageLessons.filter((item) => item.sectionId === section.id);
+                  const sectionDone = lessons.filter((item) => completedLessons.includes(item.id)).length;
                   return (
-                    <button type="button" key={lesson.id} className={'ls-chapter-row ' + (complete ? 'complete' : available ? 'available' : 'locked')} disabled={!available || hearts <= 0} onClick={() => openLesson(index)}>
-                      <span className="ls-chapter-marker">{complete ? <CheckCircle2 size={16} /> : <Play size={14} />}</span>
-                      <span className="ls-chapter-copy"><strong>{lesson.title}</strong><small>{lesson.subtitle}</small></span>
-                      <span className="ls-chapter-status">{complete ? 'REVIEW' : available ? 'START' : 'LOCKED'}</span>
-                    </button>
+                    <section className="ls-section-group" key={section.id}>
+                      <div className="ls-section-heading">
+                        <div><strong>{section.title}</strong><small>{section.subtitle}</small></div>
+                        <span>{sectionDone}/{lessons.length}</span>
+                      </div>
+                      <div className="ls-chapter-list">
+                        {lessons.map((lesson) => {
+                          const index = languageLessons.findIndex((item) => item.id === lesson.id);
+                          const complete = completedLessons.includes(lesson.id);
+                          const available = index <= completedCount;
+                          return (
+                            <button type="button" key={lesson.id} className={'ls-chapter-row ' + (complete ? 'complete' : available ? 'available' : 'locked')} disabled={!available || hearts <= 0} onClick={() => openLesson(index)}>
+                              <span className="ls-chapter-marker">{complete ? <CheckCircle2 size={16} /> : <Play size={14} />}</span>
+                              <span className="ls-chapter-copy"><strong>{lesson.title}</strong><small>{lesson.subtitle}</small></span>
+                              <span className="ls-chapter-status">{complete ? 'REVIEW' : available ? 'START' : 'LOCKED'}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
                   );
                 })}
               </div>
