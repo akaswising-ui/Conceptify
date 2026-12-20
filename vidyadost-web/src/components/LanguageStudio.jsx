@@ -519,7 +519,7 @@ export default function LanguageStudio({
     }
   };
 
-  const options = useMemo(() => buildOptions(vocabularyEntries, phrase, currentMode), [vocabularyEntries, phrase, currentMode]);
+
   const title = track.name + (track.level ? ' · ' + track.level : '');
 
   if (view === 'catalog') {
