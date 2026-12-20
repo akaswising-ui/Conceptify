@@ -1,27 +1,11 @@
-# Conceptify Android shell
+# Conceptify Android module
 
-This module packages the existing Vite application into a native Android APK using Android WebView and AndroidX WebKit's local asset loader. It does not load the application from a public website: the production Vite bundle is copied into the APK under `assets/www`.
+This module is a native Android application. UI and app logic use Java 17; C++ provides the JNI bridge; Rust supplies the native learning core.
 
-## Build
+Build from the repository root by compiling the Rust library for Android ABIs with cargo-ndk, then run Gradle from this directory:
 
-From the repository root:
+    cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o android/app/src/main/jniLibs build --release --manifest-path native/conceptify-core/Cargo.toml
+    cd android
+    gradle :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 
-```sh
-cd vidyadost-web
-npm install
-npm run build
-cd ..
-mkdir -p android/app/src/main/assets/www
-cp -R vidyadost-web/dist/. android/app/src/main/assets/www/
-cd android
-gradle :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
-```
-
-The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions runs the same pipeline and uploads that APK as the `Conceptify-Android-debug-APK` artifact.
-
-## Notes
-
-- The APK is an installable debug build signed with the Android debug key. It is suitable for device testing, not Play Store release.
-- Web content is served from the HTTPS-style local origin `appassets.androidplatform.net`; app data stays in the WebView's local storage/IndexedDB on the device.
-- External HTTP(S), telephone and email links are handed to Android. Local JSON backup selection uses the Android document picker.
-- No remote AI endpoint, authentication backend or cloud sync is added by this wrapper. Features remain limited to those implemented in the web app.
+The resulting debug APK is app/build/outputs/apk/debug/app-debug.apk. GitHub Actions publishes the build as a workflow artifact.

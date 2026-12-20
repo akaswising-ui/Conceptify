@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(conceptify_jni LANGUAGES CXX)
+add_library(conceptify_jni SHARED native-lib.cpp)
+target_compile_features(conceptify_jni PRIVATE cxx_std_17)
+target_compile_options(conceptify_jni PRIVATE -Wall -Wextra -Werror=return-type)
+target_link_libraries(conceptify_jni PRIVATE log android dl)

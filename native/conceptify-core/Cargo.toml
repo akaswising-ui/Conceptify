@@ -1,0 +1,16 @@
+[package]
+name = "conceptify-core"
+version = "2.0.0"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+
+[lib]
+name = "conceptify_core"
+crate-type = ["cdylib", "staticlib"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = "symbols"

@@ -1,41 +1,32 @@
-# VidyaDost
+# Conceptify Native
 
-VidyaDost is a mobile-first learning application with four primary screens inspired by the supplied dark cyan reference: Home, Analysis, Courses, and Profile.
+Conceptify is migrating to a native Android implementation. Android UI and application logic are Java, the learning calculation library is Rust, and the Android native boundary is C++/JNI.
 
-## Run locally
+## Architecture
 
-```bash
-npm install
-npm run dev
-```
+- android/app/src/main/java/com/conceptify/learning: native Android screens, navigation and local progress storage.
+- android/app/src/main/cpp: C++ JNI bridge.
+- native/conceptify-core: Rust learning rules and numeric scoring library.
+- android/app/src/main/res: Android resources and theme.
 
-Production build:
+The native APK does not use a WebView and does not load a React application. The former web implementation is removed from this branch; its Git history remains on main.
 
-```bash
-npm run build
-npm run preview
-```
+## Build
 
-## Implemented in this starter
+Requirements: JDK 17, Android SDK Platform 35, Android NDK 27.2.12479018, CMake 3.22.1, Gradle 8.9, Rust stable and cargo-ndk.
 
-- Responsive four-tab interface with navy/cyan styling and animated AI Dost avatar.
-- Local progress persistence, XP, streaks, goals, activity history, course progress, and analytics based on completed sessions.
-- Local study-guide chat with clearly labelled built-in responses; this is not a connected cloud generative-AI service.
-- Chinese HSK1 starter drills and selectable language pathways.
-- JavaScript challenge runner inside a sandboxed iframe; Python and Java require a configured backend runner and are not falsely reported as executed.
-- Interactive board, class, and subject selectors with starter study outlines.
-- Theme/language preferences, achievements, browser notification permission, offline PWA shell and service-worker caching.
+    cargo test --manifest-path native/conceptify-core/Cargo.toml
+    cargo install cargo-ndk --locked
+    cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o android/app/src/main/jniLibs build --release --manifest-path native/conceptify-core/Cargo.toml
+    cd android
+    gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 
-## Not yet production-complete
+The debug APK is created at android/app/build/outputs/apk/debug/app-debug.apk. GitHub Actions uploads it as the Conceptify-Native-debug-APK artifact.
 
-This frontend does not include production authentication/account recovery, parent consent workflow, cloud synchronization, a verified complete NCERT/CBSE/state-board textbook corpus, OCR/handwriting recognition, remote AI inference, an offline LLM model, or a hardened server-side Python/Java runner. Those require backend services, verified/licensed content, model/runtime assets and production credentials. Local browser progress is scoped to this browser and device.
+## Current feature boundary
 
-## Build validation
+The native migration provides Home, Analysis, Courses and Profile screens; locally persisted XP, streaks, hearts and learning history; starter course exercises; and a rule-based offline tutor. The offline tutor is not a connected generative-AI model.
 
-GitHub Actions validates TypeScript/Vite production compilation and PWA assets in `.github/workflows/vidyadost-web.yml`.
+This migration does not yet include cloud authentication or sync, parent consent, OCR/handwriting recognition, PDF question understanding, a local LLM, scheduled push notifications, a complete licensed NCERT/state-board content library, or general-purpose on-device Java/C++/Rust code execution. The starter course questions are editable examples, not a complete curriculum.
 
-
-## Existing Android documentation
-
-- [Android release guide](ANDROID-RELEASE-GUIDE.md)
-- [Offline LLM guide](docs/LOCAL_LLM_OFFLINE_GUIDE.md)
+The former web source and its browser-local IndexedDB data are not copied into this native build. Import/export migration for existing learner data must be implemented before this is used as an upgrade path for existing installs.
