@@ -30,8 +30,11 @@ export default function ScriptSchool({
   onImportCharacters
 }) {
   const curriculum = getScriptCurriculum(track.id);
-  const [tab, setTab] = useState('characters');
+  const [tab, setTab] = useState('path');
   const [activeGroup, setActiveGroup] = useState(0);
+  const [activeChapterGlyphs, setActiveChapterGlyphs] = useState(null);
+  const [activeWordKeys, setActiveWordKeys] = useState(null);
+  const [chapterPageBySection, setChapterPageBySection] = useState({});
   const [characterPage, setCharacterPage] = useState(0);
   const [selectedKey, setSelectedKey] = useState('');
   const [characterAnswer, setCharacterAnswer] = useState('');
@@ -62,11 +65,12 @@ export default function ScriptSchool({
     const group = groups[activeGroup];
     if (!group) return [];
     const term = normalize(query, track.id);
-    return group.items.map((item) => {
+    const sourceItems = activeChapterGlyphs ? group.items.filter((item) => activeChapterGlyphs.includes(getGlyph(item))) : group.items;
+    return sourceItems.map((item) => {
       const glyph = getGlyph(item);
       return { glyph, roman: typeof item === 'string' ? '' : item?.roman || '', meaning: typeof item === 'string' ? '' : item?.meaning || '', key: group.title + ':' + glyph, group: group.title };
     }).filter((item) => !term || normalize(item.glyph, track.id).includes(term));
-  }, [groups, activeGroup, query, track.id]);
+  }, [groups, activeGroup, activeChapterGlyphs, query, track.id]);
   const characterPageSize = 120;
   const characterPageCount = Math.max(1, Math.ceil(matchingCharacters.length / characterPageSize));
   const safeCharacterPage = Math.min(characterPage, characterPageCount - 1);
@@ -110,13 +114,46 @@ export default function ScriptSchool({
   }, [seed, courseState?.importedWords]);
   const filteredWords = useMemo(() => {
     const term = normalize(query, track.id);
-    return words.filter((item) => !term || [item.native, item.roman, item.meaning].some((value) => normalize(value, track.id).includes(term)));
-  }, [words, query, track.id]);
+    return words.filter((item) => (!activeWordKeys || activeWordKeys.includes(item.key)) && (!term || [item.native, item.roman, item.meaning].some((value) => normalize(value, track.id).includes(term))));
+  }, [words, query, track.id, activeWordKeys]);
   const selectedCharacter = allCharacters.find((item) => item.key === selectedKey) || null;
   const selectedWordEntry = words.find((item) => item.key === selectedWord) || null;
   const totalCharacterCount = allCharacters.length;
   const characterPercent = totalCharacterCount ? Math.min(100, Math.round(completedCharacters.length / totalCharacterCount * 100)) : 0;
   const wordPercent = words.length ? Math.min(100, Math.round(completedWords.length / words.length * 100)) : 0;
+  const scriptPathUnits = useMemo(() => {
+    const makeCharacterSection = (group, groupIndex, sectionId, titleOverride) => ({
+      id: sectionId,
+      title: titleOverride || group.title,
+      type: 'characters',
+      groupIndex,
+      chapters: Array.from({ length: Math.ceil(group.items.length / 12) }, (_, index) => {
+        const start = index * 12;
+        const items = group.items.slice(start, start + 12);
+        return { id: sectionId + '-chapter-' + (index + 1), title: 'Characters ' + (start + 1) + '–' + (start + items.length), items };
+      })
+    });
+    const core = groups[0] || { title: 'Writing basics', items: [] };
+    const variants = groups[1] || core;
+    const combinationGroups = groups.length > 2
+      ? groups.slice(2).map((group, offset) => makeCharacterSection(group, offset + 2, 'script-combinations-' + (offset + 1)))
+      : [makeCharacterSection(core, 0, 'script-review', 'Review core characters')];
+    const vocabularySection = {
+      id: 'script-vocabulary',
+      title: 'Everyday words and phrases',
+      type: 'words',
+      chapters: Array.from({ length: Math.ceil(words.length / 6) }, (_, index) => {
+        const items = words.slice(index * 6, index * 6 + 6);
+        return { id: 'script-vocabulary-chapter-' + (index + 1), title: 'Words ' + (index * 6 + 1) + '–' + (index * 6 + items.length), items };
+      })
+    };
+    return [
+      { id: 'script-unit-foundations', title: 'Unit 1 · Foundations', subtitle: 'Learn the core writing symbols.', sections: [makeCharacterSection(core, 0, 'script-core')] },
+      { id: 'script-unit-variants', title: 'Unit 2 · Variants and marks', subtitle: 'Learn additional letters, signs and marks.', sections: [makeCharacterSection(variants, groups[1] ? 1 : 0, 'script-variants', groups[1]?.title || 'Review core forms')] },
+      { id: 'script-unit-combinations', title: 'Unit 3 · Combinations and reading', subtitle: 'Practise joined forms, syllables and recall.', sections: combinationGroups },
+      { id: 'script-unit-words', title: 'Unit 4 · Words and phrases', subtitle: 'Read, write and remember useful vocabulary.', sections: words.length ? [vocabularySection] : [] }
+    ].map((unit) => ({ ...unit, sections: unit.sections.filter((section) => section.chapters.length > 0) })).filter((unit) => unit.sections.length > 0);
+  }, [groups, words]);
 
   const playAudio = (value) => {
     if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
