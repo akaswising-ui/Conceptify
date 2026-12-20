@@ -3,8 +3,9 @@ import { ArrowLeft, BookOpen, Check, CheckCircle2, Languages, PencilLine, Search
 import { getScriptCurriculum } from '../languages/scriptSchoolData.js';
 import './ScriptSchool.css';
 
-function normalize(value) {
-  return String(value ?? '').normalize('NFC').trim().toLocaleLowerCase();
+function normalize(value, languageId) {
+  const locale = languageId === 'turkish' ? 'tr-TR' : undefined;
+  return String(value ?? '').normalize('NFC').trim().toLocaleLowerCase(locale);
 }
 
 function getGlyph(item) {
@@ -12,9 +13,10 @@ function getGlyph(item) {
   return item?.glyph || item?.character || String(item ?? '');
 }
 
-function displayGlyph(glyph, scriptType) {
+function displayGlyph(glyph, scriptType, languageId) {
   if (scriptType !== 'Alphabet') return glyph;
-  return glyph + ' ' + glyph.toLocaleLowerCase();
+  const locale = languageId === 'turkish' ? 'tr-TR' : undefined;
+  return glyph + ' ' + glyph.toLocaleLowerCase(locale);
 }
 
 export default function ScriptSchool({
@@ -49,11 +51,11 @@ export default function ScriptSchool({
   const visibleCharacters = useMemo(() => {
     const group = groups[activeGroup];
     if (!group) return [];
-    const term = normalize(query);
+    const term = normalize(query, track.id);
     return group.items.map((item) => {
       const glyph = getGlyph(item);
       return { glyph, key: group.title + ':' + glyph, group: group.title };
-    }).filter((item) => !term || normalize(item.glyph).includes(term));
+    }).filter((item) => !term || normalize(item.glyph, track.id).includes(term));
   }, [groups, activeGroup, query]);
 
   const completedCharacters = Array.isArray(courseState?.completedCharacters) ? courseState.completedCharacters : [];
@@ -132,7 +134,7 @@ export default function ScriptSchool({
 
   const checkCharacter = () => {
     if (!selectedCharacter) return;
-    if (normalize(characterAnswer) === normalize(selectedCharacter.glyph)) {
+    if (normalize(characterAnswer, track.id) === normalize(selectedCharacter.glyph, track.id)) {
       markCharacter(selectedCharacter);
       setCharacterFeedback('Correct. You entered the character shown.');
     } else {
@@ -149,7 +151,7 @@ export default function ScriptSchool({
 
   const checkWord = () => {
     if (!selectedWordEntry) return;
-    if (normalize(wordAnswer) === normalize(selectedWordEntry.native)) {
+    if (normalize(wordAnswer, track.id) === normalize(selectedWordEntry.native, track.id)) {
       if (!completedWords.includes(selectedWordEntry.key)) onCompleteWord?.(selectedWordEntry);
       setWordFeedback('Correct. This word or phrase is now in your learned list.');
     } else {
@@ -206,7 +208,7 @@ export default function ScriptSchool({
               const learned = completedCharacters.includes(item.key);
               return (
                 <button type="button" key={item.key} className={'ss-character-card' + (selectedKey === item.key ? ' selected' : '') + (learned ? ' learned' : '')} aria-pressed={selectedKey === item.key} onClick={() => selectCharacter(item.key)} aria-label={'Study ' + item.glyph}>
-                  <strong>{displayGlyph(item.glyph, curriculum.scriptType)}</strong>
+                  <strong>{displayGlyph(item.glyph, curriculum.scriptType, track.id)}</strong>
                   <small>{learned ? 'LEARNED' : 'STUDY'}</small>
                   {learned && <CheckCircle2 size={13} />}
                 </button>
@@ -218,7 +220,7 @@ export default function ScriptSchool({
           {selectedCharacter && (
             <section className="ss-practice panel" dir={curriculum.direction || 'ltr'}>
               <div className="ss-practice-top"><div><span className="eyebrow">CHARACTER PRACTICE</span><h3>{selectedCharacter.group}</h3></div><button type="button" className="ss-close" aria-label="Close character practice" onClick={() => setSelectedKey('')}><X size={16} /></button></div>
-              <div className="ss-glyph-stage"><strong>{displayGlyph(selectedCharacter.glyph, curriculum.scriptType)}</strong><button type="button" onClick={() => playAudio(selectedCharacter.glyph)}><Volume2 size={15} /> Hear character</button></div>
+              <div className="ss-glyph-stage"><strong>{displayGlyph(selectedCharacter.glyph, curriculum.scriptType, track.id)}</strong><button type="button" onClick={() => playAudio(selectedCharacter.glyph)}><Volume2 size={15} /> Hear character</button></div>
               <label className="ss-input-label" htmlFor="ss-character-answer">Type the character you see</label>
               <input id="ss-character-answer" className="ss-answer-input" value={characterAnswer} onChange={(event) => setCharacterAnswer(event.target.value)} placeholder="Enter character" autoComplete="off" />
               <div className="ss-practice-actions">
