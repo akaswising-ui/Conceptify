@@ -5,27 +5,10 @@ import {
 } from 'lucide-react';
 import { languageTracks } from '../data.js';
 import { extendedLanguageSeeds } from '../languages/extendedCatalog.js';
+import { exerciseSequence, languageCourseUnits, languageLessons } from '../languages/languagePathData.js';
 import ScriptSchool from './ScriptSchool.jsx';
 import { getScriptCurriculum } from '../languages/scriptSchoolData.js';
 import './LanguageStudio.css';
-
-const lessonDefinitions = [
-  { id: 'vocabulary', title: 'Vocabulary', subtitle: 'Learn useful words', unit: 0, mode: 'choice' },
-  { id: 'grammar', title: 'Grammar', subtitle: 'Build a correct phrase', unit: 0, mode: 'grammar' },
-  { id: 'listening', title: 'Listening', subtitle: 'Listen and identify', unit: 1, mode: 'listening' },
-  { id: 'reading', title: 'Reading', subtitle: 'Understand a short phrase', unit: 1, mode: 'reading' },
-  { id: 'writing', title: 'Writing', subtitle: 'Write what you learned', unit: 2, mode: 'writing' },
-  { id: 'speaking', title: 'Speaking', subtitle: 'Say the phrase aloud', unit: 2, mode: 'speaking' },
-  { id: 'pronunciation', title: 'Pronunciation', subtitle: 'Check the spoken transcript', unit: 3, mode: 'pronunciation' },
-  { id: 'review', title: 'Unit review', subtitle: 'Review vocabulary and phrases', unit: 3, mode: 'choice' }
-];
-
-const unitDefinitions = [
-  { title: 'First words', subtitle: 'Greetings and everyday vocabulary' },
-  { title: 'Understand', subtitle: 'Listening and reading comprehension' },
-  { title: 'Use the language', subtitle: 'Writing and speaking practice' },
-  { title: 'Build confidence', subtitle: 'Pronunciation and review' }
-];
 
 const seeds = {
   english: {
@@ -163,21 +146,65 @@ function localDayKey() {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
 }
 
-function buildOptions(seed, phrase, mode) {
+function getVocabularyEntries(seed, courseState) {
+  const entries = [];
+  const add = (item, source, index) => {
+    if (!item?.native || !item?.meaning) return;
+    const native = String(item.native).normalize('NFC').trim();
+    if (!native) return;
+    const key = String(item.id || source + ':' + native).normalize('NFC');
+    if (entries.some((entry) => entry.key === key)) return;
+    entries.push({
+      key,
+      reviewKey: key,
+      native,
+      roman: item.roman || '',
+      meaning: item.meaning,
+      category: item.category || source,
+      source,
+      index
+    });
+  };
+  (seed?.phrases || []).forEach((item, index) => add(item, 'phrase', index));
+  (seed?.words || []).forEach((item, index) => add(item, 'word', index));
+  (courseState?.importedWords || []).forEach((item, index) => add(item, 'imported', index));
+  if (seed?.sentence?.native) add(seed.sentence, 'sentence', 0);
+  return entries;
+}
+
+function buildLessonExercises(seed, courseState, lessonIndex) {
+  const entries = getVocabularyEntries(seed, courseState);
+  if (!entries.length) return [];
+  const first = entries[(lessonIndex * 2) % entries.length];
+  const second = entries[(lessonIndex * 2 + 1) % entries.length] || first;
+  const due = entries
+    .filter((item) => Number(courseState?.reviewSchedule?.[item.reviewKey]?.dueAt || 0) <= Date.now())
+    .sort((a, b) => Number(courseState?.reviewSchedule?.[a.reviewKey]?.dueAt || 0) - Number(courseState?.reviewSchedule?.[b.reviewKey]?.dueAt || 0))
+    .filter((item) => item.reviewKey !== first.reviewKey && item.reviewKey !== second.reviewKey);
+  const reviewOne = due[0] || second;
+  const reviewTwo = due[1] || first;
+  const targets = [first, second, first, reviewOne, second, reviewTwo];
+  return exerciseSequence.map((step, index) => ({ ...step, phrase: targets[index] || first }));
+}
+
+function buildOptions(entries, phrase, mode) {
+  const pool = entries.filter((item) => item.reviewKey !== phrase.reviewKey);
+  const distractors = pool.slice(0, 3);
   if (mode === 'grammar') {
-    return [
-      { label: seed.sentence.native, value: seed.sentence.native },
-      ...seed.phrases.filter((item) => item.native !== phrase.native).slice(0, 3).map((item) => ({ label: item.native, value: item.native }))
-    ];
+    return [phrase, ...distractors].slice(0, 4).map((item) => ({ label: item.native, value: item.native }));
   }
-  const meanings = seed.phrases.map((item) => item.meaning);
-  const otherMeanings = meanings.filter((item) => item !== phrase.meaning);
-  return [phrase.meaning, ...otherMeanings].slice(0, 4).map((item) => ({ label: item, value: item }));
+  return [phrase, ...distractors].slice(0, 4).map((item) => ({ label: item.meaning, value: item.meaning }));
 }
 
 function getCourseState(learning, languageId) {
   const value = learning?.languageCourseState?.[languageId];
-  return value && typeof value === 'object' ? value : { completedLessons: [], dailyChallengeDate: null, bestScore: 0 };
+  const state = value && typeof value === 'object' ? value : { completedLessons: [], dailyChallengeDate: null, bestScore: 0 };
+  const legacyMap = {
+    vocabulary: 'hello-goodbye', grammar: 'polite-words', listening: 'names', reading: 'yes-no',
+    writing: 'people', speaking: 'family', pronunciation: 'listening-review', review: 'reading-review'
+  };
+  const migrated = Array.isArray(state.completedLessons) ? state.completedLessons.map((id) => legacyMap[id] || id) : [];
+  return { ...state, completedLessons: [...new Set(migrated)] };
 }
 
 export default function LanguageStudio({
