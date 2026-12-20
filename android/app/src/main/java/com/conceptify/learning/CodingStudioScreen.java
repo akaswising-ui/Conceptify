@@ -217,7 +217,7 @@ final class CodingStudioScreen extends LinearLayout {
 
         int lesson = selectedLesson;
         LinearLayout lessonCard = AppUi.card(activity);
-        AppUi.addWrap(lessonCard, AppUi.eyebrow(activity, "LESSON " + (lesson + 1) + " OF " + CodingCatalog.lessonCount() + " · 3–5 MIN), 4, activity);
+        AppUi.addWrap(lessonCard, AppUi.eyebrow(activity, "LESSON " + (lesson + 1) + " OF " + CodingCatalog.lessonCount() + " · 3–5 MIN"), 4, activity);
         AppUi.addWrap(lessonCard, AppUi.text(activity, CodingCatalog.lessonTitle(track, lesson), 17, AppUi.TEXT, true), 4, activity);
         AppUi.addWrap(lessonCard, AppUi.text(activity, CodingCatalog.lessonConcept(track, lesson), 12, AppUi.MUTED, false), 9, activity);
         AppUi.addWrap(lessonCard, AppUi.text(activity, "Your task", 12, AppUi.CYAN, true), 3, activity);
@@ -314,10 +314,11 @@ final class CodingStudioScreen extends LinearLayout {
                         ? "Your daily coding activity is recorded. Continue another lesson to build your skills."
                         : "Complete one lesson today to earn XP and record your study streak.",
                 10, AppUi.MUTED, false), 8, activity);
+        final int dailyLesson = focusLesson;
         Button start = AppUi.button(activity,
                 completedToday ? "Choose another lesson" : "Start today's challenge", true);
         start.setOnClickListener(view -> {
-            selectedLesson = focusLesson;
+            selectedLesson = dailyLesson;
             renderContent();
         });
         AppUi.addWrap(daily, start, 0, activity);

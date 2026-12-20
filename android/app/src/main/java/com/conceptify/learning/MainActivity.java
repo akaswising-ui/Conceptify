@@ -3,6 +3,8 @@ package com.conceptify.learning;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -28,6 +30,7 @@ import java.util.Locale;
 public final class MainActivity extends Activity {
     private static final String[] TABS = {"Home", "Analysis", "Courses", "Profile"};
     private static final String[] TAB_ICONS = {"⌂", "◔", "▤", "◉"};
+    private static final int REQUEST_ACADEMIC_PDF = 7249;
     private static final Course[] COURSES = {
             new Course("ai", "Intro to AI", "Understand artificial intelligence, data and responsible use.", "AI FOUNDATIONS",
                     LearningEngine.ACTIVITY_LESSON,
@@ -57,6 +60,7 @@ public final class MainActivity extends Activity {
     private boolean showingSchoolStudy = false;
     private boolean showingLanguageStudio = false;
     private boolean showingCodingStudio = false;
+    private boolean showingAcademicLibrary = false;
     private long practiceStartedAt;
     private int practiceQuestionIndex;
     private Course activeCourse;
@@ -76,6 +80,41 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_ACADEMIC_PDF) return;
+        if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException ignored) { }
+            JSONObject metadata = state.optJSONObject("pendingAcademicPdf");
+            new Thread(() -> {
+                JSONObject registered = AcademicContentStore.registerPdf(
+                        MainActivity.this, state, metadata, uri);
+                runOnUiThread(() -> {
+                    if (registered != null) {
+                        Toast.makeText(this,
+                                "PDF reference registered. Text extraction and rights review are still required.",
+                                Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(this, "That document could not be registered as a PDF.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                    state.remove("pendingAcademicPdf");
+                    LearningStore.save(this, state);
+                    if (showingAcademicLibrary) renderTab();
+                });
+            }, "Conceptify-PDF-Registry").start();
+            return;
+        }
+        state.remove("pendingAcademicPdf");
+        LearningStore.save(this, state);
+        if (showingAcademicLibrary) renderTab();
+    }
+
+    @Override
     protected void onPause() {
         LearningStore.save(this, state);
         super.onPause();
@@ -89,6 +128,13 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (showingAcademicLibrary) {
+            showingAcademicLibrary = false;
+            activeTab = "Courses";
+            renderBottomNavigation();
+            renderTab();
+            return;
+        }
         if (showingCodingStudio) {
             showingCodingStudio = false;
             activeTab = "Courses";
@@ -198,6 +244,7 @@ public final class MainActivity extends Activity {
                 showingSchoolStudy = false;
                 showingLanguageStudio = false;
                 showingCodingStudio = false;
+                showingAcademicLibrary = false;
                 renderBottomNavigation();
                 renderTab();
             });
@@ -213,6 +260,7 @@ public final class MainActivity extends Activity {
         else if (showingSchoolStudy) renderSchoolStudy();
         else if (showingLanguageStudio) renderLanguageStudio();
         else if (showingCodingStudio) renderCodingStudio();
+        else if (showingAcademicLibrary) renderAcademicLibrary();
         else if ("Home".equals(activeTab)) renderHome();
         else if ("Analysis".equals(activeTab)) renderAnalysis();
         else if ("Courses".equals(activeTab)) renderCourses();
@@ -544,6 +592,7 @@ public final class MainActivity extends Activity {
         addCodingStudioCard();
         addStudioCard("Native Systems Practice", "Starter concepts for Java, C++ and Rust.", "Open coding practice", COURSES[3]);
         addStudioCard("Indian School Revision", "Choose your board, class, subject and chapter. Open notes, formulas, MCQs and practice.", "Open School Hub", null);
+        addAcademicLibraryCard();
         LinearLayout note = AppUi.card(this);
         AppUi.addWrap(note, AppUi.text(this, "Content coverage", 14, AppUi.TEXT, true), 4, this);
         AppUi.addWrap(note, AppUi.text(this,
@@ -574,6 +623,19 @@ public final class MainActivity extends Activity {
                 11, AppUi.MUTED, false), 9, this);
         Button open = AppUi.button(this, "Open Coding Studio", true);
         open.setOnClickListener(view -> openCodingStudio());
+        AppUi.addWrap(card, open, 0, this);
+        AppUi.addWrap(screenContent, card, 10, this);
+    }
+
+    private void addAcademicLibraryCard() {
+        LinearLayout card = AppUi.card(this);
+        AppUi.addWrap(card, AppUi.eyebrow(this, "ALL BOARDS · CLASSES 1–12 · RAG-READY"), 4, this);
+        AppUi.addWrap(card, AppUi.text(this, "Complete Study Library", 16, AppUi.TEXT, true), 4, this);
+        AppUi.addWrap(card, AppUi.text(this,
+                "Official NCERT, CBSE, CISCE, HBSE, UPMSP, Maharashtra and Rajasthan source links; year/version tags; medium and subject filters; teacher-reviewed lessons; grounded RAG retrieval; Maths micro-steps and proofreading.",
+                11, AppUi.MUTED, false), 9, this);
+        Button open = AppUi.button(this, "Open Complete Study Library", true);
+        open.setOnClickListener(view -> openAcademicLibrary());
         AppUi.addWrap(card, open, 0, this);
         AppUi.addWrap(screenContent, card, 10, this);
     }
@@ -966,6 +1028,7 @@ public final class MainActivity extends Activity {
     private void openLanguageStudio() {
         activeTab = "Courses";
         showingTutor = false;
+        showingAcademicLibrary = false;
         showingSchoolStudy = false;
         showingCodingStudio = false;
         showingLanguageStudio = true;
@@ -1014,6 +1077,7 @@ public final class MainActivity extends Activity {
     private void openCodingStudio() {
         activeTab = "Courses";
         showingTutor = false;
+        showingAcademicLibrary = false;
         showingSchoolStudy = false;
         showingLanguageStudio = false;
         showingCodingStudio = true;
@@ -1057,9 +1121,70 @@ public final class MainActivity extends Activity {
         AppUi.addWrap(screenContent, codingScreen, 0, this);
     }
 
+    private void openAcademicLibrary() {
+        activeTab = "Courses";
+        showingTutor = false;
+        showingSchoolStudy = false;
+        showingLanguageStudio = false;
+        showingCodingStudio = false;
+        showingAcademicLibrary = true;
+        renderBottomNavigation();
+        renderTab();
+    }
+
+    private void renderAcademicLibrary() {
+        AcademicLibraryScreen academicScreen = new AcademicLibraryScreen(
+                this, state, new AcademicLibraryScreen.Listener() {
+            @Override public void onBack() {
+                showingAcademicLibrary = false;
+                activeTab = "Courses";
+                renderBottomNavigation();
+                renderTab();
+            }
+
+            @Override public void onOpenOfficialSource(String url) {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    startActivity(intent);
+                } catch (RuntimeException unavailable) {
+                    Toast.makeText(MainActivity.this, "No browser is available to open this source.",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override public void onRequestPdfImport(JSONObject metadata) {
+                try { state.put("pendingAcademicPdf", metadata); }
+                catch (JSONException ignored) { }
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/pdf");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try {
+                    startActivityForResult(intent, REQUEST_ACADEMIC_PDF);
+                } catch (RuntimeException unavailable) {
+                    state.remove("pendingAcademicPdf");
+                    Toast.makeText(MainActivity.this,
+                            "A system PDF picker is not available on this device.",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override public void onStudyCompleted(String title, String subject,
+                                                   int xp, long seconds) {
+                LearningStore.recordStudy(MainActivity.this, state, seconds, xp, title, subject);
+                if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
+                Toast.makeText(MainActivity.this, "Study step completed · +" + xp + " XP",
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        AppUi.addWrap(screenContent, academicScreen, 0, this);
+    }
+
     private void openSchoolStudy() {
         activeTab = "Courses";
         showingTutor = false;
+        showingAcademicLibrary = false;
         showingLanguageStudio = false;
         showingCodingStudio = false;
         showingSchoolStudy = true;
