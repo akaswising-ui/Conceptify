@@ -102,8 +102,8 @@ export default function ScriptSchool({
     }
   };
 
-  const selectCharacter = (glyph) => {
-    setSelectedKey(allCharacters.find((item) => item.glyph === glyph)?.key || '');
+  const selectCharacter = (key) => {
+    setSelectedKey(key);
     setCharacterAnswer('');
     setCharacterFeedback('');
     setAudioMessage('');
@@ -190,7 +190,7 @@ export default function ScriptSchool({
             {visibleCharacters.map((item) => {
               const learned = completedCharacters.includes(item.key);
               return (
-                <button type="button" key={item.key} className={'ss-character-card' + (selectedKey === item.key ? ' selected' : '') + (learned ? ' learned' : '')} onClick={() => selectCharacter(item.glyph)} aria-label={'Study ' + item.glyph}>
+                <button type="button" key={item.key} className={'ss-character-card' + (selectedKey === item.key ? ' selected' : '') + (learned ? ' learned' : '')} onClick={() => selectCharacter(item.key)} aria-label={'Study ' + item.glyph}>
                   <strong>{item.glyph}</strong>
                   <small>{learned ? 'LEARNED' : 'STUDY'}</small>
                   {learned && <CheckCircle2 size={13} />}
