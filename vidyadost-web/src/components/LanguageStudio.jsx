@@ -256,6 +256,16 @@ export default function LanguageStudio({
     saveCourseState({ importedWords: [...byNative.values()] });
   };
 
+  const importScriptCharacters = (entries) => {
+    const previous = Array.isArray(courseState.importedCharacters) ? courseState.importedCharacters : [];
+    const byGlyph = new Map();
+    [...previous, ...entries].forEach((entry) => {
+      const key = String(entry.glyph || '').normalize('NFC').trim();
+      if (key) byGlyph.set(key, entry);
+    });
+    saveCourseState({ importedCharacters: [...byGlyph.values()] });
+  };
+
   const speak = (textToSpeak = phrase.native) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       setSpeechStatus('Text-to-speech is not available in this browser.');
@@ -452,6 +462,7 @@ export default function LanguageStudio({
         onCompleteCharacter={markScriptCharacter}
         onCompleteWord={markScriptWord}
         onImportWords={importScriptWords}
+        onImportCharacters={importScriptCharacters}
       />
     );
   }
