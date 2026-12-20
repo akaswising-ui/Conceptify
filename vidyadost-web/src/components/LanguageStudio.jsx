@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { languageTracks } from '../data.js';
 import { extendedLanguageSeeds } from '../languages/extendedCatalog.js';
+import ScriptSchool from './ScriptSchool.jsx';
+import { getScriptCurriculum } from '../languages/scriptSchoolData.js';
 import './LanguageStudio.css';
 
 const lessonDefinitions = [
@@ -214,6 +216,10 @@ export default function LanguageStudio({
   const dailyChallengeDone = courseState.dailyChallengeDate === today;
   const weeklyXp = (learning?.activityLog || []).filter((entry) => entry.kind === 'language' && Date.now() - new Date(entry.completedAt).getTime() <= 7 * 24 * 60 * 60 * 1000).reduce((total, entry) => total + (Number(entry.points) || 0), 0);
   const filteredLanguageTracks = languageTracks.filter((item) => (item.name + ' ' + item.native + ' ' + item.description).toLocaleLowerCase().includes(catalogQuery.trim().toLocaleLowerCase()));
+  const scriptCurriculum = getScriptCurriculum(selectedLanguage);
+  const scriptCharacterCount = scriptCurriculum.groups.reduce((total, group) => total + group.items.length, 0);
+  const completedCharacters = Array.isArray(courseState.completedCharacters) ? courseState.completedCharacters : [];
+  const completedWords = Array.isArray(courseState.completedWords) ? courseState.completedWords : [];
 
   const resetExercise = () => {
     setAnswer('');
@@ -226,6 +232,18 @@ export default function LanguageStudio({
 
   const saveCourseState = (patch) => {
     onSaveCourseState?.(selectedLanguage, { ...courseState, ...patch });
+  };
+
+  const markScriptCharacter = (character) => {
+    if (!character?.key || completedCharacters.includes(character.key)) return;
+    saveCourseState({ completedCharacters: [...completedCharacters, character.key] });
+    onComplete?.({ courseId: selectedLanguage, points: 2, minutes: 1, progressDelta: 0, title: track.name + ': script ' + character.glyph });
+  };
+
+  const markScriptWord = (word) => {
+    if (!word?.key || completedWords.includes(word.key)) return;
+    saveCourseState({ completedWords: [...completedWords, word.key] });
+    onComplete?.({ courseId: selectedLanguage, points: 3, minutes: 1, progressDelta: 0, title: track.name + ': ' + word.native });
   };
 
   const speak = (textToSpeak = phrase.native) => {
@@ -352,6 +370,8 @@ export default function LanguageStudio({
       resetExercise();
     } else if (view === 'leaderboard') {
       setView('roadmap');
+    } else if (view === 'script') {
+      setView('roadmap');
     } else if (view === 'roadmap') {
       setView('catalog');
     } else {
@@ -412,6 +432,19 @@ export default function LanguageStudio({
     );
   }
 
+  if (view === 'script') {
+    return (
+      <ScriptSchool
+        track={track}
+        seed={seed}
+        courseState={courseState}
+        onBack={() => setView('roadmap')}
+        onCompleteCharacter={markScriptCharacter}
+        onCompleteWord={markScriptWord}
+      />
+    );
+  }
+
   if (view === 'roadmap') {
     return (
       <div className="language-studio page-stack">
@@ -431,6 +464,16 @@ export default function LanguageStudio({
           <div className="ls-daily-icon"><Sparkles size={17} /></div>
           <div className="ls-daily-copy"><span className="eyebrow">DAILY CHALLENGE</span><strong>One quick vocabulary challenge</strong><small>{dailyChallengeDone ? 'Completed today · come back tomorrow' : 'Earn 20 XP and keep your practice moving.'}</small></div>
           <button type="button" className="ls-small-action" disabled={dailyChallengeDone || hearts <= 0} onClick={startDailyChallenge}>{dailyChallengeDone ? 'Done' : 'Start'} <ArrowRight size={13} /></button>
+        </section>
+
+        <section className="ss-entry-card panel">
+          <div className="ss-entry-symbol"><PencilLine size={19} /></div>
+          <div className="ss-entry-copy">
+            <span className="eyebrow">WRITING SYSTEM</span>
+            <strong>Script School</strong>
+            <small>{scriptCurriculum.scriptName} · {completedCharacters.length}/{scriptCharacterCount} characters learned · {completedWords.length} words practised</small>
+          </div>
+          <button type="button" className="ls-small-action" onClick={() => setView('script')}>Open <ArrowRight size={13} /></button>
         </section>
 
         <div className="ls-roadmap-heading"><div><span className="eyebrow">YOUR LEARNING PATH</span><h3>Units and chapters</h3></div><button type="button" className="ls-outline-action" onClick={() => setView('leaderboard')}><Trophy size={14} /> Leaderboard</button></div>
