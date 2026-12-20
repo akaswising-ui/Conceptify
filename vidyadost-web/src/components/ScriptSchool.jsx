@@ -155,6 +155,43 @@ export default function ScriptSchool({
     ].map((unit) => ({ ...unit, sections: unit.sections.filter((section) => section.chapters.length > 0) })).filter((unit) => unit.sections.length > 0);
   }, [groups, words]);
 
+  const scriptPathChapters = useMemo(() => scriptPathUnits.flatMap((unit) =>
+    unit.sections.flatMap((section) => section.chapters.map((chapter) => {
+      const groupTitle = section.type === 'characters' ? groups[section.groupIndex]?.title || '' : '';
+      const complete = section.type === 'characters'
+        ? chapter.items.every((item) => completedCharacters.includes(groupTitle + ':' + getGlyph(item)))
+        : chapter.items.every((item) => completedWords.includes(item.key));
+      return { ...chapter, unitId: unit.id, unitTitle: unit.title, sectionId: section.id, sectionTitle: section.title, sectionType: section.type, groupIndex: section.groupIndex, complete };
+    }))
+  ), [scriptPathUnits, groups, completedCharacters, completedWords]);
+
+  const openScriptChapter = (section, chapter) => {
+    setQuery('');
+    setImportFeedback('');
+    if (section.type === 'characters') {
+      setActiveGroup(section.groupIndex);
+      setActiveChapterGlyphs(chapter.items.map(getGlyph));
+      setActiveWordKeys(null);
+      setCharacterPage(0);
+      setSelectedKey('');
+      setCharacterAnswer('');
+      setCharacterFeedback('');
+      setTab('characters');
+    } else {
+      setActiveWordKeys(chapter.items.map((item) => item.key));
+      setActiveChapterGlyphs(null);
+      setSelectedWord(null);
+      setWordAnswer('');
+      setWordFeedback('');
+      setTab('words');
+    }
+  };
+
+  const scriptChapterIsUnlocked = (chapterId) => {
+    const index = scriptPathChapters.findIndex((item) => item.id === chapterId);
+    return index <= 0 || scriptPathChapters.slice(0, index).every((item) => item.complete);
+  };
+
   const playAudio = (value) => {
     if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
       setAudioMessage('Text-to-speech is not available on this device or browser.');
@@ -219,6 +256,8 @@ export default function ScriptSchool({
     setCharacterPage(0);
     setImportFeedback('');
     setAudioMessage('');
+    if (next === 'characters') setActiveChapterGlyphs(null);
+    if (next === 'words') setActiveWordKeys(null);
   };
 
   const importDictionaryPack = async (event) => {
