@@ -76,6 +76,7 @@ final class AppUi {
         view.setTextColor(primary ? BG : TEXT);
         view.setMinHeight(dp(context, 48));
         view.setMinWidth(0);
+        view.setMaxLines(2);
         view.setGravity(Gravity.CENTER);
         view.setIncludeFontPadding(false);
         view.setPadding(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 8));

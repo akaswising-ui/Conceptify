@@ -27,6 +27,12 @@ public final class LearningStore {
         putDefault(state, "lastStudyDate", "");
         putDefault(state, "dailySeconds", 0);
         putDefault(state, "dailyDate", LearningEngine.todayKey());
+        if (!LearningEngine.todayKey().equals(state.optString("dailyDate", ""))) {
+            try {
+                state.put("dailyDate", LearningEngine.todayKey());
+                state.put("dailySeconds", 0);
+            } catch (JSONException ignored) { }
+        }
         putDefault(state, "hearts", 5);
         putDefault(state, "correctAnswers", 0);
         putDefault(state, "incorrectAnswers", 0);
@@ -72,6 +78,11 @@ public final class LearningStore {
     }
 
     public static synchronized void recordStudy(Context context, JSONObject state, long elapsedSeconds, int xp) {
+        recordStudy(context, state, elapsedSeconds, xp, "Learning session", "Practice");
+    }
+
+    public static synchronized void recordStudy(Context context, JSONObject state, long elapsedSeconds,
+                                                 int xp, String title, String subject) {
         String today = LearningEngine.todayKey();
         String previousDate = state.optString("lastStudyDate", "");
         int previousStreak = state.optInt("streak", 0);
@@ -91,6 +102,9 @@ public final class LearningStore {
             item.put("date", today);
             item.put("seconds", safeSeconds);
             item.put("xp", Math.max(0, xp));
+            item.put("title", title == null || title.trim().isEmpty() ? "Learning session" : title.trim());
+            item.put("subject", subject == null || subject.trim().isEmpty() ? "Practice" : subject.trim());
+            item.put("completedAt", System.currentTimeMillis());
             log.put(item);
             while (log.length() > 100) log.remove(0);
             state.put("activityLog", log);

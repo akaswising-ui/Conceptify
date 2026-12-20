@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
@@ -56,6 +57,8 @@ public final class MainActivity extends Activity {
     private long practiceStartedAt;
     private int practiceQuestionIndex;
     private Course activeCourse;
+    private TextView xpHeader;
+    private boolean keyboardVisible;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -97,7 +100,19 @@ public final class MainActivity extends Activity {
         root.setFitsSystemWindows(true);
         root.setClipChildren(false);
         root.setClipToPadding(false);
+        root.setFocusableInTouchMode(true);
         setContentView(root);
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            Rect visibleFrame = new Rect();
+            root.getWindowVisibleDisplayFrame(visibleFrame);
+            int screenHeight = root.getRootView().getHeight();
+            int obscuredHeight = Math.max(0, screenHeight - visibleFrame.bottom);
+            boolean visible = obscuredHeight > screenHeight / 5;
+            if (visible && !keyboardVisible && showingTutor && contentScroll != null) {
+                contentScroll.post(() -> contentScroll.fullScroll(View.FOCUS_DOWN));
+            }
+            keyboardVisible = visible;
+        });
 
         LinearLayout header = AppUi.row(this);
         header.setPadding(AppUi.dp(this, 18), AppUi.dp(this, 12), AppUi.dp(this, 18), AppUi.dp(this, 10));
@@ -108,6 +123,7 @@ public final class MainActivity extends Activity {
         AppUi.addWrap(brand, AppUi.eyebrow(this, "YOUR LEARNING STUDIO"), 0, this);
         header.addView(brand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView xp = AppUi.text(this, "⚡ " + state.optInt("xp", 0) + " XP", 12, AppUi.CYAN, true);
+        xpHeader = xp;
         xp.setPadding(AppUi.dp(this, 12), AppUi.dp(this, 8), AppUi.dp(this, 12), AppUi.dp(this, 8));
         xp.setBackground(AppUi.rounded(this, 0x2222D7F2, AppUi.BORDER, 25));
         header.addView(xp);
@@ -149,6 +165,7 @@ public final class MainActivity extends Activity {
             icon.setGravity(Gravity.CENTER);
             TextView label = AppUi.text(this, tab, 10, selected ? AppUi.CYAN : AppUi.MUTED, true);
             label.setGravity(Gravity.CENTER);
+            item.setMinimumHeight(AppUi.dp(this, 58));
             AppUi.addWrap(item, icon, 0, this);
             AppUi.addWrap(item, label, 0, this);
             item.setOnClickListener(view -> {
@@ -164,6 +181,7 @@ public final class MainActivity extends Activity {
 
     private void renderTab() {
         screenContent.removeAllViews();
+        if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
         if (showingTutor) renderTutor();
         else if ("Home".equals(activeTab)) renderHome();
         else if ("Analysis".equals(activeTab)) renderAnalysis();
@@ -185,9 +203,9 @@ public final class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         status.addView(AppUi.text(this, NativeCore.isLoaded() ? "JAVA · RUST · C++" : "JAVA FALLBACK", 9, AppUi.CYAN, true));
         AppUi.addWrap(hero, status, 14, this);
-        Button ask = AppUi.button(this, "Ask Conceptify Tutor", true);
-        ask.setOnClickListener(view -> openTutor());
-        AppUi.addWrap(hero, ask, 0, this);
+        Button begin = AppUi.button(this, "Begin Session  →", true);
+        begin.setOnClickListener(view -> showSessionPlanner());
+        AppUi.addWrap(hero, begin, 0, this);
         AppUi.addWrap(screenContent, hero, 14, this);
 
         LinearLayout stats = AppUi.row(this);
@@ -196,34 +214,238 @@ public final class MainActivity extends Activity {
         addStat(stats, "♥", state.optInt("hearts", 5) + "/5", "HEARTS", AppUi.RED);
         AppUi.addWrap(screenContent, stats, 14, this);
 
+        addLastSessionCard();
+
         LinearLayout goal = AppUi.card(this);
         AppUi.addWrap(goal, AppUi.eyebrow(this, "TODAY'S LEARNING GOAL"), 5, this);
         int goalMinutes = Math.max(5, state.optInt("goalMinutes", 20));
-        int minutes = state.optInt("dailySeconds", 0) / 60;
+        int minutes = state.optString("dailyDate", "").equals(LearningEngine.todayKey())
+                ? state.optInt("dailySeconds", 0) / 60 : 0;
         AppUi.addWrap(goal, AppUi.text(this, minutes + " / " + goalMinutes + " minutes", 19, AppUi.TEXT, true), 8, this);
-        ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progress.setMax(100);
-        progress.setProgress(LearningEngine.progressPercent(minutes, goalMinutes));
-        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(AppUi.CYAN));
-        progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF20364B));
+        ProgressBar progress = bar(LearningEngine.progressPercent(minutes, goalMinutes));
         AppUi.addWrap(goal, progress, 8, this);
-        AppUi.addWrap(goal, AppUi.text(this, "Time is counted only during completed in-app practice sessions.", 11, AppUi.MUTED, false), 0, this);
+        LinearLayout goalFooter = AppUi.row(this);
+        goalFooter.addView(AppUi.text(this,
+                minutes >= goalMinutes ? "Daily goal reached" : Math.max(0, goalMinutes - minutes) + " minutes remaining",
+                11, AppUi.MUTED, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView start = AppUi.text(this, "Plan a session  →", 11, AppUi.CYAN, true);
+        start.setPadding(AppUi.dp(this, 8), AppUi.dp(this, 7), AppUi.dp(this, 2), AppUi.dp(this, 7));
+        start.setOnClickListener(view -> showSessionPlanner());
+        goalFooter.addView(start);
+        AppUi.addWrap(goal, goalFooter, 0, this);
         AppUi.addWrap(screenContent, goal, 14, this);
+
+        renderHomeTutorPreview();
+        addRecentActivitySection();
 
         AppUi.addWrap(screenContent, AppUi.eyebrow(this, "CONTINUE LEARNING"), 8, this);
         addCourseCard(COURSES[1]);
         addCourseCard(COURSES[0]);
-        LinearLayout quick = AppUi.card(this);
-        AppUi.addWrap(quick, AppUi.text(this, "Your learning space", 16, AppUi.TEXT, true), 4, this);
-        AppUi.addWrap(quick, AppUi.text(this, "Explore courses, review your activity, or ask the built-in tutor for help.", 12, AppUi.MUTED, false), 10, this);
-        Button explore = AppUi.button(this, "Explore all courses", false);
+
+        LinearLayout challenge = AppUi.card(this);
+        AppUi.addWrap(challenge, AppUi.eyebrow(this, "DAILY CHALLENGE"), 5, this);
+        AppUi.addWrap(challenge, AppUi.text(this,
+                minutes > 0 ? "Build on today's momentum." : "One focused lesson is enough to begin.",
+                16, AppUi.TEXT, true), 5, this);
+        AppUi.addWrap(challenge, AppUi.text(this,
+                "Complete a language, coding or school revision activity. Only completed practice is added to your progress.",
+                12, AppUi.MUTED, false), 9, this);
+        Button explore = AppUi.button(this, "Explore learning paths", false);
         explore.setOnClickListener(view -> {
             activeTab = "Courses";
             renderBottomNavigation();
             renderTab();
         });
-        AppUi.addWrap(quick, explore, 0, this);
-        AppUi.addWrap(screenContent, quick, 4, this);
+        AppUi.addWrap(challenge, explore, 0, this);
+        AppUi.addWrap(screenContent, challenge, 4, this);
+    }
+
+    private void addLastSessionCard() {
+        JSONObject plan = state.optJSONObject("lastSessionPlan");
+        if (plan == null) return;
+        LinearLayout card = AppUi.card(this);
+        AppUi.addWrap(card, AppUi.eyebrow(this, "LAST PLANNED SESSION"), 5, this);
+        AppUi.addWrap(card, AppUi.text(this, plan.optString("title", "Learning session"), 16, AppUi.TEXT, true), 4, this);
+        String description = plan.optString("topic", "Study topic") + "  ·  "
+                + plan.optString("difficulty", "Beginner") + "  ·  planned "
+                + plan.optInt("plannedMinutes", 15) + " min";
+        AppUi.addWrap(card, AppUi.text(this, description, 11, AppUi.MUTED, false), 9, this);
+        Button resume = AppUi.button(this, "Resume planned session", true);
+        resume.setOnClickListener(view -> launchPlan(plan));
+        AppUi.addWrap(card, resume, 0, this);
+        AppUi.addWrap(screenContent, card, 14, this);
+    }
+
+    private void renderHomeTutorPreview() {
+        LinearLayout card = AppUi.card(this);
+        LinearLayout heading = AppUi.row(this);
+        LinearLayout headingCopy = AppUi.column(this);
+        AppUi.addWrap(headingCopy, AppUi.eyebrow(this, "ASK · EXPLORE · UNDERSTAND"), 3, this);
+        AppUi.addWrap(headingCopy, AppUi.text(this, "Talk to Conceptify", 17, AppUi.TEXT, true), 0, this);
+        heading.addView(headingCopy, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView local = AppUi.text(this, "● LOCAL TUTOR", 9, AppUi.GREEN, true);
+        local.setPadding(AppUi.dp(this, 8), AppUi.dp(this, 6), AppUi.dp(this, 8), AppUi.dp(this, 6));
+        local.setBackground(AppUi.rounded(this, 0x2210B981, 0x5532B78A, 20));
+        heading.addView(local);
+        AppUi.addWrap(card, heading, 8, this);
+
+        JSONArray chat = state.optJSONArray("chat");
+        String latest = "";
+        if (chat != null) {
+            for (int index = chat.length() - 1; index >= 0; index--) {
+                JSONObject item = chat.optJSONObject(index);
+                if (item != null && "assistant".equals(item.optString("role"))) {
+                    latest = item.optString("text", "");
+                    break;
+                }
+            }
+        }
+        if (latest.isEmpty()) {
+            latest = "Namaste! I can help you break a topic into small, clear steps. What are you learning today?";
+        }
+        LinearLayout bubble = AppUi.row(this);
+        bubble.setPadding(AppUi.dp(this, 11), AppUi.dp(this, 10), AppUi.dp(this, 11), AppUi.dp(this, 10));
+        bubble.setBackground(AppUi.rounded(this, AppUi.CARD_LIGHT, AppUi.BORDER, 13));
+        AppUi.addWrap(bubble, AppUi.text(this, "✦", 16, AppUi.CYAN, true), 0, this);
+        TextView message = AppUi.text(this, latest, 12, AppUi.TEXT, false);
+        LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        messageParams.leftMargin = AppUi.dp(this, 8);
+        bubble.addView(message, messageParams);
+        AppUi.addWrap(card, bubble, 9, this);
+
+        LinearLayout inputRow = AppUi.row(this);
+        EditText prompt = new EditText(this);
+        prompt.setSingleLine(true);
+        prompt.setTextSize(12);
+        prompt.setTextColor(AppUi.TEXT);
+        prompt.setHintTextColor(AppUi.MUTED);
+        prompt.setHint("Ask anything...");
+        prompt.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        prompt.setPadding(AppUi.dp(this, 12), AppUi.dp(this, 8), AppUi.dp(this, 12), AppUi.dp(this, 8));
+        prompt.setBackground(AppUi.rounded(this, AppUi.BG, AppUi.BORDER, 12));
+        inputRow.addView(prompt, new LinearLayout.LayoutParams(0,
+                AppUi.dp(this, 46), 1));
+        Button send = AppUi.button(this, "Send", true);
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(
+                AppUi.dp(this, 76), AppUi.dp(this, 46));
+        sendParams.leftMargin = AppUi.dp(this, 8);
+        inputRow.addView(send, sendParams);
+        send.setOnClickListener(view -> {
+            String question = prompt.getText().toString().trim();
+            if (question.isEmpty()) {
+                prompt.setError("Enter a question");
+                return;
+            }
+            sendTutorQuestion(question);
+            renderTab();
+        });
+        prompt.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                send.performClick();
+                return true;
+            }
+            return false;
+        });
+        AppUi.addWrap(card, inputRow, 8, this);
+        Button openTutor = AppUi.button(this, "Open tutor conversation", false);
+        openTutor.setOnClickListener(view -> openTutor());
+        AppUi.addWrap(card, openTutor, 0, this);
+        AppUi.addWrap(screenContent, card, 14, this);
+    }
+
+    private void addRecentActivitySection() {
+        AppUi.addWrap(screenContent, AppUi.eyebrow(this, "PICK UP WHERE YOU LEFT OFF"), 4, this);
+        AppUi.addWrap(screenContent, AppUi.text(this, "Continue learning", 18, AppUi.TEXT, true), 7, this);
+        JSONArray history = state.optJSONArray("activityLog");
+        if (history == null || history.length() == 0) {
+            LinearLayout empty = AppUi.card(this);
+            AppUi.addWrap(empty, AppUi.text(this,
+                    "Complete a lesson or practice set and your recent activity will appear here.",
+                    12, AppUi.MUTED, false), 0, this);
+            AppUi.addWrap(screenContent, empty, 14, this);
+            return;
+        }
+        LinearLayout list = AppUi.card(this);
+        int shown = 0;
+        for (int index = history.length() - 1; index >= 0 && shown < 3; index--, shown++) {
+            JSONObject item = history.optJSONObject(index);
+            if (item == null) continue;
+            LinearLayout row = AppUi.row(this);
+            TextView glyph = AppUi.text(this, "◌", 20, AppUi.CYAN, true);
+            glyph.setGravity(Gravity.CENTER);
+            row.addView(glyph, new LinearLayout.LayoutParams(AppUi.dp(this, 32),
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout copy = AppUi.column(this);
+            String title = item.optString("title", "Learning session");
+            String subject = item.optString("subject", "Practice");
+            long seconds = Math.max(0L, item.optLong("seconds", 0L));
+            String duration = seconds < 60L ? seconds + " sec" : (seconds / 60L) + " min";
+            String meta = subject + "  ·  " + duration + "  ·  +" + item.optInt("xp", 0) + " XP";
+            AppUi.addWrap(copy, AppUi.text(this, title, 13, AppUi.TEXT, true), 2, this);
+            AppUi.addWrap(copy, AppUi.text(this, meta, 10, AppUi.MUTED, false), 0, this);
+            row.addView(copy, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            AppUi.addWrap(list, row, 7, this);
+            if (index > 0 && shown < 2) {
+                View divider = new View(this);
+                divider.setBackgroundColor(AppUi.BORDER);
+                list.addView(divider, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, AppUi.dp(this, 1)));
+            }
+        }
+        AppUi.addWrap(screenContent, list, 14, this);
+    }
+
+    private void sendTutorQuestion(String question) {
+        String clean = question == null ? "" : question.trim();
+        if (clean.isEmpty()) return;
+        appendChat("user", clean);
+        appendChat("assistant", LearningEngine.localTutorReply(clean, state.optString("language", "English")));
+        LearningStore.save(this, state);
+    }
+
+    private void showSessionPlanner() {
+        JSONObject previous = state.optJSONObject("lastSessionPlan");
+        SessionPlannerDialog dialog = new SessionPlannerDialog(this, previous, this::startPlannedSession);
+        dialog.show();
+    }
+
+    private void startPlannedSession(SessionPlannerDialog.Plan plan) {
+        JSONObject stored = plan.toJson();
+        try { state.put("lastSessionPlan", stored); } catch (JSONException ignored) { }
+        LearningStore.save(this, state);
+        launchPlan(stored);
+    }
+
+    private void launchPlan(JSONObject plan) {
+        String mode = plan.optString("mode", "tutor");
+        String topic = plan.optString("topic", "today's topic");
+        String difficulty = plan.optString("difficulty", "beginner");
+        int duration = plan.optInt("plannedMinutes", 15);
+        if ("tutor".equals(mode)) {
+            activeTab = "Home";
+            showingTutor = true;
+            renderBottomNavigation();
+            sendTutorQuestion("Help me study " + topic + " at " + difficulty.toLowerCase(Locale.ROOT)
+                    + " level. Plan a " + duration + "-minute session.");
+            renderTab();
+            return;
+        }
+        activeTab = "Courses";
+        showingTutor = false;
+        renderBottomNavigation();
+        renderTab();
+        String courseId = plan.optString("courseId", "math");
+        for (Course course : COURSES) {
+            if (course.id.equals(courseId)) {
+                startCourse(course);
+                return;
+            }
+        }
+        startCourse(COURSES[1]);
     }
 
     private void renderAnalysis() {
@@ -265,35 +487,65 @@ public final class MainActivity extends Activity {
 
     private void renderCourses() {
         AppUi.addWrap(screenContent, AppUi.eyebrow(this, "COURSE LIBRARY"), 4, this);
-        AppUi.addWrap(screenContent, AppUi.text(this, "Build skills one lesson at a time.", 21, AppUi.TEXT, true), 12, this);
+        AppUi.addWrap(screenContent, AppUi.text(this, "Build skills one lesson at a time.", 21, AppUi.TEXT, true), 5, this);
+        AppUi.addWrap(screenContent, AppUi.text(this,
+                "Choose a focused starter lesson. Completed practice is saved on this device.",
+                12, AppUi.MUTED, false), 12, this);
+        AppUi.addWrap(screenContent, AppUi.eyebrow(this, "FEATURED COURSES"), 7, this);
         for (Course course : COURSES) addCourseCard(course);
-        LinearLayout coding = AppUi.card(this);
-        AppUi.addWrap(coding, AppUi.eyebrow(this, "NATIVE CODE TRACK"), 4, this);
-        AppUi.addWrap(coding, AppUi.text(this, "Java · C++ · Rust", 17, AppUi.TEXT, true), 4, this);
-        AppUi.addWrap(coding, AppUi.text(this, "These are the app's implementation languages and the languages covered by the systems course. The editor does not claim to compile arbitrary code on-device.", 12, AppUi.MUTED, false), 0, this);
-        AppUi.addWrap(screenContent, coding, 2, this);
+        AppUi.addWrap(screenContent, AppUi.eyebrow(this, "LEARNING STUDIOS"), 8, this);
+        addStudioCard("Language Studio", "Chinese HSK1 beginner vocabulary and Hanzi practice.", "Open language practice", COURSES[2]);
+        addStudioCard("Native Systems Practice", "Starter concepts for Java, C++ and Rust.", "Open coding practice", COURSES[3]);
+        addStudioCard("Indian School Revision", "A focused mathematics starter set for school revision.", "Open maths revision", COURSES[1]);
+        LinearLayout note = AppUi.card(this);
+        AppUi.addWrap(note, AppUi.text(this, "Content coverage", 14, AppUi.TEXT, true), 4, this);
+        AppUi.addWrap(note, AppUi.text(this,
+                "These are starter exercises, not a complete verified CBSE, ICSE or state-board syllabus. Use your school's textbook and syllabus for full exam preparation.",
+                11, AppUi.MUTED, false), 0, this);
+        AppUi.addWrap(screenContent, note, 4, this);
+    }
+
+    private void addStudioCard(String title, String description, String action, Course course) {
+        LinearLayout card = AppUi.card(this);
+        AppUi.addWrap(card, AppUi.text(this, title, 16, AppUi.TEXT, true), 4, this);
+        AppUi.addWrap(card, AppUi.text(this, description, 12, AppUi.MUTED, false), 9, this);
+        Button open = AppUi.button(this, action, false);
+        open.setOnClickListener(view -> startCourse(course));
+        AppUi.addWrap(card, open, 0, this);
+        AppUi.addWrap(screenContent, card, 10, this);
     }
 
     private void renderProfile() {
-        AppUi.addWrap(screenContent, AppUi.eyebrow(this, "LEARNER PROFILE"), 5, this);
-        AppUi.addWrap(screenContent, AppUi.text(this, safeName(), 24, AppUi.TEXT, true), 4, this);
-        AppUi.addWrap(screenContent, AppUi.text(this, "Your preferences are stored locally on this device.", 12, AppUi.MUTED, false), 12, this);
+        LinearLayout identity = AppUi.hero(this);
+        AppUi.addWrap(identity, AppUi.eyebrow(this, "LEARNER PROFILE"), 5, this);
+        AppUi.addWrap(identity, AppUi.text(this, safeName(), 24, AppUi.TEXT, true), 4, this);
+        AppUi.addWrap(identity, AppUi.text(this,
+                "Your preferences and learning progress are saved locally on this device.",
+                12, AppUi.MUTED, false), 0, this);
+        AppUi.addWrap(screenContent, identity, 14, this);
 
         LinearLayout settings = AppUi.card(this);
+        AppUi.addWrap(settings, AppUi.eyebrow(this, "PERSONAL DETAILS"), 5, this);
         addSetting(settings, "Display name", safeName(), () -> editTextSetting("name", "Display name"));
-        addSetting(settings, "Learning language", state.optString("language", "English"), () ->
-                chooseSetting("language", "Choose language", new String[]{"English", "Hindi"}));
-        addSetting(settings, "School board", state.optString("board", "CBSE"), () ->
-                chooseSetting("board", "Choose board", new String[]{"CBSE", "ICSE", "ISC", "HBSE", "UP Board", "Maharashtra", "Rajasthan", "Other State Board"}));
-        addSetting(settings, "Class", state.optString("schoolClass", "Class 7"), () ->
-                chooseSetting("schoolClass", "Choose class", new String[]{"Class 6", "Class 7", "Class 8", "Class 9", "Class 10", "Class 11", "Class 12"}));
-        addSetting(settings, "Daily goal", state.optInt("goalMinutes", 20) + " minutes", () ->
-                chooseSetting("goalMinutes", "Daily goal", new String[]{"10", "15", "20", "25", "30", "45", "60"}));
         AppUi.addWrap(screenContent, settings, 12, this);
 
+        LinearLayout learning = AppUi.card(this);
+        AppUi.addWrap(learning, AppUi.eyebrow(this, "LEARNING PREFERENCES"), 5, this);
+        addSetting(learning, "Learning language", state.optString("language", "English"), () ->
+                chooseSetting("language", "Choose language", new String[]{"English", "Hindi"}));
+        addSetting(learning, "School board", state.optString("board", "CBSE"), () ->
+                chooseSetting("board", "Choose board", new String[]{"CBSE", "ICSE", "ISC", "HBSE", "UP Board", "Maharashtra", "Rajasthan", "Other State Board"}));
+        addSetting(learning, "Class", state.optString("schoolClass", "Class 7"), () ->
+                chooseSetting("schoolClass", "Choose class", new String[]{"Class 6", "Class 7", "Class 8", "Class 9", "Class 10", "Class 11", "Class 12"}));
+        addSetting(learning, "Daily goal", state.optInt("goalMinutes", 20) + " minutes", () ->
+                chooseSetting("goalMinutes", "Daily goal", new String[]{"10", "15", "20", "25", "30", "45", "60"}));
+        AppUi.addWrap(screenContent, learning, 12, this);
+
         LinearLayout about = AppUi.card(this);
-        AppUi.addWrap(about, AppUi.text(this, "App architecture", 15, AppUi.TEXT, true), 6, this);
-        AppUi.addWrap(about, AppUi.text(this, "Android UI: Java\nNative bridge: C++ / JNI\nLearning calculations: Rust\nProgress: local SharedPreferences\nAI tutor: offline rules only in this build", 12, AppUi.MUTED, false), 0, this);
+        AppUi.addWrap(about, AppUi.eyebrow(this, "APP ARCHITECTURE"), 5, this);
+        AppUi.addWrap(about, AppUi.text(this,
+                "Android UI: Java\nNative bridge: C++ / JNI\nLearning calculations: Rust\nProgress: local SharedPreferences\nAI tutor: offline rules only in this build",
+                12, AppUi.MUTED, false), 0, this);
         AppUi.addWrap(screenContent, about, 12, this);
 
         Button reset = AppUi.button(this, "Reset local learning data", false);
@@ -337,6 +589,10 @@ public final class MainActivity extends Activity {
         input.setPadding(AppUi.dp(this, 13), AppUi.dp(this, 10), AppUi.dp(this, 13), AppUi.dp(this, 10));
         input.setBackground(AppUi.rounded(this, AppUi.CARD_LIGHT, AppUi.BORDER, 14));
         AppUi.addWrap(screenContent, input, 8, this);
+        input.setOnFocusChangeListener((view, hasFocus) -> {
+            if (hasFocus) contentScroll.post(() -> contentScroll.fullScroll(View.FOCUS_DOWN));
+        });
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
         Button send = AppUi.button(this, "Send question", true);
         send.setOnClickListener(view -> {
             String question = input.getText().toString().trim();
@@ -344,14 +600,19 @@ public final class MainActivity extends Activity {
                 Toast.makeText(this, "Write a question first", Toast.LENGTH_SHORT).show();
                 return;
             }
-            appendChat("user", question);
-            appendChat("assistant", LearningEngine.localTutorReply(question, state.optString("language", "English")));
-            LearningStore.save(this, state);
+            sendTutorQuestion(question);
             ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
                     .hideSoftInputFromWindow(input.getWindowToken(), 0);
             renderTab();
         });
         AppUi.addWrap(screenContent, send, 10, this);
+        input.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                send.performClick();
+                return true;
+            }
+            return false;
+        });
         Button clear = AppUi.button(this, "Clear conversation", false);
         clear.setOnClickListener(view -> {
             try { state.put("chat", new JSONArray()); } catch (JSONException ignored) { }
@@ -405,11 +666,12 @@ public final class MainActivity extends Activity {
         AppUi.addWrap(card, glyph, 2, this);
         AppUi.addWrap(card, AppUi.text(this, value, 19, AppUi.TEXT, true), 1, this);
         AppUi.addWrap(card, AppUi.text(this, label, 9, AppUi.MUTED, true), 0, this);
-        parent.addView(card, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        if (parent.getChildCount() < 3) {
+        if (parent.getChildCount() > 0) {
             View gap = new View(this);
             parent.addView(gap, new LinearLayout.LayoutParams(AppUi.dp(this, 8), 1));
         }
+        parent.addView(card, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
     }
 
     private ProgressBar bar(int value) {
@@ -428,15 +690,28 @@ public final class MainActivity extends Activity {
 
     private void addSetting(LinearLayout parent, String title, String value, Runnable action) {
         LinearLayout row = AppUi.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(AppUi.dp(this, 60));
+        row.setPadding(AppUi.dp(this, 3), AppUi.dp(this, 8),
+                AppUi.dp(this, 3), AppUi.dp(this, 8));
         LinearLayout text = AppUi.column(this);
-        AppUi.addWrap(text, AppUi.text(this, title, 13, AppUi.TEXT, true), 1, this);
-        AppUi.addWrap(text, AppUi.text(this, value, 11, AppUi.MUTED, false), 0, this);
-        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        AppUi.addWrap(text, AppUi.text(this, title, 13, AppUi.TEXT, true), 2, this);
+        TextView current = AppUi.text(this, value, 11, AppUi.MUTED, false);
+        current.setMaxLines(2);
+        AppUi.addWrap(text, current, 0, this);
+        row.addView(text, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView chevron = AppUi.text(this, "›", 25, AppUi.CYAN, true);
-        row.addView(chevron);
-        row.setPadding(0, AppUi.dp(this, 8), 0, AppUi.dp(this, 8));
+        chevron.setGravity(Gravity.CENTER);
+        row.addView(chevron, new LinearLayout.LayoutParams(
+                AppUi.dp(this, 28), ViewGroup.LayoutParams.MATCH_PARENT));
+        row.setBackgroundResource(android.R.drawable.list_selector_background);
         row.setOnClickListener(view -> action.run());
-        AppUi.addWrap(parent, row, 4, this);
+        AppUi.addWrap(parent, row, 0, this);
+        View divider = new View(this);
+        divider.setBackgroundColor(AppUi.BORDER);
+        parent.addView(divider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, AppUi.dp(this, 1)));
     }
 
     private void chooseSetting(String key, String title, String[] choices) {
@@ -476,64 +751,92 @@ public final class MainActivity extends Activity {
 
     private void showPracticeQuestion() {
         if (activeCourse == null) return;
-        String prompt = activeCourse.questions[practiceQuestionIndex];
-        LinearLayout panel = AppUi.column(this);
-        panel.setPadding(AppUi.dp(this, 8), AppUi.dp(this, 4), AppUi.dp(this, 8), AppUi.dp(this, 12));
-        panel.setClipChildren(false);
-        TextView counter = AppUi.eyebrow(this, "QUESTION " + (practiceQuestionIndex + 1) + " OF " + activeCourse.questions.length);
-        AppUi.addWrap(panel, counter, 8, this);
-        AppUi.addWrap(panel, AppUi.text(this, prompt, 16, AppUi.TEXT, true), 10, this);
-        EditText answer = new EditText(this);
-        answer.setSingleLine(true);
-        answer.setTextColor(AppUi.TEXT);
-        answer.setHintTextColor(AppUi.MUTED);
-        answer.setHint("Your answer");
-        answer.setPadding(AppUi.dp(this, 12), AppUi.dp(this, 10), AppUi.dp(this, 12), AppUi.dp(this, 10));
-        answer.setBackground(AppUi.rounded(this, AppUi.CARD_LIGHT, AppUi.BORDER, 12));
-        AppUi.addWrap(panel, answer, 0, this);
-        ScrollView practiceScroll = new ScrollView(this);
-        practiceScroll.setFillViewport(false);
-        practiceScroll.setVerticalScrollBarEnabled(false);
-        practiceScroll.setClipToPadding(false);
-        practiceScroll.addView(panel, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(activeCourse.title)
-                .setView(practiceScroll)
-                .setNegativeButton("Exit", (d, which) -> activeCourse = null)
-                .setPositiveButton("Check answer", null)
-                .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(view -> {
-            String actual = answer.getText().toString().trim();
-            String expected = activeCourse.answers[practiceQuestionIndex];
-            boolean correct = normalizeAnswer(actual).equals(normalizeAnswer(expected));
-            LearningStore.recordAnswer(state, correct);
-            LearningStore.save(this, state);
-            if (!correct) {
-                Toast.makeText(this, "Not quite. Review the question and try again.", Toast.LENGTH_SHORT).show();
-                return;
+        final Course course = activeCourse;
+        int questionIndex = practiceQuestionIndex;
+        String[] options = optionsForQuestion(course, questionIndex);
+        int correctIndex = -1;
+        String expected = normalizeAnswer(course.answers[questionIndex]);
+        for (int index = 0; index < options.length; index++) {
+            if (normalizeAnswer(options[index]).equals(expected)) {
+                correctIndex = index;
+                break;
             }
-            practiceQuestionIndex++;
-            if (practiceQuestionIndex < activeCourse.questions.length) {
-                dialog.dismiss();
-                showPracticeQuestion();
-            } else {
-                Course finished = activeCourse;
-                activeCourse = null;
-                boolean firstCompletion = LearningStore.completeCourse(state, finished.id);
-                int xp = firstCompletion ? LearningEngine.xpForActivity(finished.activityType) : 0;
-                long elapsed = Math.max(1L, (System.currentTimeMillis() - practiceStartedAt) / 1000L);
-                LearningStore.recordStudy(this, state, elapsed, xp);
-                Toast.makeText(this, firstCompletion ? "Course starter completed · +" + xp + " XP" : "Practice completed · progress saved",
-                        Toast.LENGTH_LONG).show();
-                dialog.dismiss();
-                showingTutor = false;
-                renderTab();
-            }
-        }));
+        }
+        if (correctIndex < 0) {
+            activeCourse = null;
+            Toast.makeText(this, "This practice question is not configured correctly.", Toast.LENGTH_LONG).show();
+            renderTab();
+            return;
+        }
+        String step = "QUESTION " + (questionIndex + 1) + " OF " + course.questions.length;
+        PracticeQuestionDialog dialog = new PracticeQuestionDialog(
+                this, course.title, step, course.questions[questionIndex], options, correctIndex,
+                new PracticeQuestionDialog.Listener() {
+                    @Override public void onCorrect() {
+                        LearningStore.recordAnswer(state, true);
+                        LearningStore.save(MainActivity.this, state);
+                        practiceQuestionIndex++;
+                        if (practiceQuestionIndex < course.questions.length) showPracticeQuestion();
+                        else finishCourse(course);
+                    }
+
+                    @Override public void onFirstIncorrect() {
+                        LearningStore.recordAnswer(state, false);
+                        LearningStore.save(MainActivity.this, state);
+                    }
+
+                    @Override public void onExit() {
+                        activeCourse = null;
+                        LearningStore.save(MainActivity.this, state);
+                    }
+                });
         dialog.show();
-        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
-                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+
+    private String[] optionsForQuestion(Course course, int index) {
+        if ("ai".equals(course.id)) {
+            String[][] options = {
+                    {"Artificial intelligence", "Automated internet", "Applied information", "Automatic interface"},
+                    {"Training data", "Wallpaper", "Battery level", "Screen resolution"},
+                    {"Verify important answers", "Share passwords", "Copy without checking", "Ignore sources"}
+            };
+            return options[index];
+        }
+        if ("math".equals(course.id)) {
+            String[][] options = {
+                    {"84", "96", "108", "88"},
+                    {"10", "12", "15", "16"},
+                    {"5", "8", "9", "10"}
+            };
+            return options[index];
+        }
+        if ("chinese".equals(course.id)) {
+            String[][] options = {
+                    {"你好", "再见", "谢谢", "早上"},
+                    {"Goodbye", "Thank you", "Good night", "Please"},
+                    {"huǒ", "mù", "shuǐ", "shān"}
+            };
+            return options[index];
+        }
+        String[][] options = {
+                {"java", "rust", "python", "c++"},
+                {"static", "class", "main", "return"},
+                {"garbage collection", "manual delete", "raii", "global state"}
+        };
+        return options[index];
+    }
+
+    private void finishCourse(Course finished) {
+        activeCourse = null;
+        boolean firstCompletion = LearningStore.completeCourse(state, finished.id);
+        int xp = firstCompletion ? LearningEngine.xpForActivity(finished.activityType) : 0;
+        long elapsed = Math.max(1L, (System.currentTimeMillis() - practiceStartedAt) / 1000L);
+        LearningStore.recordStudy(this, state, elapsed, xp, finished.title, finished.category);
+        Toast.makeText(this,
+                firstCompletion ? "Course starter completed · +" + xp + " XP" : "Practice completed · progress saved",
+                Toast.LENGTH_LONG).show();
+        showingTutor = false;
+        renderTab();
     }
 
     private String normalizeAnswer(String value) {
