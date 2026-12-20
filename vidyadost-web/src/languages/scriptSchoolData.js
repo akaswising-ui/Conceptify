@@ -66,6 +66,7 @@ const hiragana = splitChars('あいうえおかきくけこさしすせそたち
 const katakana = splitChars('アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン');
 const hangulConsonants = splitChars('ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ');
 const hangulVowels = splitChars('ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ');
+const hangulSyllableBlocks = Array.from({ length: 0xD7A4 - 0xAC00 }, (_, index) => String.fromCodePoint(0xAC00 + index));
 const arabicLetters = splitChars('ابتثجحخدذرزسشصضطظعغفقكلمنهوي');
 const hebrewLetters = splitChars('אבגדהוזחטיכלמנסעפצקרשת');
 const thaiConsonants = splitChars('กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮ');
@@ -115,7 +116,7 @@ const alphabetStrings = {
   finnish: 'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ',
   czech: 'AÁBCČDĎEÉĚFGHCHIÍJKLMNŇOÓPQRŘSŠTŤUÚŮVWXYÝZŽ',
   hungarian: 'AÁBCDEÉFGHIÍJKLMNOÓÖŐPQRSTUÚÜŰVWXYZ',
-  romanian: 'AĂÂBCDEFGHIÎJKLMNOPQ R S ȘTȚUVWXYZ'
+  romanian: 'AĂÂBCDEFGHIÎJKLMNOPQRSȘTȚUVWXYZ'
 };
 const scriptCurricula = {
   english: latinCourse('Latin alphabet', 'English uses 26 basic letters. Letter names and sounds can change with the word and accent.'),
@@ -150,7 +151,8 @@ const scriptCurricula = {
       { title: 'Basic consonants (자음)', items: hangulConsonants },
       { title: 'Basic vowels (모음)', items: hangulVowels },
       { title: 'Common final consonant clusters', items: splitChars('ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ') },
-      { title: 'Common Hangul syllable blocks', items: splitChars('가나다라마바사아자차카타파하강한글한국어') }
+      { title: 'Common Hangul syllable blocks', items: splitChars('가나다라마바사아자차카타파하강한글한국어') },
+      { title: 'All modern Hangul syllable blocks (11,172)', items: hangulSyllableBlocks }
     ]
   },
   chinese: {
