@@ -9,6 +9,7 @@ using ProgressFn = std::uint32_t (*)(std::uint64_t, std::uint64_t);
 using AccuracyFn = std::uint32_t (*)(std::uint64_t, std::uint64_t);
 using XpFn = std::uint32_t (*)(std::uint32_t);
 using DurationFn = std::size_t (*)(std::uint64_t, char*, std::size_t);
+using SrsFn = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, float);
 using ValidateFn = std::int32_t (*)(std::int32_t, const char*);
 
 void* rustHandle() {
@@ -61,6 +62,24 @@ Java_com_conceptify_learning_NativeCore_nativeXpForActivity(JNIEnv*, jclass, jin
         case 5: return 20;
         default: return 5;
     }
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_conceptify_learning_NativeCore_nativeSrsInterval(JNIEnv*, jclass, jint repetitions,
+                                                           jint intervalDays, jint quality, jfloat easeFactor) {
+    const auto safeRepetitions = static_cast<std::uint32_t>(std::max<jint>(0, repetitions));
+    const auto safeInterval = static_cast<std::uint32_t>(std::max<jint>(0, intervalDays));
+    const auto safeQuality = static_cast<std::uint32_t>(std::clamp<jint>(quality, 0, 5));
+    const float safeEase = std::max(1.3f, std::min(2.5f, easeFactor));
+    const auto function = rustSymbol<SrsFn>("conceptify_srs_interval");
+    if (function != nullptr) {
+        return static_cast<jint>(function(safeRepetitions, safeInterval, safeQuality, safeEase));
+    }
+    if (safeQuality < 3U) return 1;
+    if (safeRepetitions == 0U) return 1;
+    if (safeRepetitions == 1U) return 6;
+    return static_cast<jint>(std::max(1.0f, std::min(3650.0f,
+            static_cast<float>(safeInterval) * safeEase + 0.5f)));
 }
 
 extern "C" JNIEXPORT jstring JNICALL

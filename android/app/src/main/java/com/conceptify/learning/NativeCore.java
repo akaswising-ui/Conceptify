@@ -45,6 +45,18 @@ public final class NativeCore {
         }
     }
 
+    public static int srsInterval(int repetitions, int intervalDays, int quality, float easeFactor) {
+        int safeRepetitions = Math.max(0, repetitions);
+        int safeInterval = Math.max(0, intervalDays);
+        int safeQuality = Math.max(0, Math.min(5, quality));
+        float safeEase = Math.max(1.3f, Math.min(2.5f, Float.isFinite(easeFactor) ? easeFactor : 2.5f));
+        if (LOADED) return nativeSrsInterval(safeRepetitions, safeInterval, safeQuality, safeEase);
+        if (safeQuality < 3) return 1;
+        if (safeRepetitions == 0) return 1;
+        if (safeRepetitions == 1) return 6;
+        return Math.max(1, Math.min(3650, Math.round(safeInterval * safeEase)));
+    }
+
     public static String formatDuration(long seconds) {
         long value = Math.max(0L, seconds);
         if (LOADED) return nativeFormatDuration(value);
@@ -65,5 +77,6 @@ public final class NativeCore {
     private static native int nativeAccuracy(long correct, long incorrect);
     private static native int nativeXpForActivity(int activityType);
     private static native String nativeFormatDuration(long seconds);
+    private static native int nativeSrsInterval(int repetitions, int intervalDays, int quality, float easeFactor);
     private static native int nativeValidateSource(int language, String source);
 }

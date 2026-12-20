@@ -55,6 +55,7 @@ public final class MainActivity extends Activity {
     private String activeTab = "Home";
     private boolean showingTutor = false;
     private boolean showingSchoolStudy = false;
+    private boolean showingLanguageStudio = false;
     private long practiceStartedAt;
     private int practiceQuestionIndex;
     private Course activeCourse;
@@ -87,6 +88,13 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (showingLanguageStudio) {
+            showingLanguageStudio = false;
+            activeTab = "Courses";
+            renderBottomNavigation();
+            renderTab();
+            return;
+        }
         if (showingSchoolStudy) {
             showingSchoolStudy = false;
             activeTab = "Courses";
@@ -180,6 +188,7 @@ public final class MainActivity extends Activity {
                 activeTab = tab;
                 showingTutor = false;
                 showingSchoolStudy = false;
+                showingLanguageStudio = false;
                 renderBottomNavigation();
                 renderTab();
             });
@@ -193,6 +202,7 @@ public final class MainActivity extends Activity {
         if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
         if (showingTutor) renderTutor();
         else if (showingSchoolStudy) renderSchoolStudy();
+        else if (showingLanguageStudio) renderLanguageStudio();
         else if ("Home".equals(activeTab)) renderHome();
         else if ("Analysis".equals(activeTab)) renderAnalysis();
         else if ("Courses".equals(activeTab)) renderCourses();
@@ -515,12 +525,12 @@ public final class MainActivity extends Activity {
         AppUi.addWrap(screenContent, AppUi.eyebrow(this, "COURSE LIBRARY"), 4, this);
         AppUi.addWrap(screenContent, AppUi.text(this, "Build skills one lesson at a time.", 21, AppUi.TEXT, true), 5, this);
         AppUi.addWrap(screenContent, AppUi.text(this,
-                "Choose a focused starter lesson. Completed practice is saved on this device.",
+                "Explore 39 language paths, practise writing systems and build a vocabulary deck with adaptive revision.",
                 12, AppUi.MUTED, false), 12, this);
         AppUi.addWrap(screenContent, AppUi.eyebrow(this, "FEATURED COURSES"), 7, this);
         for (Course course : COURSES) addCourseCard(course);
         AppUi.addWrap(screenContent, AppUi.eyebrow(this, "LEARNING STUDIOS"), 8, this);
-        addStudioCard("Language Studio", "Chinese HSK1 beginner vocabulary and Hanzi practice.", "Open language practice", COURSES[2]);
+        addLanguageStudioCard();
         addStudioCard("Native Systems Practice", "Starter concepts for Java, C++ and Rust.", "Open coding practice", COURSES[3]);
         addStudioCard("Indian School Revision", "Choose your board, class, subject and chapter. Open notes, formulas, MCQs and practice.", "Open School Hub", null);
         LinearLayout note = AppUi.card(this);
@@ -529,6 +539,19 @@ public final class MainActivity extends Activity {
                 "These are starter exercises, not a complete verified CBSE, ICSE or state-board syllabus. Use your school's textbook and syllabus for full exam preparation.",
                 11, AppUi.MUTED, false), 0, this);
         AppUi.addWrap(screenContent, note, 4, this);
+    }
+
+    private void addLanguageStudioCard() {
+        LinearLayout card = AppUi.card(this);
+        AppUi.addWrap(card, AppUi.eyebrow(this, "39 LANGUAGES · A1 TO B2 PATH MAP"), 4, this);
+        AppUi.addWrap(card, AppUi.text(this, "Language Studio", 16, AppUi.TEXT, true), 4, this);
+        AppUi.addWrap(card, AppUi.text(this,
+                "Arabic, Mandarin, Japanese, Hindi, Korean and 34 more courses. Includes writing-system samples, a vocabulary notebook and adaptive spaced repetition.",
+                11, AppUi.MUTED, false), 9, this);
+        Button open = AppUi.button(this, "Open all language courses", true);
+        open.setOnClickListener(view -> openLanguageStudio());
+        AppUi.addWrap(card, open, 0, this);
+        AppUi.addWrap(screenContent, card, 10, this);
     }
 
     private void addStudioCard(String title, String description, String action, Course course) {
@@ -572,6 +595,9 @@ public final class MainActivity extends Activity {
                 chooseSetting("board", "Choose board", new String[]{"CBSE", "ICSE", "ISC", "HBSE", "UP Board", "Maharashtra", "Rajasthan", "Other State Board"}));
         addSetting(learning, "Class", state.optString("schoolClass", "Class 7"), () ->
                 chooseSetting("schoolClass", "Choose class", new String[]{"Class 6", "Class 7", "Class 8", "Class 9", "Class 10", "Class 11", "Class 12"}));
+        addSetting(learning, "Active language course",
+                LanguageCatalog.byCode(state.optString("activeLanguageCode", "zh")).name,
+                () -> openLanguageStudio());
         addSetting(learning, "Daily goal", state.optInt("goalMinutes", 20) + " minutes", () ->
                 chooseSetting("goalMinutes", "Daily goal", new String[]{"10", "15", "20", "25", "30", "45", "60"}));
         AppUi.addWrap(screenContent, learning, 12, this);
@@ -779,6 +805,7 @@ public final class MainActivity extends Activity {
 
     private void startCourse(Course course) {
         showingSchoolStudy = false;
+        showingLanguageStudio = false;
         showingTutor = false;
         activeCourse = course;
         practiceQuestionIndex = 0;
@@ -906,9 +933,57 @@ public final class MainActivity extends Activity {
         renderTab();
     }
 
+    private void openLanguageStudio() {
+        activeTab = "Courses";
+        showingTutor = false;
+        showingSchoolStudy = false;
+        showingLanguageStudio = true;
+        renderBottomNavigation();
+        renderTab();
+    }
+
+    private void renderLanguageStudio() {
+        LanguageStudioScreen languageScreen = new LanguageStudioScreen(
+                this, state, new LanguageStudioScreen.Listener() {
+            @Override public void onBack() {
+                showingLanguageStudio = false;
+                activeTab = "Courses";
+                renderBottomNavigation();
+                renderTab();
+            }
+
+            @Override public void onAnswer(boolean correct, String languageName,
+                                           String prompt, String answer) {
+                LearningStore.recordAnswer(state, correct);
+                LearningStore.save(MainActivity.this, state);
+            }
+
+            @Override public void onSessionCompleted(String languageName, String unitTitle,
+                                                     int correctAnswers, long elapsedSeconds) {
+                int xp = Math.max(0, correctAnswers) * LearningEngine.xpForActivity(
+                        LearningEngine.ACTIVITY_LANGUAGE);
+                LearningStore.recordStudy(MainActivity.this, state, elapsedSeconds, xp,
+                        languageName + " · " + unitTitle, languageName);
+                if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
+                Toast.makeText(MainActivity.this,
+                        "Language practice complete · +" + xp + " XP", Toast.LENGTH_SHORT).show();
+            }
+
+            @Override public void onScriptCompleted(String languageName) {
+                int xp = 5;
+                LearningStore.recordStudy(MainActivity.this, state, 60L, xp,
+                        languageName + " script recognition", "Writing system");
+                if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
+                Toast.makeText(MainActivity.this, "Script practice · +5 XP", Toast.LENGTH_SHORT).show();
+            }
+        });
+        AppUi.addWrap(screenContent, languageScreen, 0, this);
+    }
+
     private void openSchoolStudy() {
         activeTab = "Courses";
         showingTutor = false;
+        showingLanguageStudio = false;
         showingSchoolStudy = true;
         renderBottomNavigation();
         renderTab();
@@ -925,6 +1000,7 @@ public final class MainActivity extends Activity {
                 new SchoolStudyScreen.Listener() {
                     @Override public void onBack() {
                         showingSchoolStudy = false;
+                        showingLanguageStudio = false;
                         activeTab = "Courses";
                         renderBottomNavigation();
                         renderTab();

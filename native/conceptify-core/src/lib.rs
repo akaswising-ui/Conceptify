@@ -24,6 +24,20 @@ pub extern "C" fn conceptify_xp_for_activity(activity_type: u32) -> u32 {
 }
 
 #[no_mangle]
+pub extern "C" fn conceptify_srs_interval(
+    repetitions: u32,
+    interval_days: u32,
+    quality: u32,
+    ease_factor: f32,
+) -> u32 {
+    if quality < 3 { return 1; }
+    if repetitions == 0 { return 1; }
+    if repetitions == 1 { return 6; }
+    let ease = if ease_factor.is_finite() { ease_factor.max(1.3).min(2.5) } else { 2.5 };
+    ((interval_days as f32) * ease).round().max(1.0).min(3650.0) as u32
+}
+
+#[no_mangle]
 pub extern "C" fn conceptify_format_duration(seconds: u64, output: *mut c_char, capacity: usize) -> usize {
     if output.is_null() || capacity == 0 { return 0; }
     let hours = seconds / 3600;
@@ -126,6 +140,15 @@ mod tests {
         assert_eq!(conceptify_xp_for_activity(2), 20);
         assert_eq!(conceptify_xp_for_activity(3), 35);
         assert_eq!(conceptify_xp_for_activity(4), 15);
+    }
+
+    #[test]
+    fn spaced_repetition_uses_learning_interval_and_resets_missed_cards() {
+        assert_eq!(conceptify_srs_interval(0, 0, 5, 2.5), 1);
+        assert_eq!(conceptify_srs_interval(1, 1, 5, 2.5), 6);
+        assert_eq!(conceptify_srs_interval(2, 6, 5, 2.5), 15);
+        assert_eq!(conceptify_srs_interval(4, 20, 0, 2.5), 1);
+        assert_eq!(conceptify_srs_interval(4, 20, 5, f32::NAN), 50);
     }
 
     #[test]
