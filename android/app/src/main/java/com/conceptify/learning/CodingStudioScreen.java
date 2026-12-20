@@ -231,16 +231,21 @@ final class CodingStudioScreen extends LinearLayout {
         editor.setPadding(AppUi.dp(activity, 12), AppUi.dp(activity, 12),
                 AppUi.dp(activity, 12), AppUi.dp(activity, 12));
         editor.setBackground(AppUi.rounded(activity, 0xFF071522, AppUi.BORDER, 12));
+        editor.setHint("Write your solution here...");
         editor.setText(loadDraft(track, lesson));
         AppUi.addWrap(lessonCard, editor, 8, activity);
 
         LinearLayout controls = AppUi.row(activity);
-        Button hintButton = AppUi.button(activity, "Show hint", false);
-        Button checkButton = AppUi.button(activity, "Check solution", true);
-        controls.addView(hintButton, new LayoutParams(0, AppUi.dp(activity, 46), 1));
-        LayoutParams checkParams = new LayoutParams(0, AppUi.dp(activity, 46), 1);
-        checkParams.leftMargin = AppUi.dp(activity, 7);
-        controls.addView(checkButton, checkParams);
+        Button hintButton = AppUi.button(activity, "Hint", false);
+        Button exampleButton = AppUi.button(activity, "Example", false);
+        Button checkButton = AppUi.button(activity, "Check", true);
+        Button[] controlButtons = {hintButton, exampleButton, checkButton};
+        for (int index = 0; index < controlButtons.length; index++) {
+            LayoutParams controlParams = new LayoutParams(0, AppUi.dp(activity, 46), 1);
+            controlParams.setMargins(AppUi.dp(activity, index == 0 ? 0 : 4), 0,
+                    AppUi.dp(activity, index == controlButtons.length - 1 ? 0 : 4), 0);
+            controls.addView(controlButtons[index], controlParams);
+        }
         AppUi.addWrap(lessonCard, controls, 8, activity);
 
         hint = AppUi.text(activity, "", 11, AppUi.AMBER, false);
@@ -262,6 +267,7 @@ final class CodingStudioScreen extends LinearLayout {
             hint.setText("Hint · " + track.hints[lesson]);
             hint.setVisibility(VISIBLE);
         });
+        exampleButton.setOnClickListener(view -> showExample(track, lesson));
         checkButton.setOnClickListener(view -> validateLesson(track, lesson));
         editor.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
@@ -271,6 +277,24 @@ final class CodingStudioScreen extends LinearLayout {
             @Override public void afterTextChanged(Editable editable) { }
         });
         AppUi.addWrap(content, lessonCard, 0, activity);
+    }
+
+    private void showExample(CodingCatalog.Track track, int lesson) {
+        TextView sample = AppUi.text(activity, track.starterCode[lesson], 12, AppUi.TEXT, false);
+        sample.setTypeface(Typeface.MONOSPACE);
+        sample.setGravity(Gravity.TOP | Gravity.START);
+        sample.setPadding(AppUi.dp(activity, 12), AppUi.dp(activity, 12),
+                AppUi.dp(activity, 12), AppUi.dp(activity, 12));
+        sample.setBackground(AppUi.rounded(activity, 0xFF071522, AppUi.BORDER, 12));
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setFillViewport(true);
+        scroll.addView(sample, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(activity)
+                .setTitle(track.name + " · example solution")
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .show();
     }
 
     private void validateLesson(CodingCatalog.Track track, int lesson) {
@@ -337,9 +361,9 @@ final class CodingStudioScreen extends LinearLayout {
 
     private String loadDraft(CodingCatalog.Track track, int lesson) {
         JSONObject drafts = state.optJSONObject("codingDrafts");
-        if (drafts == null) return track.starterCode[lesson];
+        if (drafts == null) return "";
         String stored = drafts.optString(track.id + "_lesson_" + lesson, "");
-        return stored.isEmpty() ? track.starterCode[lesson] : stored;
+        return stored;
     }
 
     private void saveDraft() {
