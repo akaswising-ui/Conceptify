@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
     private ScrollView contentScroll;
     private String activeTab = "Home";
     private boolean showingTutor = false;
+    private boolean showingSchoolStudy = false;
     private long practiceStartedAt;
     private int practiceQuestionIndex;
     private Course activeCourse;
@@ -86,6 +87,13 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (showingSchoolStudy) {
+            showingSchoolStudy = false;
+            activeTab = "Courses";
+            renderBottomNavigation();
+            renderTab();
+            return;
+        }
         if (showingTutor) {
             showingTutor = false;
             renderTab();
@@ -171,6 +179,7 @@ public final class MainActivity extends Activity {
             item.setOnClickListener(view -> {
                 activeTab = tab;
                 showingTutor = false;
+                showingSchoolStudy = false;
                 renderBottomNavigation();
                 renderTab();
             });
@@ -183,6 +192,7 @@ public final class MainActivity extends Activity {
         screenContent.removeAllViews();
         if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
         if (showingTutor) renderTutor();
+        else if (showingSchoolStudy) renderSchoolStudy();
         else if ("Home".equals(activeTab)) renderHome();
         else if ("Analysis".equals(activeTab)) renderAnalysis();
         else if ("Courses".equals(activeTab)) renderCourses();
@@ -308,7 +318,10 @@ public final class MainActivity extends Activity {
         LinearLayout bubble = AppUi.row(this);
         bubble.setPadding(AppUi.dp(this, 11), AppUi.dp(this, 10), AppUi.dp(this, 11), AppUi.dp(this, 10));
         bubble.setBackground(AppUi.rounded(this, AppUi.CARD_LIGHT, AppUi.BORDER, 13));
-        AppUi.addWrap(bubble, AppUi.text(this, "✦", 16, AppUi.CYAN, true), 0, this);
+        TextView sparkle = AppUi.text(this, "✦", 16, AppUi.CYAN, true);
+        sparkle.setGravity(Gravity.CENTER);
+        bubble.addView(sparkle, new LinearLayout.LayoutParams(
+                AppUi.dp(this, 24), ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView message = AppUi.text(this, latest, 12, AppUi.TEXT, false);
         LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -324,6 +337,9 @@ public final class MainActivity extends Activity {
         prompt.setHintTextColor(AppUi.MUTED);
         prompt.setHint("Ask anything...");
         prompt.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        prompt.setOnFocusChangeListener((view, hasFocus) -> {
+            if (hasFocus) contentScroll.post(() -> contentScroll.fullScroll(View.FOCUS_DOWN));
+        });
         prompt.setPadding(AppUi.dp(this, 12), AppUi.dp(this, 8), AppUi.dp(this, 12), AppUi.dp(this, 8));
         prompt.setBackground(AppUi.rounded(this, AppUi.BG, AppUi.BORDER, 12));
         inputRow.addView(prompt, new LinearLayout.LayoutParams(0,
@@ -340,6 +356,8 @@ public final class MainActivity extends Activity {
                 return;
             }
             sendTutorQuestion(question);
+            ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                    .hideSoftInputFromWindow(prompt.getWindowToken(), 0);
             renderTab();
         });
         prompt.setOnEditorActionListener((view, actionId, event) -> {
@@ -424,6 +442,14 @@ public final class MainActivity extends Activity {
         String mode = plan.optString("mode", "tutor");
         String topic = plan.optString("topic", "today's topic");
         String difficulty = plan.optString("difficulty", "beginner");
+        if ("school".equals(mode)) {
+            activeTab = "Courses";
+            showingTutor = false;
+            showingSchoolStudy = true;
+            renderBottomNavigation();
+            renderTab();
+            return;
+        }
         int duration = plan.optInt("plannedMinutes", 15);
         if ("tutor".equals(mode)) {
             activeTab = "Home";
@@ -496,7 +522,7 @@ public final class MainActivity extends Activity {
         AppUi.addWrap(screenContent, AppUi.eyebrow(this, "LEARNING STUDIOS"), 8, this);
         addStudioCard("Language Studio", "Chinese HSK1 beginner vocabulary and Hanzi practice.", "Open language practice", COURSES[2]);
         addStudioCard("Native Systems Practice", "Starter concepts for Java, C++ and Rust.", "Open coding practice", COURSES[3]);
-        addStudioCard("Indian School Revision", "A focused mathematics starter set for school revision.", "Open maths revision", COURSES[1]);
+        addStudioCard("Indian School Revision", "Choose your board, class, subject and chapter. Open notes, formulas, MCQs and practice.", "Open School Hub", null);
         LinearLayout note = AppUi.card(this);
         AppUi.addWrap(note, AppUi.text(this, "Content coverage", 14, AppUi.TEXT, true), 4, this);
         AppUi.addWrap(note, AppUi.text(this,
@@ -510,7 +536,10 @@ public final class MainActivity extends Activity {
         AppUi.addWrap(card, AppUi.text(this, title, 16, AppUi.TEXT, true), 4, this);
         AppUi.addWrap(card, AppUi.text(this, description, 12, AppUi.MUTED, false), 9, this);
         Button open = AppUi.button(this, action, false);
-        open.setOnClickListener(view -> startCourse(course));
+        open.setOnClickListener(view -> {
+            if (course == null) openSchoolStudy();
+            else startCourse(course);
+        });
         AppUi.addWrap(card, open, 0, this);
         AppUi.addWrap(screenContent, card, 10, this);
     }
@@ -523,6 +552,12 @@ public final class MainActivity extends Activity {
                 "Your preferences and learning progress are saved locally on this device.",
                 12, AppUi.MUTED, false), 0, this);
         AppUi.addWrap(screenContent, identity, 14, this);
+
+        LinearLayout metrics = AppUi.row(this);
+        addStat(metrics, "⚡", String.valueOf(state.optInt("xp", 0)), "TOTAL XP", AppUi.CYAN);
+        addStat(metrics, "🔥", String.valueOf(state.optInt("streak", 0)), "DAY STREAK", AppUi.AMBER);
+        addStat(metrics, "▤", String.valueOf(state.optInt("activityCount", 0)), "ACTIVITIES", AppUi.GREEN);
+        AppUi.addWrap(screenContent, metrics, 14, this);
 
         LinearLayout settings = AppUi.card(this);
         AppUi.addWrap(settings, AppUi.eyebrow(this, "PERSONAL DETAILS"), 5, this);
@@ -743,6 +778,8 @@ public final class MainActivity extends Activity {
     }
 
     private void startCourse(Course course) {
+        showingSchoolStudy = false;
+        showingTutor = false;
         activeCourse = course;
         practiceQuestionIndex = 0;
         practiceStartedAt = System.currentTimeMillis();
@@ -864,8 +901,59 @@ public final class MainActivity extends Activity {
     }
 
     private void openTutor() {
+        showingSchoolStudy = false;
         showingTutor = true;
         renderTab();
+    }
+
+    private void openSchoolStudy() {
+        activeTab = "Courses";
+        showingTutor = false;
+        showingSchoolStudy = true;
+        renderBottomNavigation();
+        renderTab();
+    }
+
+    private void renderSchoolStudy() {
+        JSONObject plan = state.optJSONObject("lastSessionPlan");
+        String requestedTopic = plan == null ? "" : plan.optString("topic", "");
+        SchoolStudyScreen schoolScreen = new SchoolStudyScreen(
+                this,
+                state.optString("board", "CBSE"),
+                state.optString("schoolClass", "Class 7"),
+                requestedTopic,
+                new SchoolStudyScreen.Listener() {
+                    @Override public void onBack() {
+                        showingSchoolStudy = false;
+                        activeTab = "Courses";
+                        renderBottomNavigation();
+                        renderTab();
+                    }
+
+                    @Override public void onCorrect(String subject, long elapsedSeconds) {
+                        LearningStore.recordAnswer(state, true);
+                        int xp = LearningEngine.xpForActivity(LearningEngine.ACTIVITY_SCHOOL);
+                        LearningStore.recordStudy(MainActivity.this, state, elapsedSeconds, xp,
+                                "School Board Practice", subject);
+                        if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
+                        Toast.makeText(MainActivity.this, "Correct answer · +" + xp + " XP",
+                                Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override public void onIncorrect() {
+                        LearningStore.recordAnswer(state, false);
+                        LearningStore.save(MainActivity.this, state);
+                    }
+
+                    @Override public void onPreferencesChanged(String board, String schoolClass) {
+                        try {
+                            state.put("board", board);
+                            state.put("schoolClass", schoolClass);
+                        } catch (JSONException ignored) { }
+                        LearningStore.save(MainActivity.this, state);
+                    }
+                });
+        AppUi.addWrap(screenContent, schoolScreen, 0, this);
     }
 
     private static final class Course {

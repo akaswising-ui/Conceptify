@@ -81,10 +81,10 @@ final class SessionPlannerDialog extends Dialog {
             new Option("math", "Mathematics Practice", "Revise a concept and solve focused questions.", "course", "math"),
             new Option("language", "Language Practice", "Practise beginner vocabulary and Hanzi.", "course", "chinese"),
             new Option("coding", "Coding Practice", "Explore Java, C++ and Rust concepts.", "course", "systems"),
-            new Option("school", "School Board Study", "Start a school mathematics revision set.", "course", "math"),
-            new Option("revision", "Revision Session", "Review a concept and test your recall.", "course", "math"),
+            new Option("school", "School Board Study", "Choose a board, class, subject and chapter for revision.", "school", "math"),
+            new Option("revision", "Revision Session", "Open notes, formulas and practice for a school subject.", "school", "math"),
             new Option("daily", "Daily Challenge", "Complete a short language practice activity.", "course", "chinese"),
-            new Option("mock", "Mock Examination", "Attempt a focused starter practice set.", "course", "math")
+            new Option("mock", "Mock Examination", "Start a school-board MCQ and practice session.", "school", "math")
     };
 
     private final Activity activity;
