@@ -338,11 +338,69 @@ export default function ScriptSchool({
       </section>
 
       <div className="ss-tabs" role="tablist" aria-label="Script learning sections">
+        <button type="button" className={tab === 'path' ? 'active' : ''} onClick={() => changeTab('path')}><BookOpen size={15} /> Learning path</button>
         <button type="button" className={tab === 'characters' ? 'active' : ''} onClick={() => changeTab('characters')}><PencilLine size={15} /> Characters</button>
-        <button type="button" className={tab === 'words' ? 'active' : ''} onClick={() => changeTab('words')}><BookOpen size={15} /> Words & phrases</button>
+        <button type="button" className={tab === 'words' ? 'active' : ''} onClick={() => changeTab('words')}><Languages size={15} /> Words</button>
       </div>
 
-      {tab === 'characters' ? (
+      {tab === 'path' ? (
+        <>
+          <section className="ss-section-head">
+            <div><span className="eyebrow">SCRIPT COURSE ROADMAP</span><h3>Units, sections and chapters</h3></div>
+            <span className="ss-count">{scriptPathChapters.filter((item) => item.complete).length}/{scriptPathChapters.length} chapters</span>
+          </section>
+          {scriptPathUnits.map((unit, unitIndex) => {
+            const unitChapters = scriptPathChapters.filter((item) => item.unitId === unit.id);
+            const unitDone = unitChapters.filter((item) => item.complete).length;
+            return (
+              <section className="ss-path-unit panel" key={unit.id}>
+                <div className="ss-path-unit-heading">
+                  <span className="ss-path-unit-number">0{unitIndex + 1}</span>
+                  <div><strong>{unit.title}</strong><small>{unit.subtitle}</small></div>
+                  <span className="ss-count">{unitDone}/{unitChapters.length}</span>
+                </div>
+                <div className="ss-path-sections">
+                  {unit.sections.map((section) => {
+                    const sectionChapters = scriptPathChapters.filter((item) => item.sectionId === section.id);
+                    const sectionDone = sectionChapters.filter((item) => item.complete).length;
+                    const page = Math.min(chapterPageBySection[section.id] || 0, Math.max(0, Math.ceil(section.chapters.length / 12) - 1));
+                    const visibleChapters = section.chapters.slice(page * 12, page * 12 + 12);
+                    return (
+                      <section className="ss-path-section" key={section.id}>
+                        <div className="ss-path-section-heading">
+                          <div><strong>{section.title}</strong><small>{sectionChapters.length} chapters</small></div>
+                          <span>{sectionDone}/{sectionChapters.length}</span>
+                        </div>
+                        <div className="ss-path-chapter-grid">
+                          {visibleChapters.map((chapter) => {
+                            const state = scriptPathChapters.find((item) => item.id === chapter.id);
+                            const unlocked = scriptChapterIsUnlocked(chapter.id);
+                            return (
+                              <button type="button" key={chapter.id} className={'ss-path-chapter ' + (state?.complete ? 'complete' : unlocked ? 'available' : 'locked')} disabled={!unlocked} onClick={() => openScriptChapter(section, chapter)}>
+                                <span>{state?.complete ? <CheckCircle2 size={14} /> : unlocked ? <PencilLine size={14} /> : <span className="ss-lock-mark">•</span>}</span>
+                                <strong>{chapter.title}</strong>
+                                <small>{chapter.items.length} {section.type === 'characters' ? 'characters' : 'words'}</small>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {section.chapters.length > 12 && (
+                          <div className="ss-pagination">
+                            <span>{page * 12 + 1}–{Math.min(page * 12 + 12, section.chapters.length)} of {section.chapters.length}</span>
+                            <button type="button" disabled={page === 0} onClick={() => setChapterPageBySection((value) => ({ ...value, [section.id]: Math.max(0, page - 1) }))}>Previous</button>
+                            <button type="button" disabled={(page + 1) * 12 >= section.chapters.length} onClick={() => setChapterPageBySection((value) => ({ ...value, [section.id]: page + 1 }))}>Next</button>
+                          </div>
+                        )}
+                      </section>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+          <p className="ss-boundary-note">Complete each chapter to unlock the next one. Characters and words return in later review activities; mastery is saved separately for every language.</p>
+        </>
+      ) : tab === 'characters' ? (
         <>
           <section className="ss-section-head">
             <div><span className="eyebrow">CHARACTER INVENTORY</span><h3>Study every item in this starter script set</h3></div>
