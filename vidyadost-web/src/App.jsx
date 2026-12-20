@@ -93,8 +93,9 @@ export default function App() {
       const courseProgress = { ...previous.courseProgress };
       const languageProgress = { ...(previous.languageProgress || {}) };
       const codingProgress = { ...(previous.codingProgress || {}) };
-      if (kind === 'language' && Object.prototype.hasOwnProperty.call(languageProgress, selectedCourse)) {
-        languageProgress[selectedCourse] = Math.min(100, languageProgress[selectedCourse] + (Number.isFinite(details.progressDelta) ? details.progressDelta : 10));
+      if (kind === 'language') {
+        const currentLanguageProgress = Number(languageProgress[selectedCourse]) || 0;
+        languageProgress[selectedCourse] = Math.min(100, currentLanguageProgress + (Number.isFinite(details.progressDelta) ? details.progressDelta : 10));
         if (selectedCourse === 'chinese') courseProgress.chinese = Math.min(100, courseProgress.chinese + 10);
       } else if (kind === 'coding') {
         codingProgress[selectedCourse] = Math.min(100, (codingProgress[selectedCourse] || 0) + 20);

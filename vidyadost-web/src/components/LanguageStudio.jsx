@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock3, Crown, Flame, Headphones,
-  Mic, Play, RotateCcw, Sparkles, Trophy, Volume2, XCircle, Zap
+  Mic, Play, RotateCcw, Search, Sparkles, Trophy, Volume2, XCircle, Zap
 } from 'lucide-react';
 import { languageTracks } from '../data.js';
 import './LanguageStudio.css';
@@ -144,6 +144,132 @@ const seeds = {
   }
 };
 
+
+// Original beginner phrase packs for the expanded catalogue.
+// These are Conceptify starter activities, not copied Duolingo course content.
+function makeStarterSeed(locale, phrases, sentence, options = {}) {
+  return {
+    locale,
+    ...options,
+    phrases: phrases.map(([native, roman, meaning]) => ({ native, roman, meaning })),
+    sentence: { native: sentence[0], roman: sentence[1], meaning: sentence[2] }
+  };
+}
+
+Object.assign(seeds, {
+  german: makeStarterSeed('de-DE', [
+    ['Hallo', 'hallo', 'Hello'], ['Danke', 'danke', 'Thank you'], ['Wasser', 'vasser', 'Water'], ['Guten Morgen', 'gooten morgen', 'Good morning']
+  ], ['Ich lerne Deutsch.', 'ikh lerne doych', 'I am learning German']),
+  italian: makeStarterSeed('it-IT', [
+    ['Ciao', 'chow', 'Hello'], ['Grazie', 'grat-see-eh', 'Thank you'], ['Acqua', 'ah-kwah', 'Water'], ['Buongiorno', 'bwon-jor-no', 'Good morning']
+  ], ['Sto imparando l’italiano.', 'stoh im-pah-ran-doh lee-tah-lyah-no', 'I am learning Italian']),
+  russian: makeStarterSeed('ru-RU', [
+    ['Привет', 'privet', 'Hello'], ['Спасибо', 'spasibo', 'Thank you'], ['Вода', 'voda', 'Water'], ['Доброе утро', 'dobroye utro', 'Good morning']
+  ], ['Я изучаю русский язык.', 'ya izuchayu russkiy yazyk', 'I am learning Russian']),
+  arabic: makeStarterSeed('ar-SA', [
+    ['مرحبا', 'marhaban', 'Hello'], ['شكراً', 'shukran', 'Thank you'], ['ماء', 'maa', 'Water'], ['صباح الخير', 'sabah al-khayr', 'Good morning']
+  ], ['أنا أتعلم العربية.', 'ana ataallam al-arabiyya', 'I am learning Arabic']),
+  portuguese: makeStarterSeed('pt-BR', [
+    ['Olá', 'ola', 'Hello'], ['Obrigado', 'obrigadu', 'Thank you'], ['Água', 'agua', 'Water'], ['Bom dia', 'bom jee-ah', 'Good morning']
+  ], ['Estou aprendendo português.', 'estou aprendendo portugues', 'I am learning Portuguese']),
+  turkish: makeStarterSeed('tr-TR', [
+    ['Merhaba', 'merhaba', 'Hello'], ['Teşekkürler', 'teshekkurler', 'Thank you'], ['Su', 'su', 'Water'], ['Günaydın', 'gunaydin', 'Good morning']
+  ], ['Türkçe öğreniyorum.', 'turkche ogreniyorum', 'I am learning Turkish']),
+  dutch: makeStarterSeed('nl-NL', [
+    ['Hallo', 'hallo', 'Hello'], ['Dank je', 'dank yuh', 'Thank you'], ['Water', 'water', 'Water'], ['Goedemorgen', 'khudemorkhen', 'Good morning']
+  ], ['Ik leer Nederlands.', 'ik leer nayderlands', 'I am learning Dutch']),
+  greek: makeStarterSeed('el-GR', [
+    ['Γεια σου', 'ya sou', 'Hello'], ['Ευχαριστώ', 'efharisto', 'Thank you'], ['Νερό', 'nero', 'Water'], ['Καλημέρα', 'kalimera', 'Good morning']
+  ], ['Μαθαίνω ελληνικά.', 'matheno ellinika', 'I am learning Greek']),
+  polish: makeStarterSeed('pl-PL', [
+    ['Cześć', 'cheshch', 'Hello'], ['Dziękuję', 'jenkoo-yeh', 'Thank you'], ['Woda', 'voda', 'Water'], ['Dzień dobry', 'jen dobri', 'Good morning']
+  ], ['Uczę się polskiego.', 'ucheh shyeh pol-skyego', 'I am learning Polish']),
+  swedish: makeStarterSeed('sv-SE', [
+    ['Hej', 'hey', 'Hello'], ['Tack', 'tack', 'Thank you'], ['Vatten', 'vatten', 'Water'], ['God morgon', 'goo morron', 'Good morning']
+  ], ['Jag lär mig svenska.', 'yah lair may svenska', 'I am learning Swedish']),
+  vietnamese: makeStarterSeed('vi-VN', [
+    ['Xin chào', 'sin chow', 'Hello'], ['Cảm ơn', 'kahm uhn', 'Thank you'], ['Nước', 'nuok', 'Water'], ['Chào buổi sáng', 'chow boooy sahng', 'Good morning']
+  ], ['Tôi đang học tiếng Việt.', 'toy dahng hawk tyeng vyet', 'I am learning Vietnamese']),
+  latin: makeStarterSeed('la', [
+    ['Salve', 'sal-weh', 'Hello'], ['Grātiās', 'grah-tee-ahs', 'Thank you'], ['Aqua', 'ah-kwa', 'Water'], ['Bonum mane', 'boh-noom mah-neh', 'Good morning']
+  ], ['Linguam Latīnam discō.', 'ling-wam lah-tee-nam dis-koh', 'I am learning Latin']),
+  norwegian: makeStarterSeed('nb-NO', [
+    ['Hei', 'hay', 'Hello'], ['Takk', 'tahk', 'Thank you'], ['Vann', 'vahn', 'Water'], ['God morgen', 'goo mor-gen', 'Good morning']
+  ], ['Jeg lærer norsk.', 'yai lairer norshk', 'I am learning Norwegian']),
+  irish: makeStarterSeed('ga-IE', [
+    ['Dia dhuit', 'dee-ah gwit', 'Hello'], ['Go raibh maith agat', 'guh rev mah ag-ut', 'Thank you'], ['Uisce', 'ish-keh', 'Water'], ['Maidin mhaith', 'modjin vah', 'Good morning']
+  ], ['Tá Gaeilge á foghlaim agam.', 'taw gayl-geh aw og-lim ag-um', 'I am learning Irish']),
+  hebrew: makeStarterSeed('he-IL', [
+    ['שלום', 'shalom', 'Hello'], ['תודה', 'todah', 'Thank you'], ['מים', 'mayim', 'Water'], ['בוקר טוב', 'boker tov', 'Good morning']
+  ], ['אני לומד עברית.', 'ani lomed ivrit', 'I am learning Hebrew']),
+  indonesian: makeStarterSeed('id-ID', [
+    ['Halo', 'halo', 'Hello'], ['Terima kasih', 'terima kasih', 'Thank you'], ['Air', 'air', 'Water'], ['Selamat pagi', 'selamat pagi', 'Good morning']
+  ], ['Saya sedang belajar bahasa Indonesia.', 'saya sedang belajar bahasa indonesia', 'I am learning Indonesian']),
+  'high-valyrian': makeStarterSeed('en-US', [
+    ['Rytsas', 'reet-sas', 'Hello'], ['Kirimvose', 'kee-rim-vo-seh', 'Thank you'], ['Kostilus', 'kos-tee-loos', 'Please'], ['Geros ilas', 'geh-ros ee-las', 'Goodbye']
+  ], ['Sȳz iksan, kirimvose.', 'seez ik-san kee-rim-vo-seh', 'I am good, thank you'], { constructed: true, speechUnsupported: true }),
+  ukrainian: makeStarterSeed('uk-UA', [
+    ['Привіт', 'pryvit', 'Hello'], ['Дякую', 'dyakuyu', 'Thank you'], ['Вода', 'voda', 'Water'], ['Доброго ранку', 'dobroho ranku', 'Good morning']
+  ], ['Я вивчаю українську.', 'ya vyvchayu ukrayinsku', 'I am learning Ukrainian']),
+  finnish: makeStarterSeed('fi-FI', [
+    ['Hei', 'hey', 'Hello'], ['Kiitos', 'kee-toss', 'Thank you'], ['Vesi', 'veh-see', 'Water'], ['Hyvää huomenta', 'hyvaa huomenta', 'Good morning']
+  ], ['Opiskelen suomea.', 'opiskelen suomea', 'I am learning Finnish']),
+  danish: makeStarterSeed('da-DK', [
+    ['Hej', 'hi', 'Hello'], ['Tak', 'tack', 'Thank you'], ['Vand', 'van', 'Water'], ['Godmorgen', 'go-morn', 'Good morning']
+  ], ['Jeg lærer dansk.', 'yai lair dansk', 'I am learning Danish']),
+  romanian: makeStarterSeed('ro-RO', [
+    ['Salut', 'salut', 'Hello'], ['Mulțumesc', 'multsumesk', 'Thank you'], ['Apă', 'apa', 'Water'], ['Bună dimineața', 'buna dimineatsa', 'Good morning']
+  ], ['Învăț limba română.', 'invat limba romana', 'I am learning Romanian']),
+  czech: makeStarterSeed('cs-CZ', [
+    ['Ahoj', 'ahoy', 'Hello'], ['Děkuji', 'dyekuyi', 'Thank you'], ['Voda', 'voda', 'Water'], ['Dobré ráno', 'dobreh rano', 'Good morning']
+  ], ['Učím se česky.', 'oochim se chesky', 'I am learning Czech']),
+  zulu: makeStarterSeed('zu-ZA', [
+    ['Sawubona', 'sawubona', 'Hello'], ['Ngiyabonga', 'ngiyabonga', 'Thank you'], ['Amanzi', 'amanzi', 'Water'], ['Sawubona ekuseni', 'sawubona ekuseni', 'Good morning']
+  ], ['Ngifunda isiZulu.', 'ngifunda isizulu', 'I am learning Zulu']),
+  hawaiian: makeStarterSeed('haw-US', [
+    ['Aloha', 'ah-lo-ha', 'Hello'], ['Mahalo', 'mah-hah-lo', 'Thank you'], ['Wai', 'why', 'Water'], ['Aloha kakahiaka', 'ah-lo-ha kah-kah-hee-ah-kah', 'Good morning']
+  ], ['Ke aʻo nei au i ka ʻōlelo Hawaiʻi.', 'ke ao nei au i ka olelo hawaii', 'I am learning Hawaiian']),
+  swahili: makeStarterSeed('sw-KE', [
+    ['Habari', 'ha-ba-ri', 'Hello'], ['Asante', 'a-san-te', 'Thank you'], ['Maji', 'ma-jee', 'Water'], ['Habari za asubuhi', 'habari za asubuhi', 'Good morning']
+  ], ['Ninajifunza Kiswahili.', 'ninajifunza kiswahili', 'I am learning Swahili']),
+  welsh: makeStarterSeed('cy-GB', [
+    ['Helo', 'heh-lo', 'Hello'], ['Diolch', 'dee-olkh', 'Thank you'], ['Dŵr', 'door', 'Water'], ['Bore da', 'boh-reh dah', 'Good morning']
+  ], ['Dw i’n dysgu Cymraeg.', 'doo een dus-gee kum-ryeg', 'I am learning Welsh']),
+  hungarian: makeStarterSeed('hu-HU', [
+    ['Szia', 'see-ah', 'Hello'], ['Köszönöm', 'kuh-suh-nuhm', 'Thank you'], ['Víz', 'veez', 'Water'], ['Jó reggelt', 'yo reggelt', 'Good morning']
+  ], ['Magyarul tanulok.', 'magyarul tanulok', 'I am learning Hungarian']),
+  'scottish-gaelic': makeStarterSeed('gd-GB', [
+    ['Halò', 'ha-lo', 'Hello'], ['Tapadh leat', 'tah-puh let', 'Thank you'], ['Uisge', 'oosh-kuh', 'Water'], ['Madainn mhath', 'matin va', 'Good morning']
+  ], ['Tha mi ag ionnsachadh Gàidhlig.', 'ha mee ak yoon-sukh-uh gah-lik', 'I am learning Scottish Gaelic']),
+  'haitian-creole': makeStarterSeed('ht-HT', [
+    ['Bonjou', 'bon-jou', 'Hello'], ['Mèsi', 'meh-see', 'Thank you'], ['Dlo', 'dlo', 'Water'], ['Bon maten', 'bon mah-ten', 'Good morning']
+  ], ['M ap aprann kreyòl.', 'm ap aprann kreyol', 'I am learning Haitian Creole']),
+  esperanto: makeStarterSeed('eo', [
+    ['Saluton', 'sa-loo-ton', 'Hello'], ['Dankon', 'dan-kon', 'Thank you'], ['Akvo', 'ak-vo', 'Water'], ['Bonan matenon', 'bo-nan ma-te-non', 'Good morning']
+  ], ['Mi lernas Esperanton.', 'mi lernas esperanton', 'I am learning Esperanto']),
+  klingon: makeStarterSeed('en-US', [
+    ['nuqneH', 'nook-nekh', 'What do you want? (traditional greeting)'], ["HIja'", 'hee-jah', 'Yes'], ["ghobe'", 'gho-beh', 'No'], ['maj', 'mahj', 'Good']
+  ], ['jIyaj.', 'jee-yahj', 'I understand'], { constructed: true, speechUnsupported: true }),
+  navajo: makeStarterSeed('en-US', [
+    ["Yá’át’ééh", 'yah-ah-teh', 'Hello'], ['Ahéheeʼ', 'ah-heh-heh', 'Thank you'], ['Tó', 'toh', 'Water'], ["Yáʼátʼééh abíní", 'yah-ah-teh ah-bee-nee', 'Good morning']
+  ], ['Diné bizaad bíhoosh’aah.', 'dih-neh bee-zahd bee-hoh-shah', 'I am learning Navajo'], { speechUnsupported: true }),
+  yiddish: makeStarterSeed('yi', [
+    ['שלום', 'sholem', 'Hello'], ['אַ דאַנק', 'a dank', 'Thank you'], ['וואַסער', 'vaser', 'Water'], ['גוטן מאָרגן', 'gutn morgn', 'Good morning']
+  ], ['איך לערן ייִדיש.', 'ikh lern yiddish', 'I am learning Yiddish'])
+});
+
+// English is taught here for Hindi-speaking learners, so the glosses are in Hindi.
+seeds.english = {
+  ...seeds.english,
+  phrases: [
+    { native: 'Hello', roman: 'hello', meaning: 'नमस्ते' },
+    { native: 'Thank you', roman: 'thank you', meaning: 'धन्यवाद' },
+    { native: 'Water', roman: 'water', meaning: 'पानी' },
+    { native: 'Good morning', roman: 'good morning', meaning: 'सुप्रभात' }
+  ],
+  sentence: { native: 'I am a learner.', roman: 'I am a learner', meaning: 'मैं एक विद्यार्थी हूँ' }
+};
+
 function normalizeAnswer(value) {
   return String(value || '')
     .normalize('NFC')
@@ -189,6 +315,7 @@ export default function LanguageStudio({
 }) {
   const [view, setView] = useState(startInCourse ? 'roadmap' : 'catalog');
   const [selectedLanguage, setSelectedLanguage] = useState(initialLanguage);
+  const [catalogQuery, setCatalogQuery] = useState('');
   const [lessonIndex, setLessonIndex] = useState(0);
   const [challengeMode, setChallengeMode] = useState(false);
   const [answer, setAnswer] = useState('');
@@ -239,6 +366,10 @@ export default function LanguageStudio({
   };
 
   const startSpeechCheck = () => {
+    if (seed.speechUnsupported) {
+      setSpeechStatus('Microphone speech recognition is not configured for this language yet. Reading and writing lessons remain available.');
+      return;
+    }
     if (typeof window === 'undefined') return;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -359,28 +490,34 @@ export default function LanguageStudio({
   const title = track.name + (track.level ? ' · ' + track.level : '');
 
   if (view === 'catalog') {
+    const matchingTracks = languageTracks.filter((item) => {
+      const query = catalogQuery.trim().toLocaleLowerCase();
+      return !query || [item.name, item.native, item.description, item.source].some((value) => String(value || '').toLocaleLowerCase().includes(query));
+    });
     return (
       <div className="language-studio page-stack">
         <div className="ls-topline"><button type="button" className="back-button" onClick={onBack}><ArrowLeft size={15} /> All courses</button><span className="engine-label"><BookOpen size={13} /> LANGUAGE STUDIO</span></div>
         <section className="ls-hero panel">
-          <span className="eyebrow">13 LANGUAGE PATHS</span>
+          <span className="eyebrow">{languageTracks.length} LANGUAGE COURSES</span>
           <h2>Choose your language.</h2>
-          <p>Start with the basics, unlock chapters and practise all four skills.</p>
+          <p>Explore the full language catalogue. Every path has its own saved progress and beginner practice.</p>
           <div className="ls-hero-metrics"><span><Zap size={13} /> XP rewards</span><span><Flame size={13} /> Daily streaks</span><span><Headphones size={13} /> Audio practice</span></div>
         </section>
+        <label className="ls-catalog-search"><Search size={16} /><input value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder={`Search ${languageTracks.length} language courses…`} aria-label="Search language courses" /><span>{matchingTracks.length}</span></label>
         <div className="ls-course-grid">
-          {languageTracks.map((item) => {
+          {matchingTracks.length ? matchingTracks.map((item) => {
             const state = getCourseState(learning, item.id);
             const done = Array.isArray(state.completedLessons) ? state.completedLessons.length : 0;
             return (
               <button type="button" key={item.id} className={'ls-course-card ' + (item.tone || 'blue')} onClick={() => { setSelectedLanguage(item.id); setView('roadmap'); }}>
                 <span className="ls-native">{item.native}</span>
-                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.level || 'Starter'} · {item.description}</small><em>{done}/8 lessons complete</em></span>
+                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.source} · {item.level || 'Starter'} · {item.description}</small><em>{done}/8 lessons complete</em></span>
                 <ArrowRight size={16} />
               </button>
             );
-          })}
+          }) : <p className="ls-empty-search">No language courses match “{catalogQuery}”. Try another name.</p>}
         </div>
+        <p className="ls-catalog-note">The catalogue includes currently listed Duolingo language targets and additional Conceptify language paths. Lesson packs are original Conceptify starter material; they are not imported from Duolingo.</p>
       </div>
     );
   }
