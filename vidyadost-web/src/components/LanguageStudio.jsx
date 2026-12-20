@@ -263,13 +263,13 @@ export default function LanguageStudio({
     setFeedback(null);
     setTranscript('');
     setSpeechStatus('');
-    lessonStartedAt.current = Date.now();
   };
 
   const beginLesson = (index, isChallenge = false) => {
     setLessonIndex(index);
     setExerciseStep(0);
     setReviewUpdates({});
+    lessonStartedAt.current = Date.now();
     setChallengeMode(isChallenge);
     resetExercise();
     setView('lesson');
@@ -364,12 +364,12 @@ export default function LanguageStudio({
 
   const checkAnswer = (value) => {
     if (feedback || hearts <= 0) return;
-    const expected = currentLesson.mode === 'grammar' ? seed.sentence.native : phrase.native;
-    const correct = normalizeAnswer(value) === normalizeAnswer(currentLesson.mode === 'grammar' ? expected : (currentLesson.mode === 'listening' || currentLesson.mode === 'choice' || currentLesson.mode === 'reading' ? phrase.meaning : expected));
+    const expected = currentMode === 'grammar' ? phrase.native : phrase.meaning;
+    const correct = normalizeAnswer(value) === normalizeAnswer(expected);
     setFeedback({
       correct,
       text: correct
-        ? 'Correct. ' + (currentLesson.mode === 'grammar' ? seed.sentence.meaning : phrase.meaning) + ' — ' + (currentLesson.mode === 'grammar' ? seed.sentence.native : phrase.native)
+        ? 'Correct. ' + phrase.meaning + ' — ' + phrase.native
         : 'Not quite. Review the phrase and try again.'
     });
     if (correct) setAnswer(value);
@@ -377,54 +377,89 @@ export default function LanguageStudio({
   };
 
   const checkTyped = () => {
-    const expected = currentLesson.mode === 'writing' ? phrase.native : phrase.native;
-    const correct = normalizeAnswer(typedAnswer) === normalizeAnswer(expected);
+    const correct = normalizeAnswer(typedAnswer) === normalizeAnswer(phrase.native);
     setFeedback({ correct, text: correct ? 'Your written phrase matches the lesson target.' : 'The written text does not match yet. Check the characters and try again.' });
     if (correct) setAnswer(typedAnswer);
     else onLoseHeart?.();
   };
 
-  const finishLesson = () => {
-    const lesson = lessonDefinitions[lessonIndex];
+  const recordReview = (entry) => {
+    if (!entry?.reviewKey || reviewUpdates[entry.reviewKey]) return reviewUpdates;
+    const saved = courseState.reviewSchedule?.[entry.reviewKey] || {};
+    const repetitions = Math.max(0, Number(saved.repetitions) || 0) + 1;
+    const intervals = [1, 3, 7, 14, 30, 60];
+    const intervalDays = intervals[Math.min(repetitions - 1, intervals.length - 1)];
+    const next = {
+      repetitions,
+      intervalDays,
+      lastReviewedAt: new Date().toISOString(),
+      dueAt: Date.now() + intervalDays * 24 * 60 * 60 * 1000
+    };
+    const updated = { ...reviewUpdates, [entry.reviewKey]: next };
+    setReviewUpdates(updated);
+    return updated;
+  };
+
+  const finishLesson = (sessionReviews = reviewUpdates) => {
+    const lesson = languageLessons[lessonIndex];
     const lessonId = lesson.id;
+    const reviewSchedule = { ...(courseState.reviewSchedule || {}), ...sessionReviews };
     if (challengeMode) {
-      saveCourseState({ dailyChallengeDate: today, bestScore: Math.max(Number(courseState.bestScore) || 0, 20) });
+      saveCourseState({
+        dailyChallengeDate: today,
+        bestScore: Math.max(Number(courseState.bestScore) || 0, 20),
+        reviewSchedule
+      });
       onComplete?.({ courseId: selectedLanguage, points: 20, minutes: Math.max(1, Math.round((Date.now() - lessonStartedAt.current) / 60000)), progressDelta: 0, title: track.name + ' daily challenge' });
       setChallengeMode(false);
       setView('roadmap');
+      setExerciseStep(0);
+      setReviewUpdates({});
       resetExercise();
       return;
     }
     const isNewCompletion = !completedLessons.includes(lessonId);
     if (isNewCompletion) {
       const nextCompleted = [...completedLessons, lessonId];
-      saveCourseState({ completedLessons: nextCompleted, bestScore: Math.max(Number(courseState.bestScore) || 0, nextCompleted.length * 15) });
+      saveCourseState({
+        completedLessons: nextCompleted,
+        bestScore: Math.max(Number(courseState.bestScore) || 0, nextCompleted.length * 15),
+        reviewSchedule
+      });
       onComplete?.({
         courseId: selectedLanguage,
         points: 15,
         minutes: Math.max(1, Math.round((Date.now() - lessonStartedAt.current) / 60000)),
-        progressDelta: 100 / lessonDefinitions.length,
+        progressDelta: 100 / languageLessons.length,
         title: track.name + ': ' + lesson.title
       });
+    } else if (Object.keys(sessionReviews).length) {
+      saveCourseState({ reviewSchedule });
     }
     setView('roadmap');
+    setExerciseStep(0);
+    setReviewUpdates({});
     resetExercise();
+  };
+
+  const advanceExercise = () => {
+    const nextReviews = recordReview(phrase);
+    if (exerciseStep + 1 < exerciseQueue.length) {
+      setExerciseStep((step) => step + 1);
+      resetExercise();
+    } else {
+      finishLesson(nextReviews);
+    }
   };
 
   const openLesson = (index) => {
     if (index > completedCount) return;
-    setLessonIndex(index);
-    setChallengeMode(false);
-    resetExercise();
-    setView('lesson');
+    beginLesson(index, false);
   };
 
   const startDailyChallenge = () => {
     if (dailyChallengeDone) return;
-    setLessonIndex(0);
-    setChallengeMode(true);
-    resetExercise();
-    setView('lesson');
+    beginLesson(0, true);
   };
 
   const goBack = () => {
@@ -444,7 +479,7 @@ export default function LanguageStudio({
     }
   };
 
-  const options = useMemo(() => buildOptions(seed, phrase, currentLesson.mode), [seed, phrase, currentLesson.mode]);
+  const options = useMemo(() => buildOptions(vocabularyEntries, phrase, currentMode), [vocabularyEntries, phrase, currentMode]);
   const title = track.name + (track.level ? ' · ' + track.level : '');
 
   if (view === 'catalog') {
