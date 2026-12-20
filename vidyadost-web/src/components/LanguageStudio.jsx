@@ -625,8 +625,7 @@ export default function LanguageStudio({
     );
   }
 
-  const currentPhrase = currentLesson.mode === 'grammar' ? seed.sentence : phrase;
-  const isSpeechLesson = currentLesson.mode === 'speaking' || currentLesson.mode === 'pronunciation';
+  const isSpeechLesson = currentMode === 'speaking';
   const expectedSpeech = phrase.native;
 
   return (
@@ -637,21 +636,21 @@ export default function LanguageStudio({
       ) : (
         <>
           <section className="activity-heading">
-            <span className="eyebrow">{track.native} · {challengeMode ? 'DAILY CHALLENGE' : currentLesson.title.toUpperCase()}</span>
+            <span className="eyebrow">{track.native} · {challengeMode ? 'DAILY CHALLENGE' : currentLesson.unitTitle.toUpperCase() + ' / ' + currentLesson.sectionTitle.toUpperCase()}</span>
             <h2>{challengeMode ? 'Daily challenge' : currentLesson.title}</h2>
-            <p>{challengeMode ? 'Complete this quick check to earn bonus XP.' : currentLesson.subtitle + ' · ' + track.name}</p>
-            <div className="drill-progress"><span style={{ width: (challengeMode ? 100 : (lessonIndex + 1) / 8 * 100) + '%' }} /></div>
-            <small>{challengeMode ? 'DAILY PRACTICE' : 'LESSON ' + (lessonIndex + 1) + ' OF 8'}</small>
+            <p>{challengeMode ? 'Complete six short exercises with useful review.' : currentLesson.subtitle + ' · ' + track.name}</p>
+            <div className="drill-progress"><span style={{ width: ((exerciseStep + 1) / exerciseQueue.length * 100) + '%' }} /></div>
+            <small>{challengeMode ? 'DAILY PRACTICE' : 'CHAPTER ' + (lessonIndex + 1) + ' OF ' + totalLessonCount} · STEP {exerciseStep + 1} OF {exerciseQueue.length}</small>
           </section>
           <section className="panel ls-exercise-card">
-            <div className="question-label"><span>{currentLesson.mode === 'listening' ? 'LISTENING EXERCISE' : isSpeechLesson ? 'SPEAKING EXERCISE' : currentLesson.mode.toUpperCase() + ' EXERCISE'}</span><span>+{challengeMode ? 20 : 15} XP</span></div>
-            {currentLesson.mode === 'listening' ? (
+            <div className="question-label"><span>{activeExercise.label.toUpperCase()}</span><span>+{challengeMode ? 20 : 15} XP</span></div>
+            {currentMode === 'listening' ? (
               <>
                 <h3>Listen to the phrase. What does it mean?</h3>
                 <button type="button" className="ls-audio-button" onClick={() => speak(phrase.native)}><Volume2 size={20} /> Play phrase audio</button>
                 <div className="answer-options">{options.map((item) => <button type="button" key={item.value} className={'answer-option' + (answer === item.value ? ' chosen' : '')} disabled={Boolean(feedback)} onClick={() => { setAnswer(item.value); checkAnswer(item.value); }}><span>{item.label}</span><span className="option-indicator">›</span></button>)}</div>
               </>
-            ) : currentLesson.mode === 'writing' ? (
+            ) : currentMode === 'writing' ? (
               <>
                 <h3>Write the phrase for “{phrase.meaning}”.</h3>
                 <p className="ls-target-hint">Use the native {track.name} writing system.</p>
@@ -660,18 +659,18 @@ export default function LanguageStudio({
               </>
             ) : isSpeechLesson ? (
               <>
-                <h3>{currentLesson.mode === 'speaking' ? 'Say this phrase aloud.' : 'Repeat the phrase and check the recognized words.'}</h3>
+                <h3>Say this phrase aloud.</h3>
                 <div className="ls-speaking-target"><strong>{expectedSpeech}</strong><small>{phrase.roman}</small><button type="button" className="ls-audio-button compact" onClick={() => speak(expectedSpeech)}><Volume2 size={16} /> Hear example</button></div>
                 <button type="button" className={'ls-mic-button' + (isListening ? ' listening' : '')} disabled={isListening || Boolean(feedback)} onClick={startSpeechCheck}><Mic size={18} /> {isListening ? 'Listening…' : 'Start microphone check'}</button>
                 {transcript && <div className="ls-transcript"><span>Recognized speech</span><strong>{transcript}</strong></div>}
                 <p className="ls-service-note">This checks the browser speech-to-text transcript against the target. It is not a professional accent or phoneme score. Microphone recognition depends on browser and device support.</p>
               </>
-            ) : currentLesson.mode === 'grammar' ? (
+            ) : currentMode === 'grammar' ? (
               <>
-                <h3>Choose the phrase that means “{seed.sentence.meaning}”.</h3>
+                <h3>Choose the correct native phrase for “{phrase.meaning}”.</h3>
                 <div className="answer-options">{options.map((item) => <button type="button" key={item.value} className={'answer-option' + (answer === item.value ? ' chosen' : '')} disabled={Boolean(feedback)} onClick={() => { setAnswer(item.value); checkAnswer(item.value); }}><span>{item.label}</span><span className="option-indicator">›</span></button>)}</div>
               </>
-            ) : currentLesson.mode === 'reading' ? (
+            ) : currentMode === 'reading' ? (
               <>
                 <h3>Read this phrase and choose its meaning.</h3>
                 <div className="ls-reading-passage"><strong>{phrase.native}</strong><small>{phrase.roman}</small></div>
@@ -686,7 +685,7 @@ export default function LanguageStudio({
             )}
             {speechStatus && <p className="ls-speech-status">{speechStatus}</p>}
             {feedback && <div className={'feedback-box ' + (feedback.correct ? 'success' : 'error')}>{feedback.correct ? <CheckCircle2 size={17} /> : <XCircle size={17} />}<div><strong>{feedback.correct ? 'Correct!' : 'Try again'}</strong><p>{feedback.text}</p></div></div>}
-            {feedback?.correct && <button type="button" className="primary-button full-button" onClick={finishLesson}>{challengeMode ? 'Collect 20 XP' : 'Complete chapter'} <Sparkles size={15} /></button>}
+            {feedback?.correct && <button type="button" className="primary-button full-button" onClick={advanceExercise}>{exerciseStep + 1 < exerciseQueue.length ? 'Continue' : challengeMode ? 'Collect 20 XP' : 'Complete chapter'} <Sparkles size={15} /></button>}
             {feedback && !feedback.correct && <button type="button" className="ls-retry-button" onClick={resetExercise}><RotateCcw size={14} /> Try again</button>}
           </section>
         </>
