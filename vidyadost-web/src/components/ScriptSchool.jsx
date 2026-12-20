@@ -26,7 +26,8 @@ export default function ScriptSchool({
   onBack,
   onCompleteCharacter,
   onCompleteWord,
-  onImportWords
+  onImportWords,
+  onImportCharacters
 }) {
   const curriculum = getScriptCurriculum(track.id);
   const [tab, setTab] = useState('characters');
@@ -42,10 +43,16 @@ export default function ScriptSchool({
   const [audioMessage, setAudioMessage] = useState('');
   const [importFeedback, setImportFeedback] = useState('');
 
-  const groups = curriculum.groups || [];
+  const importedCharacters = Array.isArray(courseState?.importedCharacters) ? courseState.importedCharacters : [];
+  const groups = useMemo(() => {
+    const base = curriculum.groups || [];
+    return importedCharacters.length ? [...base, { title: 'Imported character pack', items: importedCharacters }] : base;
+  }, [curriculum, importedCharacters]);
   const allCharacters = useMemo(
     () => groups.flatMap((group) => group.items.map((item) => ({
       glyph: getGlyph(item),
+      roman: typeof item === 'string' ? '' : item?.roman || '',
+      meaning: typeof item === 'string' ? '' : item?.meaning || '',
       group: group.title,
       key: group.title + ':' + getGlyph(item)
     }))),
@@ -57,7 +64,7 @@ export default function ScriptSchool({
     const term = normalize(query, track.id);
     return group.items.map((item) => {
       const glyph = getGlyph(item);
-      return { glyph, key: group.title + ':' + glyph, group: group.title };
+      return { glyph, roman: typeof item === 'string' ? '' : item?.roman || '', meaning: typeof item === 'string' ? '' : item?.meaning || '', key: group.title + ':' + glyph, group: group.title };
     }).filter((item) => !term || normalize(item.glyph, track.id).includes(term));
   }, [groups, activeGroup, query, track.id]);
   const characterPageSize = 120;
@@ -188,14 +195,18 @@ export default function ScriptSchool({
       if (payload?.languageId && payload.languageId !== track.id) {
         throw new Error('This pack is for ' + payload.languageId + ', not ' + track.id + '.');
       }
-      const source = Array.isArray(payload) ? payload : payload?.words;
-      if (!Array.isArray(source) || source.length === 0 || source.length > 50000) {
-        throw new Error('The JSON file must contain a words array with 1 to 50,000 entries.');
+      const wordSource = Array.isArray(payload) ? payload : payload?.words;
+      const characterSource = Array.isArray(payload?.characters) ? payload.characters : [];
+      if ((!Array.isArray(wordSource) || wordSource.length === 0) && characterSource.length === 0) {
+        throw new Error('The JSON file must contain a words array, a characters array, or both.');
       }
-      const valid = [];
-      source.forEach((item, index) => {
+      if ((Array.isArray(wordSource) && wordSource.length > 50000) || characterSource.length > 50000) {
+        throw new Error('Each words or characters array is limited to 50,000 entries per pack.');
+      }
+      const validWords = [];
+      (Array.isArray(wordSource) ? wordSource : []).forEach((item, index) => {
         if (!item || typeof item.native !== 'string' || !item.native.trim() || typeof item.meaning !== 'string' || !item.meaning.trim()) return;
-        valid.push({
+        validWords.push({
           id: String(item.id || (track.id + '-import-' + index + '-' + item.native.trim())).slice(0, 180),
           native: item.native.trim().slice(0, 180),
           roman: typeof item.roman === 'string' ? item.roman.trim().slice(0, 180) : '',
@@ -203,9 +214,27 @@ export default function ScriptSchool({
           category: typeof item.category === 'string' ? item.category.trim().slice(0, 80) : 'Imported vocabulary'
         });
       });
-      if (!valid.length) throw new Error('No valid words were found. Each entry needs native and meaning text.');
-      onImportWords?.(valid);
-      setImportFeedback('Imported ' + valid.length + ' vocabulary entries. They are now searchable in this course.');
+      const validCharacters = [];
+      characterSource.forEach((item, index) => {
+        const glyph = typeof item === 'string' ? item.trim() : typeof item?.glyph === 'string' ? item.glyph.trim() : typeof item?.character === 'string' ? item.character.trim() : '';
+        if (!glyph) return;
+        validCharacters.push({
+          id: String(typeof item === 'string' ? track.id + '-character-' + index : item.id || (track.id + '-character-' + index + '-' + glyph)).slice(0, 180),
+          glyph: glyph.slice(0, 32),
+          roman: typeof item === 'string' || typeof item?.roman !== 'string' ? '' : item.roman.trim().slice(0, 120),
+          meaning: typeof item === 'string' || typeof item?.meaning !== 'string' ? '' : item.meaning.trim().slice(0, 180),
+          category: typeof item === 'string' || typeof item?.category !== 'string' ? 'Imported characters' : item.category.trim().slice(0, 80)
+        });
+      });
+      if (!validWords.length && !validCharacters.length) {
+        throw new Error('No valid entries were found. Words need native and meaning fields; characters need glyph text.');
+      }
+      if (validWords.length) onImportWords?.(validWords);
+      if (validCharacters.length) onImportCharacters?.(validCharacters);
+      const importedParts = [];
+      if (validCharacters.length) importedParts.push(validCharacters.length + ' characters');
+      if (validWords.length) importedParts.push(validWords.length + ' vocabulary entries');
+      setImportFeedback('Imported ' + importedParts.join(' and ') + '. They are now searchable in this course.');
     } catch (error) {
       setImportFeedback(error instanceof Error ? error.message : 'The dictionary pack could not be imported.');
     } finally {
@@ -269,7 +298,7 @@ export default function ScriptSchool({
           {selectedCharacter && (
             <section className="ss-practice panel" dir={curriculum.direction || 'ltr'}>
               <div className="ss-practice-top"><div><span className="eyebrow">CHARACTER PRACTICE</span><h3>{selectedCharacter.group}</h3></div><button type="button" className="ss-close" aria-label="Close character practice" onClick={() => setSelectedKey('')}><X size={16} /></button></div>
-              <div className="ss-glyph-stage"><strong>{displayGlyph(selectedCharacter.glyph, curriculum.scriptType, track.id)}</strong><button type="button" onClick={() => playAudio(selectedCharacter.glyph)}><Volume2 size={15} /> Hear character</button></div>
+              <div className="ss-glyph-stage"><strong>{displayGlyph(selectedCharacter.glyph, curriculum.scriptType, track.id)}</strong>{selectedCharacter.roman && <small>{selectedCharacter.roman}</small>}{selectedCharacter.meaning && <small>{selectedCharacter.meaning}</small>}<button type="button" onClick={() => playAudio(selectedCharacter.glyph)}><Volume2 size={15} /> Hear character</button></div>
               <label className="ss-input-label" htmlFor="ss-character-answer">Type the character you see</label>
               <input id="ss-character-answer" className="ss-answer-input" value={characterAnswer} onChange={(event) => setCharacterAnswer(event.target.value)} placeholder="Enter character" autoComplete="off" />
               <div className="ss-practice-actions">
@@ -287,9 +316,9 @@ export default function ScriptSchool({
             <span className="ss-count">{words.length} words and phrases</span>
           </section>
           <label className="ss-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search native word or meaning…" aria-label="Search vocabulary" /><span>{filteredWords.length}</span></label>
-          <div className="ss-import-row"><label className="ss-import-button"><Upload size={14} /> Import dictionary JSON<input type="file" accept=".json,application/json" onChange={importDictionaryPack} /></label><span>Up to 50,000 words per pack · 10 MB max</span></div>
+          <div className="ss-import-row"><label className="ss-import-button"><Upload size={14} /> Import dictionary JSON<input type="file" accept=".json,application/json" onChange={importDictionaryPack} /></label><span>Up to 50,000 words or characters · 10 MB max</span></div>
           {importFeedback && <p className="ss-import-feedback" role="status">{importFeedback}</p>}
-          <p className="ss-import-help">Pack format: <code>{'{"languageId":"' + track.id + '","words":[{"id":"word-1","native":"…","roman":"…","meaning":"…","category":"…"}]}'}</code></p>
+          <p className="ss-import-help">Pack format: <code>{'{"languageId":"' + track.id + '","words":[{"id":"word-1","native":"…","roman":"…","meaning":"…"}],"characters":[{"glyph":"字","roman":"zì","meaning":"character"}]}'}</code></p>
           <a className="ss-template-link" href="/language-dictionary-template.json" download>Download editable JSON template</a>
           <div className="ss-word-list">
             {filteredWords.map((word) => {
