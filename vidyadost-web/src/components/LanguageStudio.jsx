@@ -259,8 +259,9 @@ export default function LanguageStudio({
   const scriptCurriculum = getScriptCurriculum(selectedLanguage);
   const scriptCharacterCount = scriptCurriculum.groups.reduce((total, group) => total + group.items.length, 0);
   const completedCharacters = Array.isArray(courseState.completedCharacters) ? courseState.completedCharacters : [];
+  const completedCharacterReviews = Array.isArray(courseState.completedCharacterReviews) ? courseState.completedCharacterReviews : [];
   const completedWords = Array.isArray(courseState.completedWords) ? courseState.completedWords : [];
-  const reviewDueCount = Object.values(courseState.reviewSchedule || {}).filter((item) => Number(item?.dueAt || 0) <= Date.now()).length;
+  const reviewDueCount = Object.values(courseState.reviewSchedule || {}).filter((item) => Number(item?.dueAt || 0) <= Date.now()).length + Object.values(courseState.characterReviewSchedule || {}).filter((item) => Number(item?.dueAt || 0) <= Date.now()).length;
   const options = useMemo(() => buildOptions(vocabularyEntries, phrase, currentMode), [vocabularyEntries, phrase, currentMode]);
 
   const resetExercise = () => {
@@ -286,9 +287,42 @@ export default function LanguageStudio({
   };
 
   const markScriptCharacter = (character) => {
-    if (!character?.key || completedCharacters.includes(character.key)) return;
-    saveCourseState({ completedCharacters: [...completedCharacters, character.key] });
-    onComplete?.({ courseId: selectedLanguage, points: 2, minutes: 1, progressDelta: 0, title: track.name + ': script ' + character.glyph });
+    if (!character?.key) return;
+    const savedSchedule = courseState.characterReviewSchedule || {};
+    const oldSchedule = savedSchedule[character.key] || {};
+    const nextRepetitions = Math.max(0, Number(oldSchedule.repetitions) || 0) + (character.reviewMode ? 1 : 0);
+    const intervalDays = character.reviewMode
+      ? [1, 3, 7, 14, 30, 60][Math.min(nextRepetitions - 1, 5)]
+      : Math.max(1, Number(oldSchedule.intervalDays) || 1);
+    const nextSchedule = {
+      ...savedSchedule,
+      [character.key]: {
+        repetitions: nextRepetitions,
+        intervalDays,
+        lastReviewedAt: new Date().toISOString(),
+        dueAt: Date.now() + intervalDays * 24 * 60 * 60 * 1000
+      }
+    };
+    if (character.reviewMode) {
+      if (completedCharacterReviews.includes(character.key)) return;
+      saveCourseState({
+        completedCharacterReviews: [...completedCharacterReviews, character.key],
+        characterReviewSchedule: nextSchedule
+      });
+    } else {
+      if (completedCharacters.includes(character.key)) return;
+      saveCourseState({
+        completedCharacters: [...completedCharacters, character.key],
+        characterReviewSchedule: nextSchedule
+      });
+    }
+    onComplete?.({
+      courseId: selectedLanguage,
+      points: character.reviewMode ? 1 : 2,
+      minutes: 1,
+      progressDelta: 0,
+      title: track.name + (character.reviewMode ? ': script recall ' : ': script ') + character.glyph
+    });
   };
 
   const markScriptWord = (word) => {
