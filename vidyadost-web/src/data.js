@@ -6,13 +6,19 @@ export const featuredCourses = [
 ];
 
 export const languageTracks = [
-  { id: 'chinese', name: 'Chinese', level: 'HSK 1', native: '中文', tone: 'rose', description: 'Characters, pinyin, tones and everyday phrases.' },
-  { id: 'english', name: 'English', level: 'Starter', native: 'EN', tone: 'blue', description: 'Useful words, grammar and sentence patterns.' },
-  { id: 'spanish', name: 'Spanish', level: 'A1', native: 'ES', tone: 'amber', description: 'Greetings, people and places.' },
-  { id: 'french', name: 'French', level: 'A1', native: 'FR', tone: 'violet', description: 'First phrases and pronunciation.' },
-  { id: 'japanese', name: 'Japanese', level: 'Starter', native: '日本語', tone: 'rose', description: 'Hiragana-friendly starter phrases.' },
-  { id: 'hindi', name: 'Hindi', level: 'Basics', native: 'हिंदी', tone: 'green', description: 'Vocabulary, reading and sentence practice.' },
-  { id: 'sanskrit', name: 'Sanskrit', level: 'Basics', native: 'संस्कृतम्', tone: 'amber', description: 'Foundational words, grammar and meanings.' }
+  { id: 'chinese', name: 'Chinese (Simplified)', level: 'HSK 1', native: '简体中文', tone: 'rose', description: 'Mandarin vocabulary, simplified Hanzi, pinyin and tones.' },
+  { id: 'chinese-traditional', name: 'Chinese (Traditional)', level: 'HSK 1', native: '繁體中文', tone: 'rose', description: 'Mandarin vocabulary, traditional Hanzi, pinyin and tones.' },
+  { id: 'english', name: 'English', level: 'Starter', native: 'EN', tone: 'blue', description: 'Useful words, grammar and everyday sentence patterns.' },
+  { id: 'hindi', name: 'Hindi', level: 'Basics', native: 'हिंदी', tone: 'green', description: 'Vocabulary, Devanagari reading and sentence practice.' },
+  { id: 'japanese', name: 'Japanese', level: 'Starter', native: '日本語', tone: 'rose', description: 'Hiragana, useful phrases and beginner sentence patterns.' },
+  { id: 'korean', name: 'Korean', level: 'Starter', native: '한국어', tone: 'violet', description: 'Hangul, greetings, vocabulary and basic sentences.' },
+  { id: 'spanish', name: 'Spanish', level: 'A1', native: 'ES', tone: 'amber', description: 'Greetings, people, places and everyday phrases.' },
+  { id: 'french', name: 'French', level: 'A1', native: 'FR', tone: 'violet', description: 'First phrases, vocabulary and pronunciation.' },
+  { id: 'sanskrit', name: 'Sanskrit', level: 'Basics', native: 'संस्कृतम्', tone: 'amber', description: 'Foundational vocabulary, grammar and meanings.' },
+  { id: 'urdu', name: 'Urdu', level: 'Starter', native: 'اردو', tone: 'green', description: 'Urdu script, useful phrases and everyday vocabulary.' },
+  { id: 'bengali', name: 'Bengali', level: 'Starter', native: 'বাংলা', tone: 'amber', description: 'Bengali script, greetings and sentence practice.' },
+  { id: 'tai', name: 'Tai', level: 'Starter', native: 'ไทย', tone: 'blue', description: 'A beginner Tai-language path starting with Central Thai.' },
+  { id: 'marathi', name: 'Marathi', level: 'Starter', native: 'मराठी', tone: 'green', description: 'Marathi vocabulary, Devanagari reading and daily phrases.' }
 ];
 
 export const languageDrills = {
