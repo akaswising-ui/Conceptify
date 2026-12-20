@@ -4,6 +4,7 @@ import {
   Mic, Play, RotateCcw, Sparkles, Trophy, Volume2, XCircle, Zap
 } from 'lucide-react';
 import { languageTracks } from '../data.js';
+import { extendedLanguageSeeds } from '../languages/extendedCatalog.js';
 import './LanguageStudio.css';
 
 const lessonDefinitions = [
@@ -142,6 +143,7 @@ const seeds = {
     ],
     sentence: { native: 'मी विद्यार्थी आहे.', roman: 'mi vidyarthi aahe', meaning: 'I am a student' }
   }
+  ...extendedLanguageSeeds,
 };
 
 function normalizeAnswer(value) {
@@ -188,6 +190,7 @@ export default function LanguageStudio({
   onSaveCourseState
 }) {
   const [view, setView] = useState(startInCourse ? 'roadmap' : 'catalog');
+  const [catalogQuery, setCatalogQuery] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState(initialLanguage);
   const [lessonIndex, setLessonIndex] = useState(0);
   const [challengeMode, setChallengeMode] = useState(false);
@@ -210,6 +213,7 @@ export default function LanguageStudio({
   const today = localDayKey();
   const dailyChallengeDone = courseState.dailyChallengeDate === today;
   const weeklyXp = (learning?.activityLog || []).filter((entry) => entry.kind === 'language' && Date.now() - new Date(entry.completedAt).getTime() <= 7 * 24 * 60 * 60 * 1000).reduce((total, entry) => total + (Number(entry.points) || 0), 0);
+  const filteredLanguageTracks = languageTracks.filter((item) => (item.name + ' ' + item.native + ' ' + item.description).toLocaleLowerCase().includes(catalogQuery.trim().toLocaleLowerCase()));
 
   const resetExercise = () => {
     setAnswer('');
@@ -363,13 +367,17 @@ export default function LanguageStudio({
       <div className="language-studio page-stack">
         <div className="ls-topline"><button type="button" className="back-button" onClick={onBack}><ArrowLeft size={15} /> All courses</button><span className="engine-label"><BookOpen size={13} /> LANGUAGE STUDIO</span></div>
         <section className="ls-hero panel">
-          <span className="eyebrow">13 LANGUAGE PATHS</span>
+          <span className="eyebrow">{languageTracks.length} LANGUAGE COURSES</span>
           <h2>Choose your language.</h2>
           <p>Start with the basics, unlock chapters and practise all four skills.</p>
           <div className="ls-hero-metrics"><span><Zap size={13} /> XP rewards</span><span><Flame size={13} /> Daily streaks</span><span><Headphones size={13} /> Audio practice</span></div>
         </section>
+        <div className="ls-catalog-toolbar">
+          <input className="ls-catalog-search" type="search" value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder="Search all 40 languages…" aria-label="Search language courses" />
+          <span className="ls-catalog-count">Showing {filteredLanguageTracks.length} of {languageTracks.length}</span>
+        </div>
         <div className="ls-course-grid">
-          {languageTracks.map((item) => {
+          {filteredLanguageTracks.map((item) => {
             const state = getCourseState(learning, item.id);
             const done = Array.isArray(state.completedLessons) ? state.completedLessons.length : 0;
             return (
@@ -380,6 +388,7 @@ export default function LanguageStudio({
               </button>
             );
           })}
+          {filteredLanguageTracks.length === 0 && <div className="ls-empty-state">No language courses match “{catalogQuery}”. Try another name.</div>}
         </div>
       </div>
     );
