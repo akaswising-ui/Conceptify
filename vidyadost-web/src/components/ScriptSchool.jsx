@@ -308,15 +308,19 @@ export default function ScriptSchool({
               {characterFeedback && <p className="ss-feedback">{characterFeedback}</p>}
             </section>
           )}
+          <div className="ss-import-row"><label className="ss-import-button"><Upload size={14} /> Import word/character pack<input type="file" accept=".json,application/json" onChange={importDictionaryPack} /></label><span>Up to 50,000 entries per array · 10 MB max</span></div>
+          {importFeedback && <p className="ss-import-feedback" role="status">{importFeedback}</p>}
+          <p className="ss-import-help">JSON can contain a <code>characters</code> array for extra script entries and/or a <code>words</code> array for vocabulary.</p>
+          <a className="ss-template-link" href="/language-dictionary-template.json" download>Download editable JSON template</a>
         </>
       ) : (
         <>
           <section className="ss-section-head">
             <div><span className="eyebrow">VOCABULARY BUILDER</span><h3>Learn words in {track.name}</h3></div>
-            <span className="ss-count">{words.length} words and phrases</span>
+            <span className="ss-count">{words.length} items</span>
           </section>
           <label className="ss-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search native word or meaning…" aria-label="Search vocabulary" /><span>{filteredWords.length}</span></label>
-          <div className="ss-import-row"><label className="ss-import-button"><Upload size={14} /> Import dictionary JSON<input type="file" accept=".json,application/json" onChange={importDictionaryPack} /></label><span>Up to 50,000 words or characters · 10 MB max</span></div>
+          <div className="ss-import-row"><label className="ss-import-button"><Upload size={14} /> Import word/character pack<input type="file" accept=".json,application/json" onChange={importDictionaryPack} /></label><span>Up to 50,000 words or characters · 10 MB max</span></div>
           {importFeedback && <p className="ss-import-feedback" role="status">{importFeedback}</p>}
           <p className="ss-import-help">Pack format: <code>{'{"languageId":"' + track.id + '","words":[{"id":"word-1","native":"…","roman":"…","meaning":"…"}],"characters":[{"glyph":"字","roman":"zì","meaning":"character"}]}'}</code></p>
           <a className="ss-template-link" href="/language-dictionary-template.json" download>Download editable JSON template</a>
@@ -348,7 +352,7 @@ export default function ScriptSchool({
       )}
 
       {audioMessage && <p className="ss-audio-message">{audioMessage}</p>}
-      <p className="ss-boundary-note">This is the course’s current reviewed starter inventory, not an exhaustive dictionary. Alphabetic and syllabic scripts have structured character sets; Chinese Hanzi and Japanese Kanji are open-ended and are expanded through level-based character packs. Full dictionary coverage requires additional curated vocabulary data.</p>
+      <p className="ss-boundary-note">The built-in lists are reviewed starter sets, not complete language dictionaries. Use the JSON pack importer to add more characters and vocabulary to this course. Chinese Hanzi and Japanese Kanji are open-ended character systems; complete coverage requires curated, licensed character and dictionary packs.</p>
     </div>
   );
 }
