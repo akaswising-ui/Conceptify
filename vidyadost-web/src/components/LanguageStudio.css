@@ -88,3 +88,9 @@
 .ls-catalog-count { flex: 0 0 auto; color: #7f9db1; font-size: 8px; font-weight: 800; white-space: nowrap; }
 .ls-empty-state { padding: 20px 14px; border: 1px dashed rgba(99,158,190,.2); border-radius: 13px; color: #88a5b8; text-align: center; background: rgba(12,30,49,.42); font-size: 10px; line-height: 1.5; }
 @media (max-width: 360px) { .ls-catalog-toolbar { align-items: stretch; flex-direction: column; } .ls-catalog-count { text-align: right; } }
+
+.ss-entry-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-color: rgba(64,199,224,.22); background: linear-gradient(105deg, rgba(9,51,68,.55), rgba(9,27,43,.9)); }
+.ss-entry-symbol { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border: 1px solid rgba(73,215,235,.22); border-radius: 11px; color: #7fe7f1; background: rgba(0,170,204,.13); }
+.ss-entry-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
+.ss-entry-copy strong { color: #e7f8fd; font-size: 11px; }
+.ss-entry-copy small { color: #84a3b6; font-size: 8px; line-height: 1.4; }
