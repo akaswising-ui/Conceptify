@@ -1,0 +1,21 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+
+# Native build outputs
+**/target/
+android/app/src/main/jniLibs/
+
+# Signing material and credentials
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example
+secrets.properties
+
+# IDE
+.idea/
+.vscode/
