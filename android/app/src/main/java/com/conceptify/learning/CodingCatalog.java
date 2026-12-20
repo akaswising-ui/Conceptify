@@ -763,17 +763,35 @@ final class CodingCatalog {
     }
 
     static boolean validate(Track track, int lesson, String source) {
-        if (track == null || source == null || source.trim().isEmpty()) return false;
-        int safeLesson = Math.max(0, Math.min(lesson, 2));
-        if (!source.contains(track.requiredTokens[safeLesson])
-                || !balancedDelimiters(source)) return false;
+        return validationStatus(track, lesson, source) == NativeCore.SUBMISSION_VALID;
+    }
 
-        if (NativeCore.isLoaded()) {
-            if ("java".equals(track.id) && !NativeCore.validateSource(0, source)) return false;
-            if (("c".equals(track.id) || "cpp".equals(track.id))
-                    && !NativeCore.validateSource(1, source)) return false;
-            if ("rust".equals(track.id) && !NativeCore.validateSource(2, source)) return false;
+    static int validationStatus(Track track, int lesson, String source) {
+        if (track == null || source == null || source.trim().isEmpty()) {
+            return NativeCore.SUBMISSION_INCOMPLETE;
         }
-        return true;
+        int safeLesson = Math.max(0, Math.min(lesson, 2));
+        return NativeCore.validateSubmission(validatorLanguage(track.id),
+                source, track.requiredTokens[safeLesson]);
+    }
+
+    static String validationMessage(int status) {
+        switch (status) {
+            case NativeCore.SUBMISSION_VALID:
+                return "Submission passed the Rust safety and lesson checks.";
+            case NativeCore.SUBMISSION_UNSAFE:
+                return "This submission contains a blocked unsafe pattern or an unbounded loop. Remove it; user code is not executed inside the app.";
+            case NativeCore.SUBMISSION_TOO_LARGE:
+                return "Submission is too large. Keep lesson source under 64 KB.";
+            default:
+                return "Not complete yet. Check the required lesson token, entry point and matching brackets, then use the Code Coach hint.";
+        }
+    }
+
+    private static int validatorLanguage(String trackId) {
+        if ("java".equals(trackId)) return 0;
+        if ("c".equals(trackId) || "cpp".equals(trackId)) return 1;
+        if ("rust".equals(trackId)) return 2;
+        return 3;
     }
 }

@@ -23,6 +23,12 @@ Requirements: JDK 17, Android SDK Platform 35, Android NDK 27.2.12479018, CMake 
 
 The debug APK is created at android/app/build/outputs/apk/debug/app-debug.apk. GitHub Actions uploads it as the Conceptify-Native-debug-APK artifact.
 
+## Runtime language boundaries
+
+Java owns Android UI, lesson flow, progress and XP. C++ JNI owns Unicode vocabulary search and batch scoring. Rust validates vocabulary, academic records and coding submissions before progress is saved. Coding submissions are statically checked only; code is not executed inside the Android app. A real runner needs an isolated backend sandbox.
+
+See [Native Java/C++/Rust responsibility boundaries](docs/NATIVE_LANGUAGE_BOUNDARIES.md) for the call flows, validation limits and safety boundary.
+
 ## Academic Library
 
 The native Academic Library includes board/year/class/medium/subject selectors (Classes 1–12), 15 learning mediums, 36 subject options, built-in official-source links for NCERT/CBSE/CISCE/HBSE/UPMSP/Maharashtra/RBSE and a custom-board registry for additional state or examination boards. Official portals receive an automatic-on-open check after 24 hours and a manual check action; ETag, Last-Modified and a bounded content fingerprint create a possible-update warning, never a silent syllabus replacement.

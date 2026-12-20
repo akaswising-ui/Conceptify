@@ -24,6 +24,20 @@ public final class LanguageLearningEngineTest {
     }
 
     @Test
+    public void chineseAndJapaneseVocabularyMustUseTheirCharacterScripts() throws Exception {
+        JSONObject state = new JSONObject();
+        String chineseUnit = LanguageCatalog.unitId("zh", 0, 0);
+        String japaneseUnit = LanguageCatalog.unitId("ja", 0, 0);
+        assertEquals(-1, LanguageLearningEngine.addCard(state, "zh", "Chinese (Mandarin)",
+                chineseUnit, "First conversations", "hello", "hello", "həˈloʊ"));
+        assertEquals(-1, LanguageLearningEngine.addCard(state, "ja", "Japanese",
+                japaneseUnit, "First conversations", "hello", "hello", "hello"));
+        assertEquals(0, LanguageLearningEngine.addCard(state, "ja", "Japanese",
+                japaneseUnit, "First conversations", "hello", "こんにちは", "konnichiwa"));
+        assertEquals(1, LanguageLearningEngine.count(state, "ja", japaneseUnit));
+    }
+
+    @Test
     public void failedRecallIsScheduledSoonAndSuccessfulRecallBuildsInterval() throws Exception {
         JSONObject state = new JSONObject();
         String unit = LanguageCatalog.unitId("es", 0, 0);

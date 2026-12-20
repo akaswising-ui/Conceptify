@@ -269,7 +269,7 @@ final class CodingStudioScreen extends LinearLayout {
         AppUi.addWrap(lessonCard, feedback, 0, activity);
 
         TextView note = AppUi.text(activity,
-                "Offline lesson checker: checks the exercise requirement and basic code structure. It does not execute arbitrary code or replace a language compiler.",
+                "Rust validates source size, lesson requirements, structure and selected unsafe patterns before progress is awarded. Code is not executed inside the app; real execution requires an isolated server sandbox.",
                 10, AppUi.MUTED, false);
         AppUi.addWrap(lessonCard, note, 8, activity);
 
@@ -446,8 +446,9 @@ final class CodingStudioScreen extends LinearLayout {
     private void validateLesson(CodingCatalog.Track track, int lesson) {
         String source = editor == null ? "" : editor.getText().toString();
         storeDraft(track, lesson, source);
-        if (!CodingCatalog.validate(track, lesson, source)) {
-            feedback.setText("Not complete yet. Check the required syntax and matching brackets, then use the hint for the next step.");
+        int validation = CodingCatalog.validationStatus(track, lesson, source);
+        if (validation != NativeCore.SUBMISSION_VALID) {
+            feedback.setText(CodingCatalog.validationMessage(validation));
             feedback.setTextColor(AppUi.AMBER);
             hint.setText("Code Coach · " + CodingCatalog.debugHelp(track, lesson, source));
             hint.setVisibility(VISIBLE);

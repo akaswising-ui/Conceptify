@@ -98,6 +98,13 @@ final class AcademicContentStore {
                 || documents(state).length() >= MAX_DOCUMENTS
                 || storedTextCharacters(state) + text.length() > 300000) return null;
         if (metadata == null || title == null || title.trim().isEmpty()) return null;
+        if (!NativeCore.validateAcademicRecord(
+                metadata.optString("boardId", "other"),
+                metadata.optString("academicYear", AcademicSourceCatalog.CURRENT_ACADEMIC_YEAR),
+                metadata.optString("schoolClass", "Class 7"),
+                metadata.optString("medium", "English"),
+                metadata.optString("subject", "Mathematics"),
+                safe(chapter, "Unassigned chapter"), safe(topic, title), text)) return null;
 
         JSONObject document = newDocument(metadata, title.trim(),
                 "teacher-authored-lesson", "permission_confirmed_by_author");
@@ -190,9 +197,17 @@ final class AcademicContentStore {
         JSONObject document = findDocument(state, documentId);
         JSONObject chunk = findChunk(document, chunkId);
         String cleanQuestion = question == null ? "" : question.trim();
-        if (chunk == null || cleanQuestion.isEmpty() || cleanQuestion.length() > 500
-                || options == null || options.length != 4
-                || answerIndex < 0 || answerIndex >= 4) return false;
+        if (document == null || chunk == null || cleanQuestion.isEmpty()
+                || cleanQuestion.length() > 500 || options == null || options.length != 4
+                || answerIndex < 0 || answerIndex >= 4
+                || !NativeCore.validateAcademicRecord(
+                        document.optString("boardId", "other"),
+                        document.optString("academicYear", AcademicSourceCatalog.CURRENT_ACADEMIC_YEAR),
+                        document.optString("schoolClass", "Class 7"),
+                        document.optString("medium", "English"),
+                        document.optString("subject", "Mathematics"),
+                        chunk.optString("chapter", "Unassigned chapter"),
+                        chunk.optString("topic", "Lesson question"), cleanQuestion)) return false;
         JSONArray choices = new JSONArray();
         for (String option : options) {
             String clean = option == null ? "" : option.trim();

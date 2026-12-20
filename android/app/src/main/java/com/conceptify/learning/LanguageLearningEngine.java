@@ -4,6 +4,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 final class LanguageLearningEngine {
     private static final String CARDS_KEY = "languageCards";
 
@@ -22,7 +25,9 @@ final class LanguageLearningEngine {
                        String unitId, String unitTitle, String meaning, String expression,
                        String pronunciation) {
         if (meaning == null || meaning.trim().isEmpty()
-                || expression == null || expression.trim().isEmpty()) return -1;
+                || expression == null || expression.trim().isEmpty()
+                || !NativeCore.validateVocabularyEntry(languageCode, expression,
+                pronunciation == null ? "" : pronunciation, meaning)) return -1;
         JSONArray list = cards(state);
         JSONObject card = new JSONObject();
         try {
@@ -45,6 +50,28 @@ final class LanguageLearningEngine {
         } catch (JSONException invalid) {
             return -1;
         }
+    }
+
+    static List<JSONObject> searchCards(JSONObject state, String languageCode,
+                                         String query, int limit) {
+        JSONArray list = cards(state);
+        List<JSONObject> candidates = new ArrayList<>();
+        List<String> searchable = new ArrayList<>();
+        for (int index = list.length() - 1; index >= 0; index--) {
+            JSONObject card = list.optJSONObject(index);
+            if (!matches(card, languageCode, null)) continue;
+            candidates.add(card);
+            searchable.add(card.optString("back", "") + "\t"
+                    + card.optString("pronunciation", "") + "\t"
+                    + card.optString("front", ""));
+        }
+        int[] indexes = NativeCore.searchVocabulary(
+                searchable.toArray(new String[0]), query, limit);
+        List<JSONObject> result = new ArrayList<>();
+        for (int index : indexes) {
+            if (index >= 0 && index < candidates.size()) result.add(candidates.get(index));
+        }
+        return result;
     }
 
     static int count(JSONObject state, String languageCode, String unitId) {

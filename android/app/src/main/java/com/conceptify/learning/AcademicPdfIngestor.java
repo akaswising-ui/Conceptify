@@ -89,6 +89,16 @@ final class AcademicPdfIngestor {
                     List<String> pieces = splitText(pageText, CHUNK_CHARACTERS);
                     for (String piece : pieces) {
                         if (piece.isEmpty()) continue;
+                        String topic = chapter.isEmpty() ? "Page " + page : chapter + " · page " + page;
+                        if (!NativeCore.validateAcademicRecord(
+                                document.optString("boardId", "other"),
+                                document.optString("academicYear", AcademicSourceCatalog.CURRENT_ACADEMIC_YEAR),
+                                document.optString("schoolClass", "Class 7"),
+                                document.optString("medium", "English"),
+                                document.optString("subject", "Mathematics"),
+                                chapter.isEmpty() ? "PDF pages" : chapter, topic, piece)) {
+                            return failure("Rust rejected a PDF text chunk because its curriculum metadata or text bounds are invalid.");
+                        }
                         int stored = AcademicContentStore.storedTextCharacters(state);
                         if (stored + totalCharacters + piece.length() > MAX_EXTRACTED_CHARACTERS) {
                             return failure("Text extraction reached the local " + MAX_EXTRACTED_CHARACTERS
@@ -99,7 +109,7 @@ final class AcademicPdfIngestor {
                             chunk.put("id", "pdf-" + Long.toHexString(System.currentTimeMillis())
                                     + "-" + page + "-" + chunks.length());
                             chunk.put("chapter", chapter.isEmpty() ? "PDF pages" : chapter);
-                            chunk.put("topic", chapter.isEmpty() ? "Page " + page : chapter + " · page " + page);
+                            chunk.put("topic", topic);
                             chunk.put("difficulty", document.optString("difficulty", "Medium"));
                             chunk.put("text", piece);
                             chunk.put("proofreadText", "");

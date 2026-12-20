@@ -461,8 +461,13 @@ final class SchoolStudyScreen extends LinearLayout {
         if (answerCorrect) return;
         Question question = questionFor(selectedSubject());
         selectedAnswer = option;
-        answerCorrect = option.equals(question.answer);
-        feedback = question.explanation;
+        int[] scoring = NativeCore.scoreBatch(
+                new String[]{option}, new String[]{question.answer}, new int[]{20});
+        answerCorrect = scoring.length > 0 && scoring[0] == 1;
+        int earnedPoints = scoring.length > 1 ? scoring[1] : 0;
+        feedback = answerCorrect
+                ? question.explanation + " · +" + earnedPoints + " points."
+                : question.explanation;
         if (answerCorrect) {
             long elapsed = Math.max(1L, (System.currentTimeMillis() - questionStartedAt) / 1000L);
             listener.onCorrect(selectedSubject(), elapsed);

@@ -53,6 +53,18 @@ public final class CodingLearningEngineTest {
     }
 
     @Test
+    public void rustPreflightRejectsUnboundedPythonSubmissionBeforeProgress() {
+        CodingCatalog.Track python = CodingCatalog.byId("python");
+        assertEquals(NativeCore.SUBMISSION_VALID,
+                CodingCatalog.validationStatus(python, 0, "print(\"Hello\")"));
+        assertEquals(NativeCore.SUBMISSION_UNSAFE,
+                CodingCatalog.validationStatus(python, 0,
+                        "while(True):\\n    print(\"Hello\")"));
+        assertFalse(CodingCatalog.validate(python, 0,
+                "while(True):\\n    print(\"Hello\")"));
+    }
+
+    @Test
     public void validatorRequiresExerciseTokenAndBalancedSource() {
         CodingCatalog.Track python = CodingCatalog.byId("python");
         assertTrue(CodingCatalog.validate(python, 0, "print(\"Hello\")"));

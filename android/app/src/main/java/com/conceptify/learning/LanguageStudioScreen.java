@@ -21,6 +21,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.List;
 
 final class LanguageStudioScreen extends LinearLayout {
     interface Listener {
@@ -48,6 +49,7 @@ final class LanguageStudioScreen extends LinearLayout {
     private String activeTab = "PATH";
     private final ArrayList<Integer> practiceIndexes = new ArrayList<>();
     private int practicePosition;
+    private String vocabularySearchQuery = "";
     private int correctInSession;
     private long practiceStartedAt;
     private String practiceUnitId;
@@ -309,11 +311,37 @@ final class LanguageStudioScreen extends LinearLayout {
         practice.setOnClickListener(view -> startPractice(language, null, "Vocabulary review"));
         AppUi.addWrap(content, actions, 10, activity);
 
-        JSONArray cards = LanguageLearningEngine.cards(state);
-        int shown = 0;
-        for (int index = cards.length() - 1; index >= 0; index--) {
-            JSONObject item = cards.optJSONObject(index);
-            if (!LanguageLearningEngine.matches(item, language.code, null)) continue;
+        LinearLayout searchRow = AppUi.row(activity);
+        EditText search = input("Search characters, reading or meaning", InputType.TYPE_CLASS_TEXT);
+        search.setText(vocabularySearchQuery);
+        Button find = AppUi.button(activity, "Search", true);
+        searchRow.addView(search, new LayoutParams(0, AppUi.dp(activity, 48), 1));
+        LayoutParams findParams = new LayoutParams(AppUi.dp(activity, 92),
+                AppUi.dp(activity, 48));
+        findParams.leftMargin = AppUi.dp(activity, 7);
+        searchRow.addView(find, findParams);
+        AppUi.addWrap(content, searchRow, 8, activity);
+        find.setOnClickListener(view -> {
+            String query = search.getText().toString().trim();
+            if (query.length() > 128) {
+                Toast.makeText(activity, "Search text is limited to 128 characters.",
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            vocabularySearchQuery = query;
+            renderContent();
+        });
+        AppUi.addWrap(content, AppUi.text(activity,
+                "Native search matches the target word, reading and meaning. Japanese kana/kanji and Chinese Hanzi are searched as Unicode text.",
+                10, AppUi.MUTED, false), 5, activity);
+
+        List<JSONObject> results = LanguageLearningEngine.searchCards(
+                state, language.code, vocabularySearchQuery, 60);
+        if (!results.isEmpty()) {
+            AppUi.addWrap(content, AppUi.eyebrow(activity,
+                    results.size() + " MATCHING WORD CARD(S)"), 4, activity);
+        }
+        for (JSONObject item : results) {
             LinearLayout card = AppUi.card(activity);
             AppUi.addWrap(card, AppUi.text(activity, item.optString("front", ""),
                     13, AppUi.TEXT, true), 4, activity);
@@ -324,16 +352,17 @@ final class LanguageStudioScreen extends LinearLayout {
                     AppUi.text(activity, pronunciation, 10, AppUi.MUTED, false), 5, activity);
             AppUi.addWrap(card, AppUi.text(activity,
                     item.optString("unitTitle", "Vocabulary") + " · "
-                            + (LanguageLearningEngine.isDue(item, System.currentTimeMillis()) ? "Due now" : "Scheduled"),
+                            + (LanguageLearningEngine.isDue(item, System.currentTimeMillis())
+                            ? "Due now" : "Scheduled"),
                     9, AppUi.MUTED, false), 0, activity);
             AppUi.addWrap(content, card, 8, activity);
-            shown++;
-            if (shown >= 60) break;
         }
-        if (shown == 0) {
+        if (results.isEmpty()) {
             LinearLayout empty = AppUi.card(activity);
             AppUi.addWrap(empty, AppUi.text(activity,
-                    "Your vocabulary notebook is empty. Add words and phrases you have already learned; Conceptify will schedule reviews.",
+                    vocabularySearchQuery.isEmpty()
+                            ? "Your vocabulary notebook is empty. Add words and phrases you have already learned; Conceptify will schedule reviews."
+                            : "No matching word was found. Try the target character, its reading or a meaning keyword.",
                     12, AppUi.MUTED, false), 0, activity);
             AppUi.addWrap(content, empty, 0, activity);
         }
