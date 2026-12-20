@@ -93,7 +93,7 @@ const seeds = {
       { native: 'Bonjour', roman: 'bonjour', meaning: 'Hello / good day' },
       { native: 'Merci', roman: 'merci', meaning: 'Thank you' },
       { native: 'Eau', roman: 'eau', meaning: 'Water' },
-      { native: 'Bon matin', roman: 'bon matin', meaning: 'Good morning' }
+      { native: 'Bonsoir', roman: 'bonsoir', meaning: 'Good evening' }
     ],
     sentence: { native: 'Je suis une personne qui apprend.', roman: 'je suis une personne qui apprend', meaning: 'I am a learner' }
   },
@@ -302,7 +302,7 @@ export default function LanguageStudio({
     const lessonId = lesson.id;
     if (challengeMode) {
       saveCourseState({ dailyChallengeDate: today, bestScore: Math.max(Number(courseState.bestScore) || 0, 20) });
-      onComplete?.({ points: 20, minutes: Math.max(1, Math.round((Date.now() - lessonStartedAt.current) / 60000)), progressDelta: 0, title: track.name + ' daily challenge' });
+      onComplete?.({ courseId: selectedLanguage, points: 20, minutes: Math.max(1, Math.round((Date.now() - lessonStartedAt.current) / 60000)), progressDelta: 0, title: track.name + ' daily challenge' });
       setChallengeMode(false);
       setView('roadmap');
       resetExercise();
@@ -313,6 +313,7 @@ export default function LanguageStudio({
       const nextCompleted = [...completedLessons, lessonId];
       saveCourseState({ completedLessons: nextCompleted, bestScore: Math.max(Number(courseState.bestScore) || 0, nextCompleted.length * 15) });
       onComplete?.({
+        courseId: selectedLanguage,
         points: 15,
         minutes: Math.max(1, Math.round((Date.now() - lessonStartedAt.current) / 60000)),
         progressDelta: 100 / lessonDefinitions.length,
@@ -362,7 +363,7 @@ export default function LanguageStudio({
       <div className="language-studio page-stack">
         <div className="ls-topline"><button type="button" className="back-button" onClick={onBack}><ArrowLeft size={15} /> All courses</button><span className="engine-label"><BookOpen size={13} /> LANGUAGE STUDIO</span></div>
         <section className="ls-hero panel">
-          <span className="eyebrow">12 LANGUAGE PATHS</span>
+          <span className="eyebrow">13 LANGUAGE PATHS</span>
           <h2>Choose your language.</h2>
           <p>Start with the basics, unlock chapters and practise all four skills.</p>
           <div className="ls-hero-metrics"><span><Zap size={13} /> XP rewards</span><span><Flame size={13} /> Daily streaks</span><span><Headphones size={13} /> Audio practice</span></div>
