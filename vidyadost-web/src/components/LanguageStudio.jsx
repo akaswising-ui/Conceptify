@@ -246,6 +246,16 @@ export default function LanguageStudio({
     onComplete?.({ courseId: selectedLanguage, points: 3, minutes: 1, progressDelta: 0, title: track.name + ': ' + word.native });
   };
 
+  const importScriptWords = (entries) => {
+    const previous = Array.isArray(courseState.importedWords) ? courseState.importedWords : [];
+    const byNative = new Map();
+    [...previous, ...entries].forEach((entry) => {
+      const key = String(entry.native || '').normalize('NFC').trim().toLocaleLowerCase(selectedLanguage === 'turkish' ? 'tr-TR' : undefined);
+      if (key && !byNative.has(key)) byNative.set(key, entry);
+    });
+    saveCourseState({ importedWords: [...byNative.values()] });
+  };
+
   const speak = (textToSpeak = phrase.native) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       setSpeechStatus('Text-to-speech is not available in this browser.');
@@ -441,6 +451,7 @@ export default function LanguageStudio({
         onBack={() => setView('roadmap')}
         onCompleteCharacter={markScriptCharacter}
         onCompleteWord={markScriptWord}
+        onImportWords={importScriptWords}
       />
     );
   }
