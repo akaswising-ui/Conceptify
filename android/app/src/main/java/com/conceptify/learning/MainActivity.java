@@ -56,6 +56,7 @@ public final class MainActivity extends Activity {
     private boolean showingTutor = false;
     private boolean showingSchoolStudy = false;
     private boolean showingLanguageStudio = false;
+    private boolean showingCodingStudio = false;
     private long practiceStartedAt;
     private int practiceQuestionIndex;
     private Course activeCourse;
@@ -88,6 +89,13 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (showingCodingStudio) {
+            showingCodingStudio = false;
+            activeTab = "Courses";
+            renderBottomNavigation();
+            renderTab();
+            return;
+        }
         if (showingLanguageStudio) {
             showingLanguageStudio = false;
             activeTab = "Courses";
@@ -189,6 +197,7 @@ public final class MainActivity extends Activity {
                 showingTutor = false;
                 showingSchoolStudy = false;
                 showingLanguageStudio = false;
+                showingCodingStudio = false;
                 renderBottomNavigation();
                 renderTab();
             });
@@ -203,6 +212,7 @@ public final class MainActivity extends Activity {
         if (showingTutor) renderTutor();
         else if (showingSchoolStudy) renderSchoolStudy();
         else if (showingLanguageStudio) renderLanguageStudio();
+        else if (showingCodingStudio) renderCodingStudio();
         else if ("Home".equals(activeTab)) renderHome();
         else if ("Analysis".equals(activeTab)) renderAnalysis();
         else if ("Courses".equals(activeTab)) renderCourses();
@@ -525,12 +535,13 @@ public final class MainActivity extends Activity {
         AppUi.addWrap(screenContent, AppUi.eyebrow(this, "COURSE LIBRARY"), 4, this);
         AppUi.addWrap(screenContent, AppUi.text(this, "Build skills one lesson at a time.", 21, AppUi.TEXT, true), 5, this);
         AppUi.addWrap(screenContent, AppUi.text(this,
-                "Explore 39 language paths, practise writing systems and build a vocabulary deck with adaptive revision.",
+                "Explore short lessons across school subjects, 39 natural and constructed languages, programming languages and career roadmaps.",
                 12, AppUi.MUTED, false), 12, this);
         AppUi.addWrap(screenContent, AppUi.eyebrow(this, "FEATURED COURSES"), 7, this);
         for (Course course : COURSES) addCourseCard(course);
         AppUi.addWrap(screenContent, AppUi.eyebrow(this, "LEARNING STUDIOS"), 8, this);
         addLanguageStudioCard();
+        addCodingStudioCard();
         addStudioCard("Native Systems Practice", "Starter concepts for Java, C++ and Rust.", "Open coding practice", COURSES[3]);
         addStudioCard("Indian School Revision", "Choose your board, class, subject and chapter. Open notes, formulas, MCQs and practice.", "Open School Hub", null);
         LinearLayout note = AppUi.card(this);
@@ -550,6 +561,19 @@ public final class MainActivity extends Activity {
                 11, AppUi.MUTED, false), 9, this);
         Button open = AppUi.button(this, "Open all language courses", true);
         open.setOnClickListener(view -> openLanguageStudio());
+        AppUi.addWrap(card, open, 0, this);
+        AppUi.addWrap(screenContent, card, 10, this);
+    }
+
+    private void addCodingStudioCard() {
+        LinearLayout card = AppUi.card(this);
+        AppUi.addWrap(card, AppUi.eyebrow(this, "25 PROGRAMMING & TECH TRACKS"), 4, this);
+        AppUi.addWrap(card, AppUi.text(this, "Coding Studio", 16, AppUi.TEXT, true), 4, this);
+        AppUi.addWrap(card, AppUi.text(this,
+                "Python, JavaScript, TypeScript, C/C++, Java, Rust, SQL, R and more. Follow a frontend, backend, full-stack, data, systems, mobile or DevOps roadmap.",
+                11, AppUi.MUTED, false), 9, this);
+        Button open = AppUi.button(this, "Open Coding Studio", true);
+        open.setOnClickListener(view -> openCodingStudio());
         AppUi.addWrap(card, open, 0, this);
         AppUi.addWrap(screenContent, card, 10, this);
     }
@@ -598,6 +622,11 @@ public final class MainActivity extends Activity {
         addSetting(learning, "Active language course",
                 LanguageCatalog.byCode(state.optString("activeLanguageCode", "zh")).name,
                 () -> openLanguageStudio());
+        addSetting(learning, "Active coding track",
+                CodingCatalog.byId(state.optString("activeCodingTrack", "python")).name,
+                () -> openCodingStudio());
+        addSetting(learning, "Coding placement level", state.optString("codingLevel", "Not assessed"),
+                () -> openCodingStudio());
         addSetting(learning, "Daily goal", state.optInt("goalMinutes", 20) + " minutes", () ->
                 chooseSetting("goalMinutes", "Daily goal", new String[]{"10", "15", "20", "25", "30", "45", "60"}));
         AppUi.addWrap(screenContent, learning, 12, this);
@@ -806,6 +835,7 @@ public final class MainActivity extends Activity {
     private void startCourse(Course course) {
         showingSchoolStudy = false;
         showingLanguageStudio = false;
+        showingCodingStudio = false;
         showingTutor = false;
         activeCourse = course;
         practiceQuestionIndex = 0;
@@ -937,6 +967,7 @@ public final class MainActivity extends Activity {
         activeTab = "Courses";
         showingTutor = false;
         showingSchoolStudy = false;
+        showingCodingStudio = false;
         showingLanguageStudio = true;
         renderBottomNavigation();
         renderTab();
@@ -980,10 +1011,57 @@ public final class MainActivity extends Activity {
         AppUi.addWrap(screenContent, languageScreen, 0, this);
     }
 
+    private void openCodingStudio() {
+        activeTab = "Courses";
+        showingTutor = false;
+        showingSchoolStudy = false;
+        showingLanguageStudio = false;
+        showingCodingStudio = true;
+        renderBottomNavigation();
+        renderTab();
+    }
+
+    private void renderCodingStudio() {
+        CodingStudioScreen codingScreen = new CodingStudioScreen(
+                this, state, new CodingStudioScreen.Listener() {
+            @Override public void onBack() {
+                showingCodingStudio = false;
+                activeTab = "Courses";
+                renderBottomNavigation();
+                renderTab();
+            }
+
+            @Override public void onLessonCompleted(String trackName, String lessonTitle) {
+                int xp = LearningEngine.xpForActivity(LearningEngine.ACTIVITY_CODE);
+                LearningStore.recordStudy(MainActivity.this, state, 180L, xp,
+                        trackName + " · " + lessonTitle, trackName);
+                if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
+                Toast.makeText(MainActivity.this, "Lesson completed · +" + xp + " XP",
+                        Toast.LENGTH_SHORT).show();
+            }
+
+            @Override public void onCertificateIssued(String trackName, String certificateId) {
+                LearningStore.recordStudy(MainActivity.this, state, 60L, 50,
+                        trackName + " completion certificate", "Coding certificate");
+                if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
+                Toast.makeText(MainActivity.this, "Certificate earned · +" + 50 + " XP",
+                        Toast.LENGTH_LONG).show();
+            }
+
+            @Override public void onPlacementCompleted(String level, int score) {
+                LearningStore.recordStudy(MainActivity.this, state, 60L, 5,
+                        "Coding placement quiz", level + " · " + score + "/4");
+                if (xpHeader != null) xpHeader.setText("⚡ " + state.optInt("xp", 0) + " XP");
+            }
+        });
+        AppUi.addWrap(screenContent, codingScreen, 0, this);
+    }
+
     private void openSchoolStudy() {
         activeTab = "Courses";
         showingTutor = false;
         showingLanguageStudio = false;
+        showingCodingStudio = false;
         showingSchoolStudy = true;
         renderBottomNavigation();
         renderTab();
