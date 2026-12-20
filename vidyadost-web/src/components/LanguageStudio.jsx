@@ -178,8 +178,8 @@ function buildLessonExercises(seed, courseState, lessonIndex) {
   const first = entries[(lessonIndex * 2) % entries.length];
   const second = entries[(lessonIndex * 2 + 1) % entries.length] || first;
   const due = entries
-    .filter((item) => Number(courseState?.reviewSchedule?.[item.reviewKey]?.dueAt || 0) <= Date.now())
-    .sort((a, b) => Number(courseState?.reviewSchedule?.[a.reviewKey]?.dueAt || 0) - Number(courseState?.reviewSchedule?.[b.reviewKey]?.dueAt || 0))
+    .filter((item) => courseState?.reviewSchedule?.[item.reviewKey] && Number(courseState.reviewSchedule[item.reviewKey].dueAt || 0) <= Date.now())
+    .sort((a, b) => Number(courseState.reviewSchedule[a.reviewKey].dueAt || 0) - Number(courseState.reviewSchedule[b.reviewKey].dueAt || 0))
     .filter((item) => item.reviewKey !== first.reviewKey && item.reviewKey !== second.reviewKey);
   const reviewOne = due[0] || second;
   const reviewTwo = due[1] || first;
@@ -188,12 +188,18 @@ function buildLessonExercises(seed, courseState, lessonIndex) {
 }
 
 function buildOptions(entries, phrase, mode) {
-  const pool = entries.filter((item) => item.reviewKey !== phrase.reviewKey);
-  const distractors = pool.slice(0, 3);
-  if (mode === 'grammar') {
-    return [phrase, ...distractors].slice(0, 4).map((item) => ({ label: item.native, value: item.native }));
-  }
-  return [phrase, ...distractors].slice(0, 4).map((item) => ({ label: item.meaning, value: item.meaning }));
+  const field = mode === 'grammar' ? 'native' : 'meaning';
+  const candidates = [phrase, ...entries.filter((item) => item.reviewKey !== phrase.reviewKey)];
+  const seen = new Set();
+  return candidates
+    .filter((item) => {
+      const value = String(item[field] || '').trim();
+      if (!value || seen.has(value)) return false;
+      seen.add(value);
+      return true;
+    })
+    .slice(0, 4)
+    .map((item) => ({ label: item[field], value: item[field] }));
 }
 
 function getCourseState(learning, languageId) {
