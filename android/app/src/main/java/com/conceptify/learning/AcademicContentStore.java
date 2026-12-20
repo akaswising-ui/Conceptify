@@ -84,6 +84,15 @@ final class AcademicContentStore {
                                        String body, String author,
                                        String sourceTitle, String sourceUrl,
                                        boolean permissionConfirmed) {
+        return addTeacherLesson(state, metadata, title, chapter, topic, body, author,
+                sourceTitle, sourceUrl, permissionConfirmed, "");
+    }
+
+    static JSONObject addTeacherLesson(JSONObject state, JSONObject metadata,
+                                       String title, String chapter, String topic,
+                                       String body, String author,
+                                       String sourceTitle, String sourceUrl,
+                                       boolean permissionConfirmed, String canonicalTerms) {
         String text = body == null ? "" : body.trim();
         if (!permissionConfirmed || text.isEmpty() || text.length() > MAX_LESSON_CHARACTERS
                 || documents(state).length() >= MAX_DOCUMENTS
@@ -104,6 +113,7 @@ final class AcademicContentStore {
             chunk.put("author", safe(author, "Teacher"));
             chunk.put("sourceTitle", safe(sourceTitle, "Teacher-authored material"));
             chunk.put("sourceUrl", sourceUrl == null ? "" : sourceUrl.trim());
+            chunk.put("canonicalTerms", canonicalTerms == null ? "" : canonicalTerms.trim());
             chunk.put("createdAt", System.currentTimeMillis());
             chunk.put("autoProofreadPassed", false);
             chunk.put("humanVerified", false);
@@ -129,7 +139,10 @@ final class AcademicContentStore {
         JSONObject document = findDocument(state, documentId);
         JSONObject chunk = findChunk(document, chunkId);
         if (chunk == null) return null;
-        AcademicProofreader.Result result = AcademicProofreader.inspect(chunk.optString("text", ""));
+        AcademicProofreader.Result result = AcademicProofreader.inspect(
+                chunk.optString("text", ""),
+                document == null ? "" : document.optString("medium", ""),
+                chunk.optString("canonicalTerms", ""));
         try {
             chunk.put("proofreadText", result.normalizedText);
             chunk.put("autoProofreadPassed", result.passed);
@@ -274,10 +287,18 @@ final class AcademicContentStore {
     }
 
     static JSONObject metadata(String board, String academicYear, String schoolClass,
-                               String medium, String subject, String edition) {
+                                String medium, String subject, String edition) {
+        return metadata(null, board, academicYear, schoolClass, medium, subject, edition);
+    }
+
+    static JSONObject metadata(JSONObject state, String board, String academicYear,
+                                String schoolClass, String medium, String subject,
+                                String edition) {
         JSONObject result = new JSONObject();
         try {
-            result.put("boardId", AcademicSourceCatalog.boardId(board));
+            result.put("boardId", state == null
+                    ? AcademicSourceCatalog.boardId(board)
+                    : AcademicSourceRegistry.boardId(state, board));
             result.put("board", board);
             result.put("academicYear", safe(academicYear, AcademicSourceCatalog.CURRENT_ACADEMIC_YEAR));
             result.put("schoolClass", schoolClass);
@@ -368,6 +389,7 @@ final class AcademicContentStore {
         String medium = current.optString("medium", "");
         String subject = current.optString("subject", "");
         String chapter = current.optString("chapter", "");
+        String currentEdition = current.optString("edition", "");
         int currentYear = yearStart(current.optString("academicYear", ""));
         for (int index = 0; index < list.length(); index++) {
             JSONObject old = list.optJSONObject(index);
@@ -378,7 +400,12 @@ final class AcademicContentStore {
                     && subject.equals(old.optString("subject", ""))
                     && chapter.equals(old.optString("chapter", ""));
             int oldYear = yearStart(old.optString("academicYear", ""));
-            if (sameCourse && oldYear > 0 && currentYear > oldYear) {
+            String oldEdition = old.optString("edition", "");
+            boolean newerYear = oldYear > 0 && currentYear > oldYear;
+            boolean newerEditionSameYear = oldYear > 0 && currentYear == oldYear
+                    && !currentEdition.isEmpty() && !oldEdition.isEmpty()
+                    && !currentEdition.equals(oldEdition);
+            if (sameCourse && (newerYear || newerEditionSameYear)) {
                 try {
                     old.put("sourceStatus", "archived");
                     old.put("retrievable", false);
