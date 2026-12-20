@@ -25,11 +25,15 @@ The debug APK is created at android/app/build/outputs/apk/debug/app-debug.apk. G
 
 ## Academic Library
 
-The native Academic Library includes board/year/class/medium/subject selectors, official-source links for NCERT, CBSE, CISCE, HBSE, UPMSP, Maharashtra and RBSE, local PDF reference registration, teacher-authored micro-lessons, version archives, human-review gates, metadata-filtered retrieval, hint-first Maths steps, subject learning flows and local spaced-repetition flashcards.
+The native Academic Library includes board/year/class/medium/subject selectors (Classes 1–12), 15 learning mediums, 36 subject options, built-in official-source links for NCERT/CBSE/CISCE/HBSE/UPMSP/Maharashtra/RBSE and a custom-board registry for additional state or examination boards. Official portals receive an automatic-on-open check after 24 hours and a manual check action; ETag, Last-Modified and a bounded content fingerprint create a possible-update warning, never a silent syllabus replacement.
 
-See [Academic Library and RAG architecture](docs/ACADEMIC_LIBRARY_RAG_ARCHITECTURE.md) for the database schema, ingestion workflow, security boundary and server API contract.
+Licensed selectable-text PDFs can be extracted locally with PdfBox-Android 2.0.27.0, page-tagged, split into bounded chunks, proofread and placed in the teacher/editor review queue. Import requires explicit ownership or written indexing permission. Scanned PDFs require OCR, which is not included. NCERT textbooks are not mirrored or indexed unless written permission allows it.
 
-The current APK does not host or redistribute NCERT textbooks. A selected PDF is stored as a local document reference only; text extraction/OCR is not active. RAG retrieval can display only locally registered, proofread and human-approved teacher-authored text. The secure server-side LLM, cloud curriculum database, automatic official-source monitoring and vector search remain deployment work; no provider API key is embedded in the Android app.
+The Academic Library includes version/year tagging, same-year edition archiving, canonical textbook term checks, teacher-authored micro-lessons and MCQs, page-aware metadata-filtered RAG retrieval, a grounded tutor prompt contract, hint-first Maths micro-steps, teacher-verified subject lessons, language writing checks and local spaced-repetition flashcards. Only latest human-verified passages matching board/year/class/medium/subject are retrievable.
+
+See [Academic Library and RAG architecture](docs/ACADEMIC_LIBRARY_RAG_ARCHITECTURE.md) for the database schema, ingestion workflow, source-monitoring boundary, rights policy and secure server API contract.
+
+Important boundary: the Android APK performs local lexical retrieval and displays a grounded prompt; it does not currently call a connected hosted LLM, run OCR, maintain a cloud database or monitor sources while closed. Local proofreading is heuristic and cannot guarantee zero spelling errors. A teacher/editor approval gate remains mandatory. No provider API key is embedded in the APK.
 
 ## Current feature boundary
 

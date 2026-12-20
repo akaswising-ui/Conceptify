@@ -21,6 +21,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -33,7 +36,8 @@ final class AcademicLibraryScreen extends LinearLayout {
     }
 
     private static final String[] TABS = {
-            "OVERVIEW", "BOOKS", "RAG TUTOR", "MATH STEPS", "FLASHCARDS", "QUALITY"
+            "OVERVIEW", "BOOKS", "RAG TUTOR", "SUBJECT LAB",
+            "MATH STEPS", "FLASHCARDS", "QUALITY"
     };
 
     private final Activity activity;
@@ -53,6 +57,7 @@ final class AcademicLibraryScreen extends LinearLayout {
     private TextView mathFeedback;
     private int mathStep;
     private boolean mathComplete;
+    private boolean sourceCheckRunning;
     private LinearLayout tabFirst;
     private LinearLayout tabSecond;
 
@@ -102,7 +107,7 @@ final class AcademicLibraryScreen extends LinearLayout {
 
     private void buildSelectors() {
         LinearLayout first = AppUi.row(activity);
-        boardPicker = spinner(AcademicSourceCatalog.boardNames());
+        boardPicker = spinner(AcademicSourceRegistry.boardNames(state));
         yearPicker = spinner(AcademicSourceCatalog.academicYears());
         first.addView(field("BOARD", boardPicker),
                 new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -125,18 +130,18 @@ final class AcademicLibraryScreen extends LinearLayout {
         AppUi.addWrap(this, field("SUBJECT", subjectPicker), 7, activity);
 
         String board = state.optString("board", "CBSE");
-        setSelection(boardPicker, boardName(AcademicSourceCatalog.boardId(board)));
+        setSelection(boardPicker, board);
         setSelection(yearPicker, state.optString("academicYear",
                 AcademicSourceCatalog.CURRENT_ACADEMIC_YEAR));
         setSelection(classPicker, state.optString("schoolClass", "Class 7"));
         setSelection(mediumPicker, state.optString("academicMedium",
-                AcademicSourceCatalog.recommendedMedium(AcademicSourceCatalog.boardId(board))));
+                AcademicSourceCatalog.recommendedMedium(AcademicSourceRegistry.boardId(state, board))));
         setSelection(subjectPicker, state.optString("academicSubject", "Mathematics"));
 
         setSelectionListener(boardPicker, () -> {
             String selectedBoard = selectedBoard();
             setSelection(mediumPicker, state.optString("academicMedium",
-                    AcademicSourceCatalog.recommendedMedium(AcademicSourceCatalog.boardId(selectedBoard))));
+                    AcademicSourceCatalog.recommendedMedium(AcademicSourceRegistry.boardId(state, selectedBoard))));
             updatePreferences();
         });
         setSelectionListener(yearPicker, this::updatePreferences);
@@ -215,14 +220,17 @@ final class AcademicLibraryScreen extends LinearLayout {
     private String selectedClass() { return String.valueOf(classPicker.getSelectedItem()); }
     private String selectedMedium() { return String.valueOf(mediumPicker.getSelectedItem()); }
     private String selectedSubject() { return String.valueOf(subjectPicker.getSelectedItem()); }
-    private String selectedBoardId() { return AcademicSourceCatalog.boardId(selectedBoard()); }
+    private String selectedBoardId() {
+        return AcademicSourceRegistry.boardId(state, selectedBoard());
+    }
 
     private String boardName(String boardId) {
         for (int index = 0; index < AcademicSourceCatalog.boardCount(); index++) {
             AcademicSourceCatalog.Board board = AcademicSourceCatalog.boardAt(index);
             if (board.id.equals(boardId)) return board.name;
         }
-        return "Other State Board";
+        JSONObject custom = AcademicSourceRegistry.findById(state, boardId);
+        return custom == null ? "Other State Board" : custom.optString("name", "Other State Board");
     }
 
     private void buildTabs() {
@@ -233,6 +241,7 @@ final class AcademicLibraryScreen extends LinearLayout {
         AppUi.addWrap(this, tabFirst, 8, activity);
 
         tabSecond = AppUi.row(activity);
+        addTab(tabSecond, "SUBJECT LAB", "Subject lab");
         addTab(tabSecond, "MATH STEPS", "Math steps");
         addTab(tabSecond, "FLASHCARDS", "Flashcards");
         addTab(tabSecond, "QUALITY", "Quality review");
@@ -258,6 +267,7 @@ final class AcademicLibraryScreen extends LinearLayout {
         addTab(tabFirst, "OVERVIEW", "Overview");
         addTab(tabFirst, "BOOKS", "Books");
         addTab(tabFirst, "RAG TUTOR", "RAG Tutor");
+        addTab(tabSecond, "SUBJECT LAB", "Subject lab");
         addTab(tabSecond, "MATH STEPS", "Math steps");
         addTab(tabSecond, "FLASHCARDS", "Flashcards");
         addTab(tabSecond, "QUALITY", "Quality review");
@@ -267,6 +277,7 @@ final class AcademicLibraryScreen extends LinearLayout {
         content.removeAllViews();
         if ("BOOKS".equals(activeTab)) renderBooks();
         else if ("RAG TUTOR".equals(activeTab)) renderRagTutor();
+        else if ("SUBJECT LAB".equals(activeTab)) renderSubjectLab();
         else if ("MATH STEPS".equals(activeTab)) renderMathSteps();
         else if ("FLASHCARDS".equals(activeTab)) renderFlashcards();
         else if ("QUALITY".equals(activeTab)) renderQualityQueue();
@@ -339,31 +350,170 @@ final class AcademicLibraryScreen extends LinearLayout {
             row.addView(stage, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             AppUi.addWrap(card, row, 7, activity);
         }
+        Button open = AppUi.button(activity, "Open guided subject lab", true);
+        open.setOnClickListener(view -> {
+            activeTab = "SUBJECT LAB";
+            refreshTabs();
+            renderContent();
+        });
+        AppUi.addWrap(card, open, 8, activity);
         AppUi.addWrap(content, card, 8, activity);
     }
 
     private void renderOfficialSources() {
         AppUi.addWrap(content, AppUi.eyebrow(activity, "OFFICIAL BOARD SOURCES"), 5, activity);
+        LinearLayout actions = AppUi.row(activity);
+        Button addBoard = AppUi.button(activity, "＋ Add board", false);
+        Button checkSources = AppUi.button(activity, "Check for updates", true);
+        actions.addView(addBoard, new LayoutParams(0, AppUi.dp(activity, 44), 1));
+        LayoutParams checkParams = new LayoutParams(0, AppUi.dp(activity, 44), 1);
+        checkParams.leftMargin = AppUi.dp(activity, 7);
+        actions.addView(checkSources, checkParams);
+        AppUi.addWrap(content, actions, 6, activity);
+        addBoard.setOnClickListener(view -> showAddBoardDialog());
+        checkSources.setOnClickListener(view -> checkOfficialSources(true));
+
         AcademicSourceCatalog.OfficialSource[] sources =
                 AcademicSourceCatalog.sourcesForBoard(selectedBoardId());
-        if (sources.length == 0) {
-            AppUi.addWrap(content, AppUi.text(activity,
-                    "No official source link is registered for this board yet. Choose Other State Board or add the authority's verified portal URL through a future source update.",
-                    11, AppUi.MUTED, false), 0, activity);
-            return;
-        }
         for (AcademicSourceCatalog.OfficialSource source : sources) {
-            LinearLayout card = AppUi.card(activity);
-            AppUi.addWrap(card, AppUi.text(activity, source.title, 13, AppUi.TEXT, true), 4, activity);
-            AppUi.addWrap(card, AppUi.text(activity, source.description, 10, AppUi.MUTED, false), 6, activity);
-            AppUi.addWrap(card, AppUi.text(activity,
-                    source.coverage + " · " + source.editionLabel,
-                    9, AppUi.CYAN, true), 7, activity);
-            Button open = AppUi.button(activity, "Open official source", false);
-            open.setOnClickListener(view -> listener.onOpenOfficialSource(source.url));
-            AppUi.addWrap(card, open, 0, activity);
-            AppUi.addWrap(content, card, 8, activity);
+            renderOfficialSourceCard(source.id, source.title, source.description,
+                    source.url, source.coverage + " · " + source.editionLabel);
         }
+        JSONObject customBoard = AcademicSourceRegistry.findById(state, selectedBoardId());
+        if (customBoard != null) {
+            renderOfficialSourceCard("custom_" + selectedBoardId(),
+                    customBoard.optString("name", "State board") + " official portal",
+                    "Custom board portal registered by the learner or editor. Verify the board, academic session and individual PDF edition on the authority website.",
+                    customBoard.optString("officialUrl", ""),
+                    "Custom official source · " + selectedYear());
+        }
+        if (sources.length == 0 && customBoard == null) {
+            AppUi.addWrap(content, AppUi.text(activity,
+                    "No official portal is registered for this board. Add the board name and its verified HTTPS authority URL.",
+                    11, AppUi.MUTED, false), 0, activity);
+        }
+        checkOfficialSources(false);
+    }
+
+    private void renderOfficialSourceCard(String sourceId, String title,
+                                          String description, String url, String coverage) {
+        LinearLayout card = AppUi.card(activity);
+        AppUi.addWrap(card, AppUi.text(activity, title, 13, AppUi.TEXT, true), 4, activity);
+        AppUi.addWrap(card, AppUi.text(activity, description, 10, AppUi.MUTED, false), 6, activity);
+        AppUi.addWrap(card, AppUi.text(activity, coverage, 9, AppUi.CYAN, true), 5, activity);
+        JSONObject check = AcademicSourceMonitor.status(state, sourceId);
+        if (check != null) {
+            long checkedAt = check.optLong("checkedAt", 0L);
+            String date = checkedAt <= 0L ? "Not checked" : new SimpleDateFormat(
+                    "dd MMM yyyy, HH:mm", Locale.getDefault()).format(new Date(checkedAt));
+            String marker = check.optBoolean("possibleUpdate", false)
+                    ? " · POSSIBLE UPDATE" : check.optBoolean("reachable", false)
+                    ? " · reachable" : " · check failed";
+            AppUi.addWrap(card, AppUi.text(activity,
+                    "Last checked: " + date + marker + "\n" + check.optString("message", ""),
+                    9, check.optBoolean("possibleUpdate", false) ? AppUi.AMBER : AppUi.MUTED, false),
+                    5, activity);
+        }
+        Button open = AppUi.button(activity, "Open official source", false);
+        open.setOnClickListener(view -> listener.onOpenOfficialSource(url));
+        AppUi.addWrap(card, open, 0, activity);
+        AppUi.addWrap(content, card, 8, activity);
+    }
+
+    private void showAddBoardDialog() {
+        EditText name = input("Board name (for example, Bihar Board)", false);
+        EditText url = input("Official HTTPS board portal URL", false);
+        LinearLayout form = AppUi.column(activity);
+        AppUi.addWrap(form, AppUi.text(activity,
+                "Add boards that are not in the starter directory. Use the board's own official website, not a coaching or third-party mirror.",
+                10, AppUi.MUTED, false), 7, activity);
+        AppUi.addWrap(form, name, 6, activity);
+        AppUi.addWrap(form, url, 6, activity);
+        new AlertDialog.Builder(activity)
+                .setTitle("Add a state / examination board")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save board", (dialog, which) -> {
+                    JSONObject created = AcademicSourceRegistry.addBoard(state,
+                            name.getText().toString(), url.getText().toString());
+                    if (created == null) {
+                        Toast.makeText(activity,
+                                "Enter a new board name and a valid HTTPS official portal URL.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    String boardName = created.optString("name", "");
+                    try { state.put("board", boardName); }
+                    catch (JSONException ignored) { }
+                    boardPicker.setAdapter(new ArrayAdapter<>(activity,
+                            android.R.layout.simple_spinner_item,
+                            AcademicSourceRegistry.boardNames(state)));
+                    setSelection(boardPicker, boardName);
+                    updatePreferences();
+                    Toast.makeText(activity, "Board added. Its portal will be checked for change signals.",
+                            Toast.LENGTH_LONG).show();
+                }).show();
+    }
+
+    private static final class SourceDescriptor {
+        final String id;
+        final String title;
+        final String url;
+        SourceDescriptor(String id, String title, String url) {
+            this.id = id;
+            this.title = title;
+            this.url = url;
+        }
+    }
+
+    private void checkOfficialSources(boolean force) {
+        if (sourceCheckRunning) return;
+        List<SourceDescriptor> sources = new ArrayList<>();
+        for (AcademicSourceCatalog.OfficialSource source
+                : AcademicSourceCatalog.sourcesForBoard(selectedBoardId())) {
+            sources.add(new SourceDescriptor(source.id, source.title, source.url));
+        }
+        JSONObject customBoard = AcademicSourceRegistry.findById(state, selectedBoardId());
+        if (customBoard != null) {
+            sources.add(new SourceDescriptor("custom_" + selectedBoardId(),
+                    customBoard.optString("name", "Custom board"),
+                    customBoard.optString("officialUrl", "")));
+        }
+        List<SourceDescriptor> toCheck = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (SourceDescriptor source : sources) {
+            if (force || AcademicSourceMonitor.shouldCheck(state, source.id, now)) {
+                toCheck.add(source);
+            }
+        }
+        if (toCheck.isEmpty()) return;
+        sourceCheckRunning = true;
+        Thread worker = new Thread(() -> {
+            int reachable = 0;
+            int changed = 0;
+            for (SourceDescriptor source : toCheck) {
+                AcademicSourceMonitor.Result result = AcademicSourceMonitor.check(
+                        state, source.id, source.title, source.url);
+                if (result.reachable) reachable++;
+                if (result.possibleUpdate) changed++;
+            }
+            final int reachableCount = reachable;
+            final int changedCount = changed;
+            activity.runOnUiThread(() -> {
+                sourceCheckRunning = false;
+                LearningStore.save(activity, state);
+                if (force) {
+                    Toast.makeText(activity,
+                            "Checked " + toCheck.size() + " portal(s): "
+                                    + reachableCount + " reachable · " + changedCount
+                                    + " possible update(s). Verify changes on the official website.",
+                            Toast.LENGTH_LONG).show();
+                }
+                renderContent();
+            });
+        }, "Conceptify-Official-Source-Check");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     private void renderBooks() {
@@ -371,7 +521,7 @@ final class AcademicLibraryScreen extends LinearLayout {
         AppUi.addWrap(intro, AppUi.text(activity, "Versioned books and lesson library", 15,
                 AppUi.TEXT, true), 4, activity);
         AppUi.addWrap(intro, AppUi.text(activity,
-                "Register an official PDF reference or create an original teacher-authored lesson. A PDF reference alone is not a searchable RAG source; its text must be lawfully extracted, checked and approved.",
+                "Register an official PDF reference. If you own the text or have written indexing permission, selectable PDF text can be extracted locally into page-tagged chunks. Scanned PDFs need OCR, which is not included. Every chunk still needs proofreading and teacher approval before RAG.",
                 10, AppUi.MUTED, false), 8, activity);
         LinearLayout buttons = AppUi.row(activity);
         Button pdf = AppUi.button(activity, "Register PDF", false);
@@ -421,6 +571,9 @@ final class AcademicLibraryScreen extends LinearLayout {
                         + " · " + document.optString("subject", ""),
                 9, AppUi.MUTED, false), 6, activity);
         AppUi.addWrap(card, AppUi.text(activity,
+                "Difficulty: " + document.optString("difficulty", "Medium"),
+                9, AppUi.MUTED, true), 3, activity);
+        AppUi.addWrap(card, AppUi.text(activity,
                 document.optString("sourceType", "").replace('-', ' ')
                         + " · " + document.optString("licenseStatus", "").replace('_', ' '),
                 9, statusColor, true), 6, activity);
@@ -434,6 +587,13 @@ final class AcademicLibraryScreen extends LinearLayout {
                 chunks.length() + " text chunks · "
                         + (document.optBoolean("retrievable", false) ? "eligible for grounded retrieval" : "not yet available to RAG"),
                 9, AppUi.MUTED, true), 6, activity);
+        if (document.optInt("pageCount", 0) > 0) {
+            AppUi.addWrap(card, AppUi.text(activity,
+                    "PDF pages: " + document.optInt("pageCount", 0)
+                            + " · Text pages: " + document.optInt("extractedPages", 0)
+                            + " · Extracted characters: " + document.optInt("extractedCharacters", 0),
+                    9, AppUi.MUTED, false), 4, activity);
+        }
         if ("archived".equals(status)) {
             Button restore = AppUi.button(activity, "Keep archived", false);
             restore.setEnabled(false);
@@ -473,6 +633,11 @@ final class AcademicLibraryScreen extends LinearLayout {
         EditText edition = input("Edition or document label (optional)", false);
         EditText chapter = input("Chapter / syllabus section (optional)", false);
         EditText sourceUrl = input("Official document page URL (optional)", false);
+        Spinner pdfDifficulty = spinner(new String[]{"Easy", "Medium", "Board Exam Level"});
+        CheckBox permission = new CheckBox(activity);
+        permission.setText("I own this document or have written permission to extract and index its text. Publicly downloadable does not automatically mean reusable.");
+        permission.setTextColor(AppUi.TEXT);
+        permission.setTextSize(11);
         LinearLayout form = AppUi.column(activity);
         AppUi.addWrap(form, AppUi.text(activity,
                 "The PDF will stay as a reference to the selected document on this device. It will not be copied to a server or published by Conceptify.",
@@ -481,6 +646,8 @@ final class AcademicLibraryScreen extends LinearLayout {
         AppUi.addWrap(form, edition, 7, activity);
         AppUi.addWrap(form, chapter, 7, activity);
         AppUi.addWrap(form, sourceUrl, 7, activity);
+        AppUi.addWrap(form, field("CONTENT DIFFICULTY", pdfDifficulty), 7, activity);
+        AppUi.addWrap(form, permission, 7, activity);
         new AlertDialog.Builder(activity)
                 .setTitle("Register official PDF reference")
                 .setView(form)
@@ -490,7 +657,7 @@ final class AcademicLibraryScreen extends LinearLayout {
                         Toast.makeText(activity, "Enter the document title first", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    JSONObject metadata = AcademicContentStore.metadata(selectedBoard(),
+                    JSONObject metadata = AcademicContentStore.metadata(state, selectedBoard(),
                             selectedYear(), selectedClass(), selectedMedium(),
                             selectedSubject(), edition.getText().toString());
                     try {
@@ -499,6 +666,8 @@ final class AcademicLibraryScreen extends LinearLayout {
                         metadata.put("sourceUrl", sourceUrl.getText().toString().trim());
                         metadata.put("sourceId", selectedBoardId());
                         metadata.put("sourceStatus", "pending_verification");
+                        metadata.put("difficulty", String.valueOf(pdfDifficulty.getSelectedItem()));
+                        metadata.put("permissionConfirmed", permission.isChecked());
                     } catch (JSONException ignored) { }
                     listener.onRequestPdfImport(metadata);
                 }).show();
@@ -511,7 +680,18 @@ final class AcademicLibraryScreen extends LinearLayout {
         EditText sourceTitle = input("Source title (teacher notes / permitted resource)", false);
         EditText sourceUrl = input("Official/source URL (optional)", false);
         EditText author = input("Teacher / editor name", false);
+        EditText canonicalTerms = input("Canonical textbook spellings (comma-separated, optional)", true);
+        canonicalTerms.setMinLines(2);
+        Spinner difficulty = spinner(new String[]{"Easy", "Medium", "Board Exam Level"});
         EditText body = input("Original or authorised lesson text", true);
+        EditText quizQuestion = input("Optional source-based MCQ question", true);
+        EditText optionA = input("Option A", false);
+        EditText optionB = input("Option B", false);
+        EditText optionC = input("Option C", false);
+        EditText optionD = input("Option D", false);
+        Spinner correctOption = spinner(new String[]{"A", "B", "C", "D"});
+        EditText quizHint = input("Hint for a wrong attempt (optional)", true);
+        EditText quizExplanation = input("Explanation shown after a correct answer", true);
         body.setMinLines(7);
         body.setMaxLines(12);
         body.setTypeface(Typeface.DEFAULT);
@@ -530,7 +710,18 @@ final class AcademicLibraryScreen extends LinearLayout {
         AppUi.addWrap(form, sourceTitle, 6, activity);
         AppUi.addWrap(form, sourceUrl, 6, activity);
         AppUi.addWrap(form, author, 6, activity);
+        AppUi.addWrap(form, canonicalTerms, 6, activity);
+        AppUi.addWrap(form, field("DIFFICULTY", difficulty), 6, activity);
         AppUi.addWrap(form, body, 6, activity);
+        AppUi.addWrap(form, AppUi.eyebrow(activity, "OPTIONAL · ONE MCQ FOR THIS MICRO-LESSON"), 8, activity);
+        AppUi.addWrap(form, quizQuestion, 5, activity);
+        AppUi.addWrap(form, optionA, 5, activity);
+        AppUi.addWrap(form, optionB, 5, activity);
+        AppUi.addWrap(form, optionC, 5, activity);
+        AppUi.addWrap(form, optionD, 5, activity);
+        AppUi.addWrap(form, field("CORRECT ANSWER", correctOption), 5, activity);
+        AppUi.addWrap(form, quizHint, 5, activity);
+        AppUi.addWrap(form, quizExplanation, 5, activity);
         AppUi.addWrap(form, permission, 5, activity);
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
@@ -542,14 +733,40 @@ final class AcademicLibraryScreen extends LinearLayout {
                 .setView(scroll)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Save for review", (dialog, which) -> {
-                    JSONObject metadata = AcademicContentStore.metadata(selectedBoard(),
+                    String quizText = quizQuestion.getText().toString().trim();
+                    String[] quizOptions = {
+                            optionA.getText().toString(), optionB.getText().toString(),
+                            optionC.getText().toString(), optionD.getText().toString()
+                    };
+                    boolean anyOption = false;
+                    for (String value : quizOptions) anyOption |= !value.trim().isEmpty();
+                    if (!quizText.isEmpty()) {
+                        for (String value : quizOptions) {
+                            if (value.trim().isEmpty()) {
+                                Toast.makeText(activity,
+                                        "Fill all four options or remove the optional MCQ question.",
+                                        Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                        }
+                    } else if (anyOption) {
+                        Toast.makeText(activity,
+                                "Enter an MCQ question or clear all four answer options.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    JSONObject metadata = AcademicContentStore.metadata(state, selectedBoard(),
                             selectedYear(), selectedClass(), selectedMedium(),
                             selectedSubject(), selectedYear());
+                    try {
+                        metadata.put("difficulty", String.valueOf(difficulty.getSelectedItem()));
+                    } catch (JSONException ignored) { }
                     JSONObject saved = AcademicContentStore.addTeacherLesson(state, metadata,
                             title.getText().toString(), chapter.getText().toString(),
                             topic.getText().toString(), body.getText().toString(),
                             author.getText().toString(), sourceTitle.getText().toString(),
-                            sourceUrl.getText().toString(), permission.isChecked());
+                            sourceUrl.getText().toString(), permission.isChecked(),
+                            canonicalTerms.getText().toString());
                     if (saved == null) {
                         Toast.makeText(activity,
                                 "Confirm content rights and enter a title plus lesson text (maximum 24,000 characters).",
@@ -560,6 +777,21 @@ final class AcademicLibraryScreen extends LinearLayout {
                         saved.put("chapter", chapter.getText().toString().trim());
                         state.put("academicLibraryLastAdded", saved.optString("id", ""));
                     } catch (JSONException ignored) { }
+                    if (!quizText.isEmpty()) {
+                        JSONObject chunk = AcademicContentStore.pendingChunk(saved);
+                        boolean attached = AcademicContentStore.attachQuiz(state,
+                                saved.optString("id", ""), chunk == null ? "" : chunk.optString("id", ""),
+                                quizText, quizOptions, correctOption.getSelectedItemPosition(),
+                                quizExplanation.getText().toString());
+                        if (!attached) {
+                            Toast.makeText(activity,
+                                    "Lesson saved, but its MCQ could not be attached. Reopen the lesson and check its options.",
+                                    Toast.LENGTH_LONG).show();
+                        } else if (chunk != null) {
+                            try { chunk.getJSONObject("quiz").put("hint", quizHint.getText().toString().trim()); }
+                            catch (JSONException ignored) { }
+                        }
+                    }
                     LearningStore.save(activity, state);
                     Toast.makeText(activity, "Lesson saved · proofreading and teacher review required",
                             Toast.LENGTH_LONG).show();
@@ -654,6 +886,179 @@ final class AcademicLibraryScreen extends LinearLayout {
                 .setView(scroll)
                 .setPositiveButton("Close", null)
                 .show();
+    }
+
+    private void renderSubjectLab() {
+        AcademicLearningFlows.Flow flow = AcademicLearningFlows.forSubject(selectedSubject());
+        LinearLayout intro = AppUi.card(activity);
+        AppUi.addWrap(intro, AppUi.eyebrow(activity,
+                AcademicSourceCatalog.subjectGroup(selectedSubject()) + " · VERIFIED CURRICULUM"),
+                4, activity);
+        AppUi.addWrap(intro, AppUi.text(activity, flow.title, 17, AppUi.TEXT, true), 5, activity);
+        AppUi.addWrap(intro, AppUi.text(activity,
+                "Lessons below are shown only when a teacher/editor has approved their source and the exact board, year, class, medium and subject match.",
+                10, AppUi.MUTED, false), 8, activity);
+        for (int index = 0; index < flow.stages.length; index++) {
+            AppUi.addWrap(intro, AppUi.text(activity,
+                    (index + 1) + ". " + flow.stages[index], 11, AppUi.TEXT, false),
+                    5, activity);
+        }
+        if ("Mathematics".equals(selectedSubject())
+                || "Applied Mathematics".equals(selectedSubject())) {
+            Button math = AppUi.button(activity, "Open hint-first Maths steps", true);
+            math.setOnClickListener(view -> {
+                activeTab = "MATH STEPS";
+                refreshTabs();
+                renderContent();
+            });
+            AppUi.addWrap(intro, math, 8, activity);
+        } else if ("Social Science".equals(selectedSubject())
+                || "History".equals(selectedSubject())
+                || "Geography".equals(selectedSubject())
+                || "Civics".equals(selectedSubject())
+                || "Economics".equals(selectedSubject())
+                || "Political Science".equals(selectedSubject())) {
+            Button flashcards = AppUi.button(activity, "Open timeline / definition flashcards", false);
+            flashcards.setOnClickListener(view -> {
+                activeTab = "FLASHCARDS";
+                refreshTabs();
+                renderContent();
+            });
+            AppUi.addWrap(intro, flashcards, 8, activity);
+        }
+        AppUi.addWrap(content, intro, 8, activity);
+
+        List<JSONObject[]> lessons = AcademicContentStore.verifiedChunks(state,
+                selectedBoardId(), selectedYear(), selectedClass(), selectedMedium(), selectedSubject());
+        if (lessons.isEmpty()) {
+            LinearLayout empty = AppUi.card(activity);
+            AppUi.addWrap(empty, AppUi.text(activity,
+                    "No verified micro-lessons are available for this selection yet.",
+                    14, AppUi.TEXT, true), 5, activity);
+            AppUi.addWrap(empty, AppUi.text(activity,
+                    "Open Books, add an original or licensed micro-lesson, run proofreading, and complete the teacher/editor approval. Unverified text is deliberately excluded from student lessons and RAG.",
+                    10, AppUi.MUTED, false), 0, activity);
+            Button add = AppUi.button(activity, "Open Books and add a micro-lesson", true);
+            add.setOnClickListener(view -> {
+                activeTab = "BOOKS";
+                refreshTabs();
+                renderContent();
+            });
+            AppUi.addWrap(empty, add, 8, activity);
+            AppUi.addWrap(content, empty, 0, activity);
+            return;
+        }
+
+        AppUi.addWrap(content, AppUi.eyebrow(activity,
+                lessons.size() + " VERIFIED MICRO-LESSON(S)"), 5, activity);
+        for (JSONObject[] pair : lessons) {
+            JSONObject document = pair[0];
+            JSONObject chunk = pair[1];
+            LinearLayout card = AppUi.card(activity);
+            AppUi.addWrap(card, AppUi.text(activity,
+                    document.optString("title", "Verified lesson") + " · "
+                            + chunk.optString("topic", ""),
+                    14, AppUi.TEXT, true), 5, activity);
+            String page = chunk.optInt("pageStart", 0) > 0
+                    ? " · page " + chunk.optInt("pageStart", 0) : "";
+            AppUi.addWrap(card, AppUi.text(activity,
+                    chunk.optString("chapter", "") + page + " · "
+                            + document.optString("edition", document.optString("academicYear", "")),
+                    9, AppUi.CYAN, true), 6, activity);
+            AppUi.addWrap(card, AppUi.text(activity,
+                    "Difficulty: " + document.optString("difficulty",
+                            chunk.optString("difficulty", "Medium")),
+                    9, AppUi.MUTED, true), 4, activity);
+            AppUi.addWrap(card, AppUi.text(activity, chunk.optString("text", ""),
+                    11, AppUi.TEXT, false), 8, activity);
+
+            JSONObject quiz = chunk.optJSONObject("quiz");
+            if (quiz != null) {
+                String chunkId = chunk.optString("id", "");
+                if (AcademicContentStore.quizCompleted(state, chunkId)) {
+                    AppUi.addWrap(card, AppUi.text(activity,
+                            "✓ Practice question completed", 10, AppUi.GREEN, true), 0, activity);
+                } else {
+                    Button startQuiz = AppUi.button(activity, "Start source-based MCQ", true);
+                    startQuiz.setOnClickListener(view -> runApprovedLessonQuiz(document, chunk, quiz));
+                    AppUi.addWrap(card, startQuiz, 0, activity);
+                }
+            } else {
+                AppUi.addWrap(card, AppUi.text(activity,
+                        "This verified lesson has no teacher-authored MCQ yet. An editor can add one in Books when creating the next micro-lesson.",
+                        10, AppUi.MUTED, false), 0, activity);
+            }
+
+            if ("English".equals(selectedSubject()) || "Hindi".equals(selectedSubject())
+                    || "Sanskrit".equals(selectedSubject()) || "Urdu".equals(selectedSubject())) {
+                renderWritingPractice(card, chunk);
+            }
+            AppUi.addWrap(content, card, 8, activity);
+        }
+    }
+
+    private void runApprovedLessonQuiz(JSONObject document, JSONObject chunk, JSONObject quiz) {
+        JSONArray optionsArray = quiz.optJSONArray("options");
+        if (optionsArray == null || optionsArray.length() != 4) {
+            Toast.makeText(activity, "This lesson's MCQ data is incomplete.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] options = new String[4];
+        for (int index = 0; index < 4; index++) options[index] = optionsArray.optString(index, "");
+        int answerIndex = quiz.optInt("answerIndex", -1);
+        String chunkId = chunk.optString("id", "");
+        new AlertDialog.Builder(activity)
+                .setTitle(document.optString("title", "Lesson check"))
+                .setMessage(quiz.optString("question", "Choose the correct answer."))
+                .setItems(options, (dialog, selected) -> {
+                    if (selected != answerIndex) {
+                        String hint = quiz.optString("hint", "");
+                        new AlertDialog.Builder(activity)
+                                .setTitle("Try the source again")
+                                .setMessage(hint.isEmpty()
+                                        ? "That is not correct yet. Read the verified lesson above and try again. The answer is not revealed on a wrong attempt."
+                                        : hint)
+                                .setPositiveButton("Try again", (retry, which) ->
+                                        runApprovedLessonQuiz(document, chunk, quiz))
+                                .setNegativeButton("Close", null)
+                                .show();
+                        return;
+                    }
+                    boolean first = AcademicContentStore.markQuizCompleted(state, chunkId);
+                    LearningStore.save(activity, state);
+                    if (first) listener.onStudyCompleted(
+                            document.optString("title", "Subject lesson"),
+                            selectedSubject(), 15, 60L);
+                    String explanation = quiz.optString("explanation",
+                            "Correct. Your answer matches the verified lesson.");
+                    new AlertDialog.Builder(activity)
+                            .setTitle("Correct answer")
+                            .setMessage(explanation + "\n\n"
+                                    + chunk.optString("sourceTitle", document.optString("title", "")))
+                            .setPositiveButton("Continue", null)
+                            .show();
+                    renderContent();
+                }).show();
+    }
+
+    private void renderWritingPractice(LinearLayout card, JSONObject chunk) {
+        AppUi.addWrap(card, AppUi.eyebrow(activity, "LANGUAGE · SHORT WRITING PRACTICE"), 7, activity);
+        EditText response = input("Write a short paragraph or answer in " + selectedMedium(), true);
+        response.setMinLines(3);
+        response.setMaxLines(6);
+        AppUi.addWrap(card, response, 6, activity);
+        Button check = AppUi.button(activity, "Check spelling and matra formatting", false);
+        AppUi.addWrap(card, check, 0, activity);
+        check.setOnClickListener(view -> {
+            AcademicProofreader.Result result = AcademicProofreader.inspect(
+                    response.getText().toString(), selectedMedium(), "");
+            new AlertDialog.Builder(activity)
+                    .setTitle("Local writing check")
+                    .setMessage(AcademicProofreader.reviewSummary(result)
+                            + "\n\nThis check does not grade meaning or replace a teacher's language review.")
+                    .setPositiveButton("Close", null)
+                    .show();
+        });
     }
 
     private void renderMathSteps() {
@@ -873,7 +1278,7 @@ final class AcademicLibraryScreen extends LinearLayout {
         AppUi.addWrap(intro, AppUi.text(activity, "Proofread before a learner sees it", 15,
                 AppUi.TEXT, true), 5, activity);
         AppUi.addWrap(intro, AppUi.text(activity,
-                "Layer 1: normalise Unicode, spacing and punctuation. Layer 2: flag script-specific issues. Layer 3: a named teacher/editor checks exact spellings, matras, terminology, meaning and source edition. Only approved passages enter RAG.",
+                "Layer 1: normalise Unicode, spacing, punctuation and likely canonical-term mismatches. Layer 2: prepare a language-specific second-pass proofread contract for a secure server AI when connected. Layer 3: a named teacher/editor checks exact spellings, matras, terminology, meaning, formulas, rights and source edition. Only approved passages enter RAG.",
                 10, AppUi.MUTED, false), 0, activity);
         AppUi.addWrap(content, intro, 8, activity);
 
@@ -897,7 +1302,7 @@ final class AcademicLibraryScreen extends LinearLayout {
                         document.optString("title", "PDF reference") + " · PDF registered",
                         12, AppUi.TEXT, true), 4, activity);
                 AppUi.addWrap(pdf, AppUi.text(activity,
-                        "This document is only a device reference. Text extraction and indexing require a licensed parser/import process; no PDF content has been placed in RAG.",
+                        "This PDF is a reference only. Selectable text can be extracted locally only after ownership or written indexing permission is confirmed. Image-only scanned PDFs still require OCR, which is not included.",
                         10, AppUi.MUTED, false), 0, activity);
                 AppUi.addWrap(content, pdf, 8, activity);
             }
@@ -929,7 +1334,8 @@ final class AcademicLibraryScreen extends LinearLayout {
         AppUi.addWrap(card, aiContract, 6, activity);
         aiContract.setOnClickListener(view -> {
             String contract = AcademicProofreader.buildAiProofreadingPrompt(
-                    chunk.optString("text", ""), selectedMedium(), "");
+                    chunk.optString("text", ""), selectedMedium(),
+                    chunk.optString("canonicalTerms", ""));
             TextView prompt = AppUi.text(activity, contract, 10, AppUi.TEXT, false);
             prompt.setTypeface(Typeface.MONOSPACE);
             prompt.setTextIsSelectable(true);

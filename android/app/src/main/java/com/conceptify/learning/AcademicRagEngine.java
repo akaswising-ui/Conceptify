@@ -35,16 +35,20 @@ final class AcademicRagEngine {
         final String schoolClass;
         final String medium;
         final String subject;
+        final String difficulty;
         final String chapter;
         final String topic;
         final String sourceTitle;
         final String sourceUrl;
         final String text;
+        final int pageStart;
+        final int pageEnd;
         final int score;
 
         Passage(String documentId, String title, String board, String academicYear,
                 String schoolClass, String medium, String subject, String chapter,
-                String topic, String sourceTitle, String sourceUrl, String text, int score) {
+                String topic, String sourceTitle, String sourceUrl, String text,
+                String difficulty, int pageStart, int pageEnd, int score) {
             this.documentId = documentId;
             this.title = title;
             this.board = board;
@@ -52,17 +56,25 @@ final class AcademicRagEngine {
             this.schoolClass = schoolClass;
             this.medium = medium;
             this.subject = subject;
+            this.difficulty = difficulty == null || difficulty.trim().isEmpty()
+                    ? "Medium" : difficulty;
             this.chapter = chapter;
             this.topic = topic;
             this.sourceTitle = sourceTitle;
             this.sourceUrl = sourceUrl;
             this.text = text;
+            this.pageStart = Math.max(0, pageStart);
+            this.pageEnd = Math.max(this.pageStart, pageEnd);
             this.score = score;
         }
 
         String citation() {
+            String pages = pageStart > 0
+                    ? " · pp. " + pageStart + (pageEnd > pageStart ? "–" + pageEnd : "")
+                    : "";
             return "[" + sourceTitle + " · " + board + " · " + academicYear + " · "
-                    + schoolClass + " · " + subject + " · " + chapter + "]";
+                    + schoolClass + " · " + medium + " · " + subject + " · "
+                    + difficulty + " · " + chapter + pages + "]";
         }
     }
 
@@ -107,6 +119,9 @@ final class AcademicRagEngine {
                         chunk.optString("sourceTitle", title),
                         chunk.optString("sourceUrl", ""),
                         text,
+                        document.optString("difficulty", chunk.optString("difficulty", "Medium")),
+                        chunk.optInt("pageStart", 0),
+                        chunk.optInt("pageEnd", chunk.optInt("pageStart", 0)),
                         score));
             }
         }
@@ -124,6 +139,11 @@ final class AcademicRagEngine {
                 .append("If the passages do not contain enough evidence, say that the approved source library does not contain the answer yet. ")
                 .append("Explain in small age-appropriate steps, preserve exact source terminology and spelling, and cite every factual claim using the passage citation. ")
                 .append("Never claim a document is current unless its board, class, medium and academic-year metadata match the request. Apply a second-pass spelling and punctuation review without changing facts or formulas. ")
+                .append("For Mathematics, solve one operation at a time, ask the learner to supply the next step, and give a hint before revealing a worked explanation after a correct attempt. ")
+                .append("For Science, explain the concept, connect it to a real-life example, then create short checks and a diagram/experiment question only when the verified passages support them. ")
+                .append("For History, Geography and Civics, teach sequence, chronology, cause-and-effect and definitions from the selected source; do not invent dates or map facts. ")
+                .append("For English, Hindi, Sanskrit and Urdu, provide short grammar, comprehension and writing practice, but never claim that an automated spelling check guarantees zero spelling errors. ")
+                .append("Respect the passage difficulty label (Easy, Medium or Board Exam Level) and do not silently promote starter material to board-exam content. ")
                 .append("Do not reproduce long copyrighted passages; paraphrase and keep references short.\n\n");
         prompt.append("VERIFIED SOURCE CONTEXT\n");
         if (passages == null || passages.isEmpty()) {
@@ -134,6 +154,7 @@ final class AcademicRagEngine {
                 prompt.append("SOURCE ").append(index + 1).append(" ")
                         .append(passage.citation()).append("\n")
                         .append("Topic: ").append(passage.topic).append("\n")
+                        .append("Difficulty: ").append(passage.difficulty).append("\n")
                         .append(passage.text).append("\n\n");
             }
         }
@@ -161,7 +182,7 @@ final class AcademicRagEngine {
 
     private static String[] terms(String query) {
         return query.toLowerCase(Locale.ROOT)
-                .replaceAll("[^\\p{L}\\p{N}\\u0900-\\u097F]+", " ")
+                .replaceAll("[^\\p{L}\\p{M}\\p{N}]+", " ")
                 .trim().split("\\s+");
     }
 }

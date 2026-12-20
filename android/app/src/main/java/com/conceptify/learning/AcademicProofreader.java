@@ -3,6 +3,7 @@ package com.conceptify.learning;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class AcademicProofreader {
@@ -25,10 +26,16 @@ final class AcademicProofreader {
     private static final Pattern REPEATED_PUNCTUATION = Pattern.compile("([!?.,;:])\\1{1,}");
     private static final Pattern ORPHAN_DEVANAGARI_MARK =
             Pattern.compile("(^|\\s)[\\u093E-\\u094C\\u0902\\u0903\\u0901]");
+    private static final Pattern WORDS =
+            Pattern.compile("[\\p{L}\\p{M}]+", Pattern.UNICODE_CHARACTER_CLASS);
 
     private AcademicProofreader() { }
 
     static Result inspect(String source) {
+        return inspect(source, "", "");
+    }
+
+    static Result inspect(String source, String language, String canonicalTerms) {
         List<String> corrections = new ArrayList<>();
         List<String> issues = new ArrayList<>();
         String original = source == null ? "" : source;
@@ -55,6 +62,7 @@ final class AcademicProofreader {
         if (text.trim().isEmpty()) {
             issues.add("The lesson text is empty.");
         }
+        addCanonicalTermWarnings(text, canonicalTerms, issues);
         return new Result(text, corrections.toArray(new String[0]),
                 issues.toArray(new String[0]), issues.isEmpty());
     }
@@ -71,9 +79,63 @@ final class AcademicProofreader {
                 + "Use the exact canonical textbook terminology supplied below. Never silently replace a technical term with a synonym.\\n"
                 + "If a phrase is ambiguous, keep it unchanged and list it for human review.\\n"
                 + "Return JSON with keys: corrected_text, changes, unresolved_questions.\\n"
-                + "A separate teacher/editor must approve the result before any learner can see it.\\n\\n"
+                + "A separate teacher/editor must approve the result before any learner can see it.\\n"
+                + "Never claim zero errors. Do not guess a correction when no reliable spelling evidence is available.\\n\\n"
                 + "CANONICAL TERMS\\n" + safeTerms + "\\n\\n"
                 + "TEXT TO CHECK\\n" + (text == null ? "" : text);
+    }
+
+    private static void addCanonicalTermWarnings(String text, String canonicalTerms,
+                                                  List<String> issues) {
+        if (canonicalTerms == null || canonicalTerms.trim().isEmpty()) return;
+        String[] expectedTerms = canonicalTerms.split("[,;\\n]");
+        Matcher words = WORDS.matcher(text);
+        List<String> actualWords = new ArrayList<>();
+        while (words.find()) actualWords.add(words.group());
+
+        for (String raw : expectedTerms) {
+            String expected = raw.trim();
+            if (expected.length() < 4 || text.contains(expected)) continue;
+            String closest = null;
+            int bestDistance = Integer.MAX_VALUE;
+            for (String actual : actualWords) {
+                if (actual.equalsIgnoreCase(expected)) {
+                    closest = actual;
+                    bestDistance = 0;
+                    break;
+                }
+                int distance = editDistance(expected.toLowerCase(java.util.Locale.ROOT),
+                        actual.toLowerCase(java.util.Locale.ROOT));
+                int threshold = expected.length() >= 9 ? 2 : 1;
+                if (distance > 0 && distance <= threshold && distance < bestDistance) {
+                    bestDistance = distance;
+                    closest = actual;
+                }
+            }
+            if (closest != null) {
+                issues.add("Possible canonical spelling mismatch: found \"" + closest
+                        + "\"; the supplied source glossary says \"" + expected
+                        + "\". A teacher/editor must decide which spelling is correct.");
+            }
+        }
+    }
+
+    private static int editDistance(String left, String right) {
+        int[] previous = new int[right.length() + 1];
+        int[] current = new int[right.length() + 1];
+        for (int index = 0; index <= right.length(); index++) previous[index] = index;
+        for (int row = 1; row <= left.length(); row++) {
+            current[0] = row;
+            for (int column = 1; column <= right.length(); column++) {
+                int cost = left.charAt(row - 1) == right.charAt(column - 1) ? 0 : 1;
+                current[column] = Math.min(Math.min(current[column - 1] + 1,
+                        previous[column] + 1), previous[column - 1] + cost);
+            }
+            int[] swap = previous;
+            previous = current;
+            current = swap;
+        }
+        return previous[right.length()];
     }
 
     static String reviewSummary(Result result) {

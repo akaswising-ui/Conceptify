@@ -52,6 +52,8 @@ public final class AcademicLearningEngineTest {
         assertFalse(document.optBoolean("retrievable", false));
 
         JSONObject chunk = AcademicContentStore.pendingChunk(document);
+        chunk.put("pageStart", 12);
+        chunk.put("pageEnd", 13);
         AcademicProofreader.Result result = AcademicContentStore.runProofread(
                 state, document.optString("id"), chunk.optString("id"));
         assertNotNull(result);
@@ -72,6 +74,7 @@ public final class AcademicLearningEngineTest {
                 AcademicRagEngine.retrieve(state, "What is a cell?", exact, 5);
         assertEquals(1, passages.size());
         assertTrue(passages.get(0).citation().contains("2026-27"));
+        assertTrue(passages.get(0).citation().contains("pp. 12–13"));
         assertTrue(AcademicRagEngine.buildGroundedPrompt("What is a cell?", passages)
                 .contains("Answer only from the supplied verified source passages."));
 
@@ -154,6 +157,153 @@ public final class AcademicLearningEngineTest {
         assertFalse(oldDocument.optBoolean("retrievable", true));
         assertEquals("latest", newDocument.optString("sourceStatus"));
         assertTrue(newDocument.optBoolean("retrievable", false));
+    }
+
+    @Test
+    public void customBoardRegistryRequiresHttpsAndAddsCurriculumIdentity() throws Exception {
+        JSONObject state = new JSONObject();
+        assertNull(AcademicSourceRegistry.addBoard(state, "Bihar Board",
+                "http://biharboardonline.bihar.gov.in"));
+        JSONObject board = AcademicSourceRegistry.addBoard(state, "Bihar Board",
+                "https://biharboardonline.bihar.gov.in");
+        assertNotNull(board);
+        assertEquals("custom_bihar_board", board.getString("id"));
+        assertEquals(board.getString("id"),
+                AcademicSourceRegistry.boardId(state, "Bihar Board"));
+        assertTrue(java.util.Arrays.asList(AcademicSourceRegistry.boardNames(state))
+                .contains("Bihar Board"));
+        JSONObject metadata = AcademicContentStore.metadata(state, "Bihar Board",
+                "2026-27", "Class 10", "Hindi", "Mathematics", "2026-27");
+        assertEquals(board.getString("id"), metadata.getString("boardId"));
+    }
+
+    @Test
+    public void sourceMonitorDetectsValidatorAndFingerprintChanges() {
+        assertFalse(AcademicSourceMonitor.hasChanged("\"v1\"", "\"v1\"",
+                "Mon, 01 Jan 2026 00:00:00 GMT", "Mon, 01 Jan 2026 00:00:00 GMT",
+                "abc", "abc"));
+        assertTrue(AcademicSourceMonitor.hasChanged("\"v1\"", "\"v2\"",
+                "", "", "abc", "abc"));
+        assertTrue(AcademicSourceMonitor.hasChanged("", "",
+                "Mon, 01 Jan 2026 00:00:00 GMT", "Tue, 02 Jan 2026 00:00:00 GMT",
+                "", ""));
+        assertTrue(AcademicSourceMonitor.hasChanged("", "", "", "", "abc", "def"));
+    }
+
+    @Test
+    public void pdfChunkerPreservesIndicTextAndCapsChunkSize() {
+        StringBuilder text = new StringBuilder();
+        for (int index = 0; index < 180; index++) {
+            text.append("प्रकाश संश्लेषण पौधों में भोजन बनने की प्रक्रिया है। ");
+        }
+        List<String> chunks = AcademicPdfIngestor.splitText(text.toString(), 300);
+        assertTrue(chunks.size() > 1);
+        for (String chunk : chunks) {
+            assertTrue(chunk.length() <= 300);
+            assertFalse(chunk.trim().isEmpty());
+        }
+        assertTrue(chunks.get(0).startsWith("प्रकाश संश्लेषण"));
+        assertTrue(chunks.get(chunks.size() - 1).contains("प्रक्रिया है"));
+    }
+
+    @Test
+    public void proofreaderFlagsPossibleCanonicalSpellingMismatch() {
+        AcademicProofreader.Result result = AcademicProofreader.inspect(
+                "Photosintesis is a process in green plants.", "English", "photosynthesis");
+        assertFalse(result.passed);
+        assertTrue(result.issues[0].contains("canonical spelling"));
+    }
+
+    @Test
+    public void approvingSameYearNewEditionArchivesOlderEdition() throws Exception {
+        JSONObject state = new JSONObject();
+        JSONObject oldMetadata = AcademicContentStore.metadata("CBSE", "2026-27",
+                "Class 9", "Hindi", "Science", "2026-27 Edition 1");
+        JSONObject oldDocument = AcademicContentStore.addTeacherLesson(state, oldMetadata,
+                "Matter · Edition 1", "Matter", "States of matter",
+                "Matter exists in different physical states.",
+                "Teacher", "Original notes", "", true);
+        JSONObject oldChunk = AcademicContentStore.pendingChunk(oldDocument);
+        AcademicContentStore.runProofread(state, oldDocument.optString("id"),
+                oldChunk.optString("id"));
+        assertTrue(AcademicContentStore.approveChunk(state, oldDocument.optString("id"),
+                oldChunk.optString("id"), "Editor", true, true));
+
+        JSONObject newMetadata = AcademicContentStore.metadata("CBSE", "2026-27",
+                "Class 9", "Hindi", "Science", "2026-27 Edition 2");
+        JSONObject newDocument = AcademicContentStore.addTeacherLesson(state, newMetadata,
+                "Matter · Edition 2", "Matter", "States of matter",
+                "Matter can be described by its physical state and properties.",
+                "Teacher", "Revised notes", "", true);
+        JSONObject newChunk = AcademicContentStore.pendingChunk(newDocument);
+        AcademicContentStore.runProofread(state, newDocument.optString("id"),
+                newChunk.optString("id"));
+        assertTrue(AcademicContentStore.approveChunk(state, newDocument.optString("id"),
+                newChunk.optString("id"), "Editor", true, true));
+
+        assertEquals("archived", oldDocument.optString("sourceStatus"));
+        assertEquals("latest", newDocument.optString("sourceStatus"));
+        assertFalse(oldDocument.optBoolean("retrievable", true));
+    }
+
+    @Test
+    public void approvedMicroLessonCanCarryOneCurriculumSpecificQuiz() throws Exception {
+        JSONObject state = new JSONObject();
+        JSONObject metadata = AcademicContentStore.metadata("HBSE", "2026-27",
+                "Class 8", "Hindi", "Science", "2026-27");
+        JSONObject document = AcademicContentStore.addTeacherLesson(state, metadata,
+                "Plant nutrition", "Nutrition", "Photosynthesis",
+                "Green plants make food using light energy.",
+                "Teacher", "Teacher notes", "", true, "photosynthesis, chlorophyll");
+        JSONObject chunk = AcademicContentStore.pendingChunk(document);
+        assertTrue(AcademicContentStore.attachQuiz(state, document.optString("id"),
+                chunk.optString("id"), "Which pigment absorbs light?",
+                new String[]{"Chlorophyll", "Haemoglobin", "Melanin", "Keratin"},
+                0, "Chlorophyll is the green pigment involved in absorbing light energy."));
+        assertFalse(AcademicContentStore.quizCompleted(state, chunk.optString("id")));
+        assertTrue(AcademicContentStore.markQuizCompleted(state, chunk.optString("id")));
+        assertFalse(AcademicContentStore.markQuizCompleted(state, chunk.optString("id")));
+        assertTrue(AcademicContentStore.quizCompleted(state, chunk.optString("id")));
+        assertFalse(AcademicContentStore.attachQuiz(state, document.optString("id"),
+                chunk.optString("id"), "Incomplete question", new String[]{"A", "", "C", "D"},
+                0, ""));
+    }
+
+    @Test
+    public void difficultyMetadataFlowsIntoApprovedRagPassagesAndPrompt() throws Exception {
+        JSONObject state = new JSONObject();
+        JSONObject metadata = AcademicContentStore.metadata("CBSE", "2026-27",
+                "Class 10", "Hindi", "Mathematics", "2026-27");
+        metadata.put("difficulty", "Board Exam Level");
+        JSONObject document = AcademicContentStore.addTeacherLesson(state, metadata,
+                "Linear equations", "Algebra", "Solve for x",
+                "First isolate the variable, then verify by substitution.",
+                "Teacher", "Approved notes", "", true);
+        JSONObject chunk = AcademicContentStore.pendingChunk(document);
+        AcademicContentStore.runProofread(state, document.optString("id"), chunk.optString("id"));
+        assertTrue(AcademicContentStore.approveChunk(state, document.optString("id"),
+                chunk.optString("id"), "Editor", true, true));
+
+        AcademicRagEngine.Filters filters = new AcademicRagEngine.Filters(
+                "cbse", "2026-27", "Class 10", "Hindi", "Mathematics");
+        List<AcademicRagEngine.Passage> passages =
+                AcademicRagEngine.retrieve(state, "linear equations variable", filters, 5);
+        assertEquals(1, passages.size());
+        assertEquals("Board Exam Level", passages.get(0).difficulty);
+        assertTrue(passages.get(0).citation().contains("Board Exam Level"));
+        assertTrue(AcademicRagEngine.buildGroundedPrompt("Solve this equation", passages)
+                .contains("Difficulty: Board Exam Level"));
+    }
+
+    @Test
+    public void groundedTutorPromptDefinesHintFirstAndSubjectSpecificRules() {
+        String prompt = AcademicRagEngine.buildGroundedPrompt("Explain a concept",
+                java.util.Collections.emptyList());
+        assertTrue(prompt.contains("Do not use model memory"));
+        assertTrue(prompt.contains("hint before revealing"));
+        assertTrue(prompt.contains("real-life example"));
+        assertTrue(prompt.contains("chronology"));
+        assertTrue(prompt.contains("zero spelling errors"));
     }
 
     @Test

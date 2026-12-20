@@ -93,20 +93,30 @@ public final class MainActivity extends Activity {
             new Thread(() -> {
                 JSONObject registered = AcademicContentStore.registerPdf(
                         MainActivity.this, state, metadata, uri);
+                AcademicPdfIngestor.Result ingestion = null;
+                if (registered != null && registered.optBoolean("permissionConfirmedByUser", false)) {
+                    ingestion = AcademicPdfIngestor.ingest(
+                            MainActivity.this, state, registered, uri);
+                }
+                final JSONObject savedDocument = registered;
+                final AcademicPdfIngestor.Result extractionResult = ingestion;
                 runOnUiThread(() -> {
-                    if (registered != null) {
+                    if (savedDocument == null) {
+                        Toast.makeText(this, "That document could not be registered as a PDF.",
+                                Toast.LENGTH_LONG).show();
+                    } else if (extractionResult == null) {
                         Toast.makeText(this,
-                                "PDF reference registered. Text extraction and rights review are still required.",
+                                "PDF reference saved only. Text was not extracted because indexing rights were not confirmed.",
                                 Toast.LENGTH_LONG).show();
                     } else {
-                        Toast.makeText(this, "That document could not be registered as a PDF.",
+                        Toast.makeText(this, extractionResult.message,
                                 Toast.LENGTH_LONG).show();
                     }
                     state.remove("pendingAcademicPdf");
                     LearningStore.save(this, state);
                     if (showingAcademicLibrary) renderTab();
                 });
-            }, "Conceptify-PDF-Registry").start();
+            }, "Conceptify-PDF-Registry-And-Extraction").start();
             return;
         }
         state.remove("pendingAcademicPdf");

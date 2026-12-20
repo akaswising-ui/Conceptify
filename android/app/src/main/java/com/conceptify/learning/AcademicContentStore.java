@@ -11,6 +11,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.security.MessageDigest;
 
 final class AcademicContentStore {
@@ -96,6 +98,7 @@ final class AcademicContentStore {
             chunk.put("id", chunkId);
             chunk.put("chapter", safe(chapter, "Unassigned chapter"));
             chunk.put("topic", safe(topic, title));
+            chunk.put("difficulty", safe(metadata.optString("difficulty", "Medium"), "Medium"));
             chunk.put("text", text);
             chunk.put("proofreadText", "");
             chunk.put("author", safe(author, "Teacher"));
@@ -168,6 +171,78 @@ final class AcademicContentStore {
         }
     }
 
+    static boolean attachQuiz(JSONObject state, String documentId, String chunkId,
+                              String question, String[] options, int answerIndex,
+                              String explanation) {
+        JSONObject document = findDocument(state, documentId);
+        JSONObject chunk = findChunk(document, chunkId);
+        String cleanQuestion = question == null ? "" : question.trim();
+        if (chunk == null || cleanQuestion.isEmpty() || cleanQuestion.length() > 500
+                || options == null || options.length != 4
+                || answerIndex < 0 || answerIndex >= 4) return false;
+        JSONArray choices = new JSONArray();
+        for (String option : options) {
+            String clean = option == null ? "" : option.trim();
+            if (clean.isEmpty() || clean.length() > 200) return false;
+            choices.put(clean);
+        }
+        JSONObject quiz = new JSONObject();
+        try {
+            quiz.put("question", cleanQuestion);
+            quiz.put("options", choices);
+            quiz.put("answerIndex", answerIndex);
+            quiz.put("explanation", explanation == null ? "" : explanation.trim());
+            quiz.put("author", chunk.optString("author", "Teacher"));
+            quiz.put("createdAt", System.currentTimeMillis());
+            chunk.put("quiz", quiz);
+            return true;
+        } catch (JSONException invalid) {
+            return false;
+        }
+    }
+
+    static boolean quizCompleted(JSONObject state, String chunkId) {
+        JSONObject progress = state.optJSONObject("academicLessonQuizProgress");
+        return progress != null && progress.optBoolean(chunkId, false);
+    }
+
+    static boolean markQuizCompleted(JSONObject state, String chunkId) {
+        if (chunkId == null || chunkId.trim().isEmpty() || quizCompleted(state, chunkId)) return false;
+        JSONObject progress = state.optJSONObject("academicLessonQuizProgress");
+        if (progress == null) progress = new JSONObject();
+        try {
+            progress.put(chunkId, true);
+            state.put("academicLessonQuizProgress", progress);
+            return true;
+        } catch (JSONException invalid) {
+            return false;
+        }
+    }
+
+    static List<JSONObject[]> verifiedChunks(JSONObject state, String boardId,
+                                              String academicYear, String schoolClass,
+                                              String medium, String subject) {
+        List<JSONObject[]> result = new ArrayList<>();
+        JSONArray list = documents(state);
+        for (int docIndex = 0; docIndex < list.length(); docIndex++) {
+            JSONObject document = list.optJSONObject(docIndex);
+            if (document == null || !document.optBoolean("retrievable", false)
+                    || !"latest".equals(document.optString("sourceStatus", ""))
+                    || !matches(document, boardId, academicYear, schoolClass, medium, subject)) {
+                continue;
+            }
+            JSONArray chunks = chunks(document);
+            for (int chunkIndex = 0; chunkIndex < chunks.length(); chunkIndex++) {
+                JSONObject chunk = chunks.optJSONObject(chunkIndex);
+                if (chunk != null && chunk.optBoolean("humanVerified", false)
+                        && "verified".equals(chunk.optString("qualityStatus", ""))) {
+                    result.add(new JSONObject[]{document, chunk});
+                }
+            }
+        }
+        return result;
+    }
+
     static boolean archiveDocument(JSONObject state, String documentId) {
         JSONObject document = findDocument(state, documentId);
         if (document == null) return false;
@@ -209,6 +284,7 @@ final class AcademicContentStore {
             result.put("grade", gradeNumber(schoolClass));
             result.put("medium", medium);
             result.put("subject", subject);
+            result.put("difficulty", "Medium");
             result.put("edition", safe(edition, academicYear));
         } catch (JSONException ignored) { }
         return result;
@@ -279,6 +355,7 @@ final class AcademicContentStore {
             document.put("grade", metadata.optInt("grade", 7));
             document.put("medium", metadata.optString("medium", "English"));
             document.put("subject", metadata.optString("subject", "Mathematics"));
+            document.put("difficulty", metadata.optString("difficulty", "Medium"));
             document.put("edition", metadata.optString("edition", AcademicSourceCatalog.CURRENT_ACADEMIC_YEAR));
         } catch (JSONException ignored) { }
         return document;

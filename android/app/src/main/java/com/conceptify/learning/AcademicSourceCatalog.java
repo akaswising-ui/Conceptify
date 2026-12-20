@@ -90,6 +90,13 @@ final class AcademicSourceCatalog {
                     "Classes 1-12 · Hindi, English and Urdu textbook portal",
                     "Check the edition printed inside each book",
                     "EXTERNAL_LINK_ONLY_UNLESS_WRITTEN_PERMISSION"),
+            new OfficialSource("ncert-catalogue-2026-27", "cbse", "NCERT",
+                    "NCERT Textbook Catalogue 2026-27",
+                    "Official publication catalogue for current NCERT textbooks. Verify each book's edition and the applicable terms before using it in a course.",
+                    "https://www.ncert.nic.in/list-publication.php?ln=en",
+                    "Catalogue of NCERT Textbooks 2026-27 · classes and subjects vary",
+                    "Academic year 2026-27",
+                    "EXTERNAL_LINK_ONLY_UNLESS_WRITTEN_PERMISSION"),
             new OfficialSource("epathshala", "cbse", "NCERT / ePathshala",
                     "ePathshala digital learning resources",
                     "NCERT and CIET e-resources including eBooks and supporting audio/video materials.",
@@ -236,6 +243,7 @@ final class AcademicSourceCatalog {
         List<OfficialSource> result = new ArrayList<>();
         for (OfficialSource source : SOURCES) {
             boolean genericTextbook = "ncert-textbooks".equals(source.id)
+                    || "ncert-catalogue-2026-27".equals(source.id)
                     || "epathshala".equals(source.id);
             boolean ciscePath = ("icse".equals(boardId) || "isc".equals(boardId))
                     && source.id.startsWith("cisce");
