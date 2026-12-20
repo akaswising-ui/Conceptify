@@ -289,7 +289,7 @@ final class CodingStudioScreen extends LinearLayout {
         sample.setBackground(AppUi.rounded(activity, 0xFF071522, AppUi.BORDER, 12));
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
-        scroll.addView(sample, new ScrollView.LayoutParams(
+        scroll.addView(sample, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         new AlertDialog.Builder(activity)
                 .setTitle(track.name + " · example solution")
