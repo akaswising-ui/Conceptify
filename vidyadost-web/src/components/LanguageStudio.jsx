@@ -142,7 +142,7 @@ const seeds = {
       { native: 'शुभ प्रभात', roman: 'shubh prabhaat', meaning: 'Good morning' }
     ],
     sentence: { native: 'मी विद्यार्थी आहे.', roman: 'mi vidyarthi aahe', meaning: 'I am a student' }
-  }
+  },
   ...extendedLanguageSeeds,
 };
 
