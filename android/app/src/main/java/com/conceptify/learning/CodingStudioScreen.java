@@ -63,7 +63,7 @@ final class CodingStudioScreen extends LinearLayout {
     private TextView feedback;
     private TextView hint;
     private TextView progressText;
-    private final Button[] lessonButtons = new Button[3];
+    private final Button[] lessonButtons = new Button[CodingCatalog.lessonCount()];
 
     CodingStudioScreen(Activity activity, JSONObject state, Listener listener) {
         super(activity);
@@ -174,10 +174,10 @@ final class CodingStudioScreen extends LinearLayout {
         AppUi.addWrap(hero, AppUi.text(activity, track.name, 21, AppUi.TEXT, true), 4, activity);
         AppUi.addWrap(hero, AppUi.text(activity, track.description, 11, AppUi.MUTED, false), 8, activity);
         progressText = AppUi.text(activity,
-                completed + " / 3 lessons completed · " + CodingLearningEngine.certificateCount(state) + " certificates",
+                completed + " / " + CodingCatalog.lessonCount() + " lessons completed · " + CodingLearningEngine.certificateCount(state) + " certificates",
                 10, AppUi.CYAN, true);
         AppUi.addWrap(hero, progressText, 6, activity);
-        AppUi.addWrap(hero, progressBar(completed * 100 / 3), 0, activity);
+        AppUi.addWrap(hero, progressBar(completed * 100 / CodingCatalog.lessonCount()), 0, activity);
         AppUi.addWrap(content, hero, 10, activity);
 
         LinearLayout actions = AppUi.row(activity);
@@ -191,9 +191,12 @@ final class CodingStudioScreen extends LinearLayout {
         certificates.setOnClickListener(view -> showCertificates());
         AppUi.addWrap(content, actions, 10, activity);
 
-        AppUi.addWrap(content, AppUi.eyebrow(activity, "BITE-SIZED LESSONS"), 4, activity);
+        renderDailyChallenge(track);
+
+
+        AppUi.addWrap(content, AppUi.eyebrow(activity, "BITE-SIZED LESSONS · 150 LESSONS ACROSS 25 TRACKS"), 4, activity);
         LinearLayout lessonButtons = AppUi.row(activity);
-        for (int index = 0; index < 3; index++) {
+        for (int index = 0; index < CodingCatalog.lessonCount(); index++) {
             final int lessonIndex = index;
             boolean done = CodingLearningEngine.isLessonComplete(state, track.id, index);
             Button button = AppUi.button(activity,
@@ -214,11 +217,17 @@ final class CodingStudioScreen extends LinearLayout {
 
         int lesson = selectedLesson;
         LinearLayout lessonCard = AppUi.card(activity);
-        AppUi.addWrap(lessonCard, AppUi.eyebrow(activity, "LESSON " + (lesson + 1) + " · 3–5 MIN"), 4, activity);
-        AppUi.addWrap(lessonCard, AppUi.text(activity, track.lessonTitles[lesson], 17, AppUi.TEXT, true), 4, activity);
-        AppUi.addWrap(lessonCard, AppUi.text(activity, track.concepts[lesson], 12, AppUi.MUTED, false), 9, activity);
+        AppUi.addWrap(lessonCard, AppUi.eyebrow(activity, "LESSON " + (lesson + 1) + " OF " + CodingCatalog.lessonCount() + " · 3–5 MIN), 4, activity);
+        AppUi.addWrap(lessonCard, AppUi.text(activity, CodingCatalog.lessonTitle(track, lesson), 17, AppUi.TEXT, true), 4, activity);
+        AppUi.addWrap(lessonCard, AppUi.text(activity, CodingCatalog.lessonConcept(track, lesson), 12, AppUi.MUTED, false), 9, activity);
         AppUi.addWrap(lessonCard, AppUi.text(activity, "Your task", 12, AppUi.CYAN, true), 3, activity);
-        AppUi.addWrap(lessonCard, AppUi.text(activity, track.tasks[lesson], 12, AppUi.TEXT, false), 10, activity);
+        AppUi.addWrap(lessonCard, AppUi.text(activity, CodingCatalog.lessonTask(track, lesson), 12, AppUi.TEXT, false), 10, activity);
+        if (lesson >= 3) {
+            renderQuickReviewLesson(track, lesson, lessonCard);
+            AppUi.addWrap(content, lessonCard, 0, activity);
+            return;
+        }
+
         AppUi.addWrap(lessonCard, AppUi.eyebrow(activity, "CODE EDITOR · " + track.name.toUpperCase(java.util.Locale.ROOT)), 5, activity);
         editor = new EditText(activity);
         editor.setTextSize(12);
@@ -237,7 +246,7 @@ final class CodingStudioScreen extends LinearLayout {
         AppUi.addWrap(lessonCard, editor, 8, activity);
 
         LinearLayout controls = AppUi.row(activity);
-        Button hintButton = AppUi.button(activity, "Hint", false);
+        Button hintButton = AppUi.button(activity, "Code Coach", false);
         Button exampleButton = AppUi.button(activity, "Example", false);
         Button checkButton = AppUi.button(activity, "Check", true);
         Button[] controlButtons = {hintButton, exampleButton, checkButton};
@@ -265,7 +274,7 @@ final class CodingStudioScreen extends LinearLayout {
         AppUi.addWrap(lessonCard, note, 8, activity);
 
         hintButton.setOnClickListener(view -> {
-            hint.setText("Hint · " + track.hints[lesson]);
+            hint.setText("Code Coach · " + CodingCatalog.debugHelp(track, lesson, editor.getText().toString()));
             hint.setVisibility(VISIBLE);
         });
         exampleButton.setOnClickListener(view -> showExample(track, lesson));
@@ -278,6 +287,154 @@ final class CodingStudioScreen extends LinearLayout {
             @Override public void afterTextChanged(Editable editable) { }
         });
         AppUi.addWrap(content, lessonCard, 0, activity);
+    }
+
+    private void renderDailyChallenge(CodingCatalog.Track track) {
+        String today = LearningEngine.todayKey();
+        boolean completedToday = today.equals(state.optString("codingDailyChallengeDate", ""));
+        int focusLesson = (int) ((System.currentTimeMillis() / 86400000L)
+                % CodingCatalog.lessonCount());
+        if (!CodingLearningEngine.isLessonComplete(state, track.id, focusLesson)) {
+            for (int offset = 0; offset < CodingCatalog.lessonCount(); offset++) {
+                int candidate = (focusLesson + offset) % CodingCatalog.lessonCount();
+                if (!CodingLearningEngine.isLessonComplete(state, track.id, candidate)) {
+                    focusLesson = candidate;
+                    break;
+                }
+            }
+        }
+
+        LinearLayout daily = AppUi.card(activity);
+        AppUi.addWrap(daily, AppUi.eyebrow(activity, "DAILY CODING CHALLENGE"), 4, activity);
+        AppUi.addWrap(daily, AppUi.text(activity,
+                completedToday ? "Today's challenge completed" : CodingCatalog.lessonTitle(track, focusLesson),
+                14, completedToday ? AppUi.GREEN : AppUi.TEXT, true), 5, activity);
+        AppUi.addWrap(daily, AppUi.text(activity,
+                completedToday
+                        ? "Your daily coding activity is recorded. Continue another lesson to build your skills."
+                        : "Complete one lesson today to earn XP and record your study streak.",
+                10, AppUi.MUTED, false), 8, activity);
+        Button start = AppUi.button(activity,
+                completedToday ? "Choose another lesson" : "Start today's challenge", true);
+        start.setOnClickListener(view -> {
+            selectedLesson = focusLesson;
+            renderContent();
+        });
+        AppUi.addWrap(daily, start, 0, activity);
+        AppUi.addWrap(content, daily, 0, activity);
+    }
+
+    private void recordDailyChallenge(CodingCatalog.Track track) {
+        String today = LearningEngine.todayKey();
+        if (today.equals(state.optString("codingDailyChallengeDate", ""))) return;
+        try {
+            state.put("codingDailyChallengeDate", today);
+            state.put("codingDailyChallengeTrack", track.id);
+        } catch (JSONException ignored) { }
+        LearningStore.save(activity, state);
+        listener.onLessonCompleted(track.name, "Daily coding challenge");
+        Toast.makeText(activity, "Daily challenge completed · bonus XP earned",
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private void renderQuickReviewLesson(CodingCatalog.Track track, int lesson,
+                                         LinearLayout lessonCard) {
+        CodingCatalog.QuickCheck quickCheck = CodingCatalog.quickCheck(track, lesson);
+        AppUi.addWrap(lessonCard, AppUi.eyebrow(activity, "DEBUG · TEST · APPLY"), 5, activity);
+        Button guide = AppUi.button(activity, "Show practical guide", false);
+        Button check = AppUi.button(activity, "Check understanding", true);
+        AppUi.addWrap(lessonCard, guide, 7, activity);
+        AppUi.addWrap(lessonCard, check, 0, activity);
+
+        hint = AppUi.text(activity, "", 11, AppUi.AMBER, false);
+        hint.setPadding(AppUi.dp(activity, 10), AppUi.dp(activity, 8),
+                AppUi.dp(activity, 10), AppUi.dp(activity, 8));
+        hint.setBackground(AppUi.rounded(activity, AppUi.CARD_LIGHT, AppUi.BORDER, 10));
+        hint.setVisibility(GONE);
+        AppUi.addWrap(lessonCard, hint, 7, activity);
+
+        feedback = AppUi.text(activity, "", 11, AppUi.MUTED, false);
+        AppUi.addWrap(lessonCard, feedback, 0, activity);
+
+        TextView offlineNote = AppUi.text(activity,
+                "Curated offline checkpoint · explanations are stored in the app and are not generated by a connected AI model.",
+                10, AppUi.MUTED, false);
+        AppUi.addWrap(lessonCard, offlineNote, 8, activity);
+
+        guide.setOnClickListener(view -> {
+            hint.setText("Code Coach · " + CodingCatalog.lessonConcept(track, lesson)
+                    + "\n\nUse one small example, verify the result and change one thing at a time.");
+            hint.setVisibility(VISIBLE);
+        });
+        check.setOnClickListener(view ->
+                startQuickCheck(track, lesson, quickCheck, feedback));
+    }
+
+    private void startQuickCheck(CodingCatalog.Track track, int lesson,
+                                 CodingCatalog.QuickCheck quickCheck, TextView feedbackView) {
+        new AlertDialog.Builder(activity)
+                .setTitle(track.name + " · " + CodingCatalog.lessonTitle(track, lesson))
+                .setMessage(quickCheck.question)
+                .setItems(quickCheck.options, (dialog, selected) -> {
+                    if (selected != quickCheck.answerIndex) {
+                        feedbackView.setText("Not quite. " + quickCheck.explanation);
+                        feedbackView.setTextColor(AppUi.AMBER);
+                        new AlertDialog.Builder(activity)
+                                .setTitle("Review the concept")
+                                .setMessage(quickCheck.explanation)
+                                .setPositiveButton("Try again", (retry, which) ->
+                                        startQuickCheck(track, lesson, quickCheck, feedbackView))
+                                .setNegativeButton("Close", null)
+                                .show();
+                        return;
+                    }
+
+                    boolean firstCompletion = CodingLearningEngine.completeLesson(
+                            state, track.id, lesson);
+                    LearningStore.save(activity, state);
+                    if (firstCompletion) {
+                        listener.onLessonCompleted(track.name,
+                                CodingCatalog.lessonTitle(track, lesson));
+                    }
+                    recordDailyChallenge(track);
+                    if (lessonButtons[lesson] != null) {
+                        lessonButtons[lesson].setText("✓ Lesson " + (lesson + 1));
+                    }
+                    feedbackView.setText(firstCompletion
+                            ? "Correct. " + quickCheck.explanation
+                            : "You have already completed this checkpoint. " + quickCheck.explanation);
+                    feedbackView.setTextColor(AppUi.GREEN);
+
+                    if (CodingLearningEngine.completedLessons(state, track.id)
+                            == CodingCatalog.lessonCount()
+                            && !CodingLearningEngine.hasCertificate(state, track.id)) {
+                        JSONObject certificate = CodingLearningEngine.issueCertificate(
+                                state, track.id, track.name,
+                                state.optString("name", "Learner"), System.currentTimeMillis());
+                        if (certificate != null) {
+                            LearningStore.save(activity, state);
+                            listener.onCertificateIssued(track.name, certificate.optString("id", ""));
+                            showCertificate(certificate);
+                        }
+                    }
+                    renderProgressOnly(track);
+                    Toast.makeText(activity,
+                            firstCompletion ? "Lesson completed" : "Checkpoint reviewed",
+                            Toast.LENGTH_SHORT).show();
+                }).show();
+    }
+
+    private void recordDailyChallenge(CodingCatalog.Track track) {
+        String today = LearningEngine.todayKey();
+        if (today.equals(state.optString("codingDailyChallengeDate", ""))) return;
+        try {
+            state.put("codingDailyChallengeDate", today);
+            state.put("codingDailyChallengeTrack", track.id);
+        } catch (JSONException ignored) { }
+        LearningStore.save(activity, state);
+        listener.onLessonCompleted(track.name, "Daily coding challenge");
+        Toast.makeText(activity, "Daily challenge completed · bonus XP earned",
+                Toast.LENGTH_SHORT).show();
     }
 
     private void showExample(CodingCatalog.Track track, int lesson) {
@@ -304,23 +461,24 @@ final class CodingStudioScreen extends LinearLayout {
         if (!CodingCatalog.validate(track, lesson, source)) {
             feedback.setText("Not complete yet. Check the required syntax and matching brackets, then use the hint for the next step.");
             feedback.setTextColor(AppUi.AMBER);
-            hint.setText("Debugging hint · " + track.hints[lesson]);
+            hint.setText("Code Coach · " + CodingCatalog.debugHelp(track, lesson, source));
             hint.setVisibility(VISIBLE);
             return;
         }
 
         boolean firstCompletion = CodingLearningEngine.completeLesson(state, track.id, lesson);
         if (firstCompletion) {
-            listener.onLessonCompleted(track.name, track.lessonTitles[lesson]);
+            listener.onLessonCompleted(track.name, CodingCatalog.lessonTitle(track, lesson));
             LearningStore.save(activity, state);
         }
+        recordDailyChallenge(track);
         if (lessonButtons[lesson] != null) lessonButtons[lesson].setText("✓ Lesson " + (lesson + 1));
         feedback.setText(firstCompletion
                 ? "Lesson check passed. Progress saved."
                 : "You have already completed this lesson. You can practise it again.");
         feedback.setTextColor(AppUi.GREEN);
 
-        if (CodingLearningEngine.completedLessons(state, track.id) == 3
+        if (CodingLearningEngine.completedLessons(state, track.id) == CodingCatalog.lessonCount()
                 && !CodingLearningEngine.hasCertificate(state, track.id)) {
             JSONObject certificate = CodingLearningEngine.issueCertificate(state, track.id, track.name,
                     state.optString("name", "Learner"), System.currentTimeMillis());
@@ -345,7 +503,7 @@ final class CodingStudioScreen extends LinearLayout {
     private void renderProgressOnly(CodingCatalog.Track track) {
         int completed = CodingLearningEngine.completedLessons(state, track.id);
         if (progressText != null) {
-            progressText.setText(completed + " / 3 lessons completed · "
+            progressText.setText(completed + " / " + CodingCatalog.lessonCount() + " lessons completed · "
                     + CodingLearningEngine.certificateCount(state) + " certificates");
         }
     }
@@ -403,7 +561,7 @@ final class CodingStudioScreen extends LinearLayout {
         if (certificates.length() == 0) {
             new AlertDialog.Builder(activity)
                     .setTitle("My certificates")
-                    .setMessage("Complete all three lessons in a coding track to earn a Conceptify completion certificate.")
+                    .setMessage("Complete all six lessons in a coding track to earn a Conceptify completion certificate.")
                     .setPositiveButton("OK", null)
                     .show();
             return;
@@ -431,7 +589,7 @@ final class CodingStudioScreen extends LinearLayout {
         new AlertDialog.Builder(activity)
                 .setTitle("Conceptify · Completion certificate")
                 .setMessage("This recognises that\n\n" + learner
-                        + "\n\ncompleted all three starter lessons in\n" + track
+                        + "\n\ncompleted all six starter lessons in\n" + track
                         + "\n\nIssued: " + date + "\nCertificate ID: " + id
                         + "\n\nThis is an in-app learning record, not an accredited qualification.")
                 .setPositiveButton("Done", null)

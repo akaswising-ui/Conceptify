@@ -29,7 +29,7 @@ final class CodingLearningEngine {
     }
 
     static String lessonKey(String trackId, int lesson) {
-        return trackId + "_lesson_" + Math.max(0, Math.min(lesson, 2));
+        return trackId + "_lesson_" + Math.max(0, Math.min(lesson, CodingCatalog.lessonCount() - 1));
     }
 
     static boolean isLessonComplete(JSONObject state, String trackId, int lesson) {
@@ -38,7 +38,7 @@ final class CodingLearningEngine {
 
     static int completedLessons(JSONObject state, String trackId) {
         int count = 0;
-        for (int lesson = 0; lesson < 3; lesson++) {
+        for (int lesson = 0; lesson < CodingCatalog.lessonCount(); lesson++) {
             if (isLessonComplete(state, trackId, lesson)) count++;
         }
         return count;
@@ -63,7 +63,7 @@ final class CodingLearningEngine {
 
     static JSONObject issueCertificate(JSONObject state, String trackId, String trackName,
                                        String learnerName, long issuedAt) {
-        if (hasCertificate(state, trackId) || completedLessons(state, trackId) < 3) return null;
+        if (hasCertificate(state, trackId) || completedLessons(state, trackId) < CodingCatalog.lessonCount()) return null;
         JSONObject certificate = new JSONObject();
         try {
             String suffix = Long.toString(Math.abs((trackId + issuedAt).hashCode()), 36).toUpperCase(java.util.Locale.ROOT);
@@ -72,7 +72,7 @@ final class CodingLearningEngine {
             certificate.put("trackName", trackName);
             certificate.put("learnerName", learnerName);
             certificate.put("issuedAt", issuedAt);
-            certificate.put("lessonsCompleted", 3);
+            certificate.put("lessonsCompleted", CodingCatalog.lessonCount());
             certificates(state).put(certificate);
             return certificate;
         } catch (JSONException ignored) {

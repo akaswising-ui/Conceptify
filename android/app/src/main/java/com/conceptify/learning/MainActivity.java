@@ -567,10 +567,10 @@ public final class MainActivity extends Activity {
 
     private void addCodingStudioCard() {
         LinearLayout card = AppUi.card(this);
-        AppUi.addWrap(card, AppUi.eyebrow(this, "25 PROGRAMMING & TECH TRACKS"), 4, this);
+        AppUi.addWrap(card, AppUi.eyebrow(this, "25 TRACKS · 150 INTERACTIVE LESSONS"), 4, this);
         AppUi.addWrap(card, AppUi.text(this, "Coding Studio", 16, AppUi.TEXT, true), 4, this);
         AppUi.addWrap(card, AppUi.text(this,
-                "Python, JavaScript, TypeScript, C/C++, Java, Rust, SQL, R and more. Follow a frontend, backend, full-stack, data, systems, mobile or DevOps roadmap.",
+                "Python, JavaScript, TypeScript, HTML/CSS, PHP, C/C++, Java, Go, Rust, Swift, Dart, SQL, R and more. Six short lessons per track, code-editor exercises, debugging checkpoints, placement quiz and career roadmaps.",
                 11, AppUi.MUTED, false), 9, this);
         Button open = AppUi.button(this, "Open Coding Studio", true);
         open.setOnClickListener(view -> openCodingStudio());

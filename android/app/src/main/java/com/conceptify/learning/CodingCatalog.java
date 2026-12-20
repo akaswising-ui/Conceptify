@@ -555,6 +555,213 @@ final class CodingCatalog {
         return quote == 0 && stack.isEmpty();
     }
 
+    static final class QuickCheck {
+        final String question;
+        final String[] options;
+        final int answerIndex;
+        final String explanation;
+
+        QuickCheck(String question, String[] options, int answerIndex, String explanation) {
+            this.question = question;
+            this.options = options;
+            this.answerIndex = answerIndex;
+            this.explanation = explanation;
+        }
+    }
+
+    static int lessonCount() { return 6; }
+
+    static String lessonTitle(Track track, int lesson) {
+        if (lesson < 3) return track.lessonTitles[Math.max(0, lesson)];
+        if ("Web technology".equals(track.category)) {
+            return new String[]{"Forms & accessibility", "Responsive design checks", "Build a small web experience"}[lesson - 3];
+        }
+        if ("Data technology".equals(track.category)) {
+            return new String[]{"Data quality & filters", "Aggregation & validation", "Build a data report"}[lesson - 3];
+        }
+        if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) {
+            return new String[]{"Debug command workflows", "Test repeatable changes", "Build a reliable workflow"}[lesson - 3];
+        }
+        if ("AI & productivity".equals(track.category)) {
+            return new String[]{"Prompt constraints & examples", "Evaluate and improve output", "Design a complete prompt"}[lesson - 3];
+        }
+        if ("Core foundations".equals(track.category)) {
+            return new String[]{"Break down multi-step problems", "Check calculations & units", "Apply the concept"}[lesson - 3];
+        }
+        return new String[]{"Debugging & error handling", "Testing & edge cases", "Build a mini-project"}[lesson - 3];
+    }
+
+    static String lessonConcept(Track track, int lesson) {
+        if (lesson < 3) return track.concepts[Math.max(0, lesson)];
+        switch (lesson) {
+            case 3:
+                if ("Web technology".equals(track.category)) return "Check how people use the interface: labels, keyboard focus, layout breakpoints and browser feedback.";
+                if ("Data technology".equals(track.category)) return "Unexpected results often come from missing values, incorrect types or filters that do not match the question.";
+                if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) return "A useful debugging process reproduces the issue, reads the exact command output and changes one thing at a time.";
+                if ("AI & productivity".equals(track.category)) return "Constraints and examples reduce ambiguity. State the boundaries, audience and examples that define a good result.";
+                if ("Core foundations".equals(track.category)) return "Separate a multi-step problem into known values, a suitable rule, calculations and a final check.";
+                return "Reproduce the problem, read the first useful error and isolate one cause before changing code.";
+            case 4:
+                if ("Web technology".equals(track.category)) return "Test narrow and wide screens, keyboard operation, labels and readable contrast before calling a page finished.";
+                if ("Data technology".equals(track.category)) return "Check empty results, duplicates, missing values and boundary conditions before trusting a summary.";
+                if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) return "A repeatable workflow should be safe to run again and should verify its result.";
+                if ("AI & productivity".equals(track.category)) return "Evaluate output against explicit criteria, check factual claims and revise the prompt when the result misses its goal.";
+                if ("Core foundations".equals(track.category)) return "Use estimates, units and boundary values to find calculation errors before accepting a result.";
+                return "Tests compare actual behaviour with expected behaviour. Include normal inputs and edge cases.";
+            default:
+                if ("Web technology".equals(track.category)) return "Combine semantic structure, responsive styling and accessible controls into one small page.";
+                if ("Data technology".equals(track.category)) return "A useful report states the question, selects relevant data, applies a clear calculation and explains the result.";
+                if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) return "A small reliable workflow has clear steps, versioned configuration and a verification check.";
+                if ("AI & productivity".equals(track.category)) return "A complete prompt has a goal, relevant context, constraints, output format and an evaluation checklist.";
+                if ("Core foundations".equals(track.category)) return "A complete solution explains the assumptions, method, answer and a reasonableness check.";
+                return "A mini-project combines a clear goal, small reusable parts, tests and a short explanation.";
+        }
+    }
+
+    static String lessonTask(Track track, int lesson) {
+        if (lesson < 3) return track.tasks[Math.max(0, lesson)];
+        switch (lesson) {
+            case 3:
+                if ("Web technology".equals(track.category)) return "Review a form or page in " + track.name + ". Identify the accessibility or layout check that should happen first.";
+                if ("Data technology".equals(track.category)) return "A result from " + track.name + " looks wrong. Choose the first data-quality check before changing the calculation.";
+                if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) return "A " + track.name + " command or workflow fails. Choose a repeatable debugging step.";
+                if ("AI & productivity".equals(track.category)) return "Improve a prompt for " + track.name + " by making the task and its constraints specific.";
+                if ("Core foundations".equals(track.category)) return "Break a " + track.name + " problem into known values, an unknown and a check.";
+                return "A " + track.name + " program produces an unexpected result. Choose the best first debugging action.";
+            case 4:
+                if ("Web technology".equals(track.category)) return "Choose the most important test for a responsive and accessible " + track.name + " feature.";
+                if ("Data technology".equals(track.category)) return "Choose the edge case that should be checked before publishing a " + track.name + " result.";
+                if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) return "Choose a verification step that makes a " + track.name + " workflow safer to repeat.";
+                if ("AI & productivity".equals(track.category)) return "Select the best way to evaluate a response generated from a " + track.name + " prompt.";
+                if ("Core foundations".equals(track.category)) return "Choose a check that can reveal an error in a " + track.name + " calculation.";
+                return "Choose a useful test case for a small " + track.name + " function.";
+            default:
+                if ("Web technology".equals(track.category)) return "Plan a small " + track.name + " page using clear structure, responsive layout and accessible controls.";
+                if ("Data technology".equals(track.category)) return "Plan a small " + track.name + " report with a question, a filter, a summary and a validation step.";
+                if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) return "Plan a repeatable " + track.name + " workflow with version control and a final check.";
+                if ("AI & productivity".equals(track.category)) return "Design a complete prompt that another learner could reuse and evaluate.";
+                if ("Core foundations".equals(track.category)) return "Plan a small applied " + track.name + " problem and state how you will verify the result.";
+                return "Plan a small " + track.name + " project that uses the concepts from the first three lessons.";
+        }
+    }
+
+    static QuickCheck quickCheck(Track track, int lesson) {
+        if (lesson == 3) {
+            if ("Web technology".equals(track.category)) {
+                return new QuickCheck("Which change most improves an accessible form?",
+                        new String[]{"Remove all labels", "Associate each label with its input", "Use colour as the only signal", "Disable keyboard focus"},
+                        1, "A label connected to its input gives the control an accessible name and improves usability.");
+            }
+            if ("Data technology".equals(track.category)) {
+                return new QuickCheck("A data result is unexpectedly small. What should you inspect first?",
+                        new String[]{"Chart colour", "Filters, missing values and source types", "The app icon", "Random row deletion"},
+                        1, "Inspect the filter conditions and source data quality before changing the aggregation.");
+            }
+            if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) {
+                return new QuickCheck("A command fails in a workflow. What is the best first step?",
+                        new String[]{"Run random commands", "Read the exit code and error output", "Delete the repository", "Ignore the failure"},
+                        1, "The command output and exit status provide evidence for isolating the failure.");
+            }
+            if ("AI & productivity".equals(track.category)) {
+                return new QuickCheck("Which prompt instruction is most useful?",
+                        new String[]{"Be vague", "State the goal, audience and constraints", "Ask for anything", "Remove the output format"},
+                        1, "A clear goal, relevant context and explicit constraints make the task more precise.");
+            }
+            if ("Core foundations".equals(track.category)) {
+                return new QuickCheck("What should you write before choosing a formula?",
+                        new String[]{"Known values and the unknown", "A random answer", "Only the final unit", "An unrelated example"},
+                        0, "Identify the known values and the unknown quantity before selecting a rule.");
+            }
+            return new QuickCheck("What is the best first debugging action?",
+                    new String[]{"Change several lines at once", "Reproduce the issue and read the error", "Ignore the test", "Delete the project"},
+                    1, "Reproduce the issue and inspect the error before making one controlled change.");
+        }
+        if (lesson == 4) {
+            if ("Web technology".equals(track.category)) {
+                return new QuickCheck("Which test is important for a responsive page?",
+                        new String[]{"Check only one desktop width", "Test narrow screens and keyboard navigation", "Disable zoom", "Remove visible focus"},
+                        1, "Responsive pages should work at different widths and remain usable with a keyboard.");
+            }
+            if ("Data technology".equals(track.category)) {
+                return new QuickCheck("Which data edge case should a report check?",
+                        new String[]{"Missing or duplicated values", "Only the file name", "The wallpaper", "Button radius"},
+                        0, "Missing and duplicate values can change counts and averages, so they should be checked.");
+            }
+            if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) {
+                return new QuickCheck("How do you make a workflow safer to repeat?",
+                        new String[]{"Remove verification", "Check the working state and verify the result", "Hard-code a secret", "Run unreviewed changes"},
+                        1, "Inspect the working state before the operation and verify the outcome afterwards.");
+            }
+            if ("AI & productivity".equals(track.category)) {
+                return new QuickCheck("How should a generated response be evaluated?",
+                        new String[]{"Accept every claim", "Compare it with the goal and check facts", "Judge only by length", "Skip review"},
+                        1, "Evaluate relevance and factual accuracy against the prompt's stated goal.");
+            }
+            if ("Core foundations".equals(track.category)) {
+                return new QuickCheck("Which check can reveal a calculation error?",
+                        new String[]{"Estimate and verify units", "Ignore units", "Change the given values", "Round every value to zero"},
+                        0, "An estimate and a unit check help identify implausible results.");
+            }
+            return new QuickCheck("Which input is a useful edge case for a divide(a, b) function?",
+                    new String[]{"a = 4, b = 2", "b = 0", "a = 10, b = 5", "a = 8, b = 4"},
+                    1, "A zero divisor is an important edge case that should be handled deliberately.");
+        }
+        if ("Web technology".equals(track.category)) {
+            return new QuickCheck("What makes a small web project maintainable?",
+                    new String[]{"One huge unstructured file", "Semantic HTML, reusable styles and accessible controls", "Text embedded as images", "Fixed width on every screen"},
+                    1, "Clear structure, reusable styling and accessible controls make a page easier to improve.");
+        }
+        if ("Data technology".equals(track.category)) {
+            return new QuickCheck("Which sequence is a sound data-report workflow?",
+                    new String[]{"Guess, publish, delete", "Question, filter, summarise, validate", "Colour, crop, rename", "Aggregate without inspecting data"},
+                    1, "Start with the question, select relevant records, summarise and validate the result.");
+        }
+        if ("Developer tooling".equals(track.category) || "DevOps & cloud".equals(track.category)) {
+            return new QuickCheck("What should a repeatable workflow include?",
+                    new String[]{"Untracked manual steps", "Clear commands and a verification check", "A shared plaintext password", "No version history"},
+                    1, "Documented commands and a verification step help another developer reproduce the workflow.");
+        }
+        if ("AI & productivity".equals(track.category)) {
+            return new QuickCheck("Which set forms a useful prompt structure?",
+                    new String[]{"Goal, context, constraints, output format", "Only a greeting", "Unrelated facts", "No task statement"},
+                    0, "A clear goal, relevant context, constraints and output format provide a reusable structure.");
+        }
+        if ("Core foundations".equals(track.category)) {
+            return new QuickCheck("How should you validate a final answer?",
+                    new String[]{"Check assumptions, estimate and units", "Accept the first result", "Ignore the question", "Remove every unit"},
+                    0, "Check the assumptions, estimate and units to confirm the result is reasonable.");
+        }
+        return new QuickCheck("What is a good first step for a mini-project?",
+                new String[]{"Build everything at once", "Define a small goal and split it into testable parts", "Skip naming and tests", "Copy an unrelated project"},
+                1, "A small clear goal and testable parts make a project easier to build and debug.");
+    }
+
+    static String debugHelp(Track track, int lesson, String source) {
+        if (source == null || source.trim().isEmpty()) {
+            return "The editor is empty. Start with the example structure, then replace the sample values with your own solution.";
+        }
+        int safeLesson = Math.max(0, Math.min(lesson, 2));
+        String required = track.requiredTokens[safeLesson];
+        if (!source.contains(required)) {
+            return "The exercise checker cannot find this required part: " + required
+                    + "\n\n" + track.hints[safeLesson]
+                    + "\n\nCheck spelling and punctuation; programming keywords are case-sensitive in many languages.";
+        }
+        if (!balancedDelimiters(source)) {
+            return "The brackets or quotes do not balance. Match each opening parenthesis, brace or bracket with its closing pair, and close every string.";
+        }
+        if (("python".equals(track.id)) && source.contains(":") && source.contains("for ")
+                && !source.contains("\n ")) {
+            return "Python uses a colon at the end of a loop or function header. Indent the statements inside the block consistently.";
+        }
+        if (("java".equals(track.id) || "c".equals(track.id) || "cpp".equals(track.id))
+                && !source.contains("return")) {
+            return "Check the entry-point method and return path. Keep statements inside the correct braces.";
+        }
+        return track.hints[safeLesson]
+                + "\n\nNext: make one change, check the brackets and review the expected result.";
+    }
+
     static boolean validate(Track track, int lesson, String source) {
         if (track == null || source == null || source.trim().isEmpty()) return false;
         int safeLesson = Math.max(0, Math.min(lesson, 2));
