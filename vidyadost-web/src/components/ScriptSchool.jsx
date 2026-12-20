@@ -1,0 +1,255 @@
+import { useMemo, useState } from 'react';
+import { ArrowLeft, BookOpen, Check, CheckCircle2, Languages, PencilLine, Search, Volume2, X } from 'lucide-react';
+import { getScriptCurriculum } from '../languages/scriptSchoolData.js';
+import './ScriptSchool.css';
+
+function normalize(value) {
+  return String(value ?? '').normalize('NFC').trim().toLocaleLowerCase();
+}
+
+function getGlyph(item) {
+  if (typeof item === 'string') return item;
+  return item?.glyph || item?.character || String(item ?? '');
+}
+
+export default function ScriptSchool({
+  track,
+  seed,
+  courseState,
+  onBack,
+  onCompleteCharacter,
+  onCompleteWord
+}) {
+  const curriculum = getScriptCurriculum(track.id);
+  const [tab, setTab] = useState('characters');
+  const [activeGroup, setActiveGroup] = useState(0);
+  const [selectedGlyph, setSelectedGlyph] = useState('');
+  const [characterAnswer, setCharacterAnswer] = useState('');
+  const [characterFeedback, setCharacterFeedback] = useState('');
+  const [selectedWord, setSelectedWord] = useState(null);
+  const [wordAnswer, setWordAnswer] = useState('');
+  const [wordFeedback, setWordFeedback] = useState('');
+  const [query, setQuery] = useState('');
+  const [audioMessage, setAudioMessage] = useState('');
+
+  const groups = curriculum.groups || [];
+  const allCharacters = useMemo(
+    () => groups.flatMap((group) => group.items.map((item) => ({
+      glyph: getGlyph(item),
+      group: group.title,
+      key: group.title + ':' + getGlyph(item)
+    }))),
+    [groups]
+  );
+  const visibleCharacters = useMemo(() => {
+    const group = groups[activeGroup];
+    if (!group) return [];
+    const term = normalize(query);
+    return group.items.map((item) => {
+      const glyph = getGlyph(item);
+      return { glyph, key: group.title + ':' + glyph, group: group.title };
+    }).filter((item) => !term || normalize(item.glyph).includes(term));
+  }, [groups, activeGroup, query]);
+
+  const completedCharacters = Array.isArray(courseState?.completedCharacters) ? courseState.completedCharacters : [];
+  const completedWords = Array.isArray(courseState?.completedWords) ? courseState.completedWords : [];
+  const words = useMemo(() => {
+    const entries = (seed?.phrases || []).map((item, index) => ({
+      native: item.native,
+      roman: item.roman,
+      meaning: item.meaning,
+      key: 'phrase:' + item.native,
+      type: 'Word and phrase pack',
+      index
+    }));
+    if (seed?.sentence?.native) {
+      entries.push({
+        native: seed.sentence.native,
+        roman: seed.sentence.roman,
+        meaning: seed.sentence.meaning,
+        key: 'sentence:' + seed.sentence.native,
+        type: 'Sentence practice',
+        index: entries.length
+      });
+    }
+    return entries;
+  }, [seed]);
+  const filteredWords = useMemo(() => {
+    const term = normalize(query);
+    return words.filter((item) => !term || [item.native, item.roman, item.meaning].some((value) => normalize(value).includes(term)));
+  }, [words, query]);
+  const selectedCharacter = allCharacters.find((item) => item.glyph === selectedGlyph) || null;
+  const selectedWordEntry = words.find((item) => item.key === selectedWord) || null;
+  const totalCharacterCount = allCharacters.length;
+  const characterPercent = totalCharacterCount ? Math.round(completedCharacters.length / totalCharacterCount * 100) : 0;
+  const wordPercent = words.length ? Math.round(completedWords.length / words.length * 100) : 0;
+
+  const playAudio = (value) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+      setAudioMessage('Text-to-speech is not available on this device or browser.');
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(value);
+      utterance.lang = seed?.locale || 'en-US';
+      utterance.rate = 0.78;
+      utterance.onerror = () => setAudioMessage('The installed voice cannot read this script on this device.');
+      window.speechSynthesis.speak(utterance);
+      setAudioMessage('Playing with the device voice. Voice quality depends on installed language voices.');
+    } catch {
+      setAudioMessage('Audio playback could not be started.');
+    }
+  };
+
+  const selectCharacter = (glyph) => {
+    setSelectedGlyph(glyph);
+    setCharacterAnswer('');
+    setCharacterFeedback('');
+    setAudioMessage('');
+  };
+
+  const markCharacter = (character) => {
+    if (!character || completedCharacters.includes(character.key)) return;
+    onCompleteCharacter?.(character);
+    setCharacterFeedback('Character added to your learned list. Keep reviewing it in later practice.');
+  };
+
+  const checkCharacter = () => {
+    if (!selectedCharacter) return;
+    if (normalize(characterAnswer) === normalize(selectedCharacter.glyph)) {
+      markCharacter(selectedCharacter);
+      setCharacterFeedback('Correct. You entered the character shown.');
+    } else {
+      setCharacterFeedback('Not quite. Compare the shape, then try typing it again.');
+    }
+  };
+
+  const selectWordEntry = (word) => {
+    setSelectedWord(word.key);
+    setWordAnswer('');
+    setWordFeedback('');
+    setAudioMessage('');
+  };
+
+  const checkWord = () => {
+    if (!selectedWordEntry) return;
+    if (normalize(wordAnswer) === normalize(selectedWordEntry.native)) {
+      if (!completedWords.includes(selectedWordEntry.key)) onCompleteWord?.(selectedWordEntry);
+      setWordFeedback('Correct. This word or phrase is now in your learned list.');
+    } else {
+      setWordFeedback('That does not match the target yet. Check the native spelling and try again.');
+    }
+  };
+
+  const changeTab = (next) => {
+    setTab(next);
+    setQuery('');
+    setAudioMessage('');
+  };
+
+  return (
+    <div className="script-school page-stack">
+      <div className="ls-topline">
+        <button type="button" className="back-button" onClick={onBack}><ArrowLeft size={15} /> Course path</button>
+        <span className="engine-label"><Languages size={13} /> SCRIPT SCHOOL</span>
+      </div>
+
+      <section className="ss-hero panel">
+        <div className="ss-hero-mark"><span>{track.native}</span></div>
+        <span className="eyebrow">{track.name.toUpperCase()} · WRITING SYSTEM</span>
+        <h2>Learn how to read and write.</h2>
+        <p>{curriculum.scriptName} · {curriculum.scriptType}</p>
+        <p className="ss-description">{curriculum.note}</p>
+        <div className="ss-progress-grid">
+          <div><strong>{completedCharacters.length}/{totalCharacterCount}</strong><span>CHARACTERS LEARNED</span><div className="ss-progress-track"><i style={{ width: characterPercent + '%' }} /></div></div>
+          <div><strong>{completedWords.length}/{words.length}</strong><span>WORDS PRACTISED</span><div className="ss-progress-track"><i style={{ width: wordPercent + '%' }} /></div></div>
+        </div>
+      </section>
+
+      <div className="ss-tabs" role="tablist" aria-label="Script learning sections">
+        <button type="button" className={tab === 'characters' ? 'active' : ''} onClick={() => changeTab('characters')}><PencilLine size={15} /> Characters</button>
+        <button type="button" className={tab === 'words' ? 'active' : ''} onClick={() => changeTab('words')}><BookOpen size={15} /> Words & phrases</button>
+      </div>
+
+      {tab === 'characters' ? (
+        <>
+          <section className="ss-section-head">
+            <div><span className="eyebrow">CHARACTER INVENTORY</span><h3>Study every item in this starter script set</h3></div>
+            <span className="ss-count">{totalCharacterCount} items</span>
+          </section>
+          <div className="ss-group-tabs" aria-label="Character groups">
+            {groups.map((group, index) => (
+              <button type="button" key={group.title} className={activeGroup === index ? 'active' : ''} onClick={() => { setActiveGroup(index); setSelectedGlyph(''); setCharacterAnswer(''); setCharacterFeedback(''); }}>
+                {group.title}
+              </button>
+            ))}
+          </div>
+          <label className="ss-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a character…" aria-label="Find a character" /><span>{visibleCharacters.length}</span></label>
+          <div className="ss-character-grid" dir={curriculum.direction || 'ltr'}>
+            {visibleCharacters.map((item) => {
+              const learned = completedCharacters.includes(item.key);
+              return (
+                <button type="button" key={item.key} className={'ss-character-card' + (selectedGlyph === item.glyph ? ' selected' : '') + (learned ? ' learned' : '')} onClick={() => selectCharacter(item.glyph)} aria-label={'Study ' + item.glyph}>
+                  <strong>{item.glyph}</strong>
+                  <small>{learned ? 'LEARNED' : 'STUDY'}</small>
+                  {learned && <CheckCircle2 size={13} />}
+                </button>
+              );
+            })}
+          </div>
+          {visibleCharacters.length === 0 && <div className="ss-empty">No matching character in this group.</div>}
+
+          {selectedCharacter && (
+            <section className="ss-practice panel" dir={curriculum.direction || 'ltr'}>
+              <div className="ss-practice-top"><div><span className="eyebrow">CHARACTER PRACTICE</span><h3>{selectedCharacter.group}</h3></div><button type="button" className="ss-close" aria-label="Close character practice" onClick={() => setSelectedGlyph('')}><X size={16} /></button></div>
+              <div className="ss-glyph-stage"><strong>{selectedCharacter.glyph}</strong><button type="button" onClick={() => playAudio(selectedCharacter.glyph)}><Volume2 size={15} /> Hear character</button></div>
+              <label className="ss-input-label" htmlFor="ss-character-answer">Type the character you see</label>
+              <input id="ss-character-answer" className="ss-answer-input" value={characterAnswer} onChange={(event) => setCharacterAnswer(event.target.value)} placeholder="Enter character" autoComplete="off" />
+              <div className="ss-practice-actions">
+                <button type="button" className="ss-check-button" onClick={checkCharacter} disabled={!characterAnswer.trim()}><Check size={15} /> Check</button>
+                <button type="button" className="ss-learn-button" onClick={() => markCharacter(selectedCharacter)} disabled={completedCharacters.includes(selectedCharacter.key)}>{completedCharacters.includes(selectedCharacter.key) ? 'Already learned' : 'I recognise this'}</button>
+              </div>
+              {characterFeedback && <p className="ss-feedback">{characterFeedback}</p>}
+            </section>
+          )}
+        </>
+      ) : (
+        <>
+          <section className="ss-section-head">
+            <div><span className="eyebrow">VOCABULARY BUILDER</span><h3>Learn words in {track.name}</h3></div>
+            <span className="ss-count">{words.length} starter items</span>
+          </section>
+          <label className="ss-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search native word or meaning…" aria-label="Search vocabulary" /><span>{filteredWords.length}</span></label>
+          <div className="ss-word-list">
+            {filteredWords.map((word) => {
+              const learned = completedWords.includes(word.key);
+              return (
+                <button type="button" key={word.key} className={'ss-word-card' + (selectedWord === word.key ? ' selected' : '')} onClick={() => selectWordEntry(word)}>
+                  <span className="ss-word-main"><strong dir={curriculum.direction || 'auto'}>{word.native}</strong><small>{word.roman}</small></span>
+                  <span className="ss-word-meaning">{word.meaning}</span>
+                  <span className="ss-word-status">{learned ? <CheckCircle2 size={15} /> : <ArrowLeft size={15} />}</span>
+                </button>
+              );
+            })}
+            {filteredWords.length === 0 && <div className="ss-empty">No matching vocabulary item found.</div>}
+          </div>
+          {selectedWordEntry && (
+            <section className="ss-practice panel">
+              <div className="ss-practice-top"><div><span className="eyebrow">WRITE THE WORD</span><h3>{selectedWordEntry.meaning}</h3></div><button type="button" className="ss-close" aria-label="Close word practice" onClick={() => setSelectedWord(null)}><X size={16} /></button></div>
+              <div className="ss-glyph-stage"><strong dir={curriculum.direction || 'auto'}>{selectedWordEntry.native}</strong><button type="button" onClick={() => playAudio(selectedWordEntry.native)}><Volume2 size={15} /> Hear word</button></div>
+              <p className="ss-word-rom">{selectedWordEntry.roman}</p>
+              <label className="ss-input-label" htmlFor="ss-word-answer">Type the native word or phrase</label>
+              <input id="ss-word-answer" className="ss-answer-input" dir={curriculum.direction || 'auto'} value={wordAnswer} onChange={(event) => setWordAnswer(event.target.value)} placeholder="Type it here" autoComplete="off" />
+              <button type="button" className="ss-check-button full" onClick={checkWord} disabled={!wordAnswer.trim()}><Check size={15} /> Check word</button>
+              {wordFeedback && <p className="ss-feedback">{wordFeedback}</p>}
+            </section>
+          )}
+        </>
+      )}
+
+      {audioMessage && <p className="ss-audio-message">{audioMessage}</p>}
+      <p className="ss-boundary-note">This is the course’s current reviewed starter inventory, not an exhaustive dictionary. Alphabetic and syllabic scripts have structured character sets; Chinese Hanzi and Japanese Kanji are open-ended and are expanded through level-based character packs. Full dictionary coverage requires additional curated vocabulary data.</p>
+    </div>
+  );
+}
