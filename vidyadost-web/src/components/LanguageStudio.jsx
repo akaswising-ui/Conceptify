@@ -222,6 +222,8 @@ export default function LanguageStudio({
   const [catalogQuery, setCatalogQuery] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState(initialLanguage);
   const [lessonIndex, setLessonIndex] = useState(0);
+  const [exerciseStep, setExerciseStep] = useState(0);
+  const [reviewUpdates, setReviewUpdates] = useState({});
   const [challengeMode, setChallengeMode] = useState(false);
   const [answer, setAnswer] = useState('');
   const [typedAnswer, setTypedAnswer] = useState('');
@@ -237,8 +239,13 @@ export default function LanguageStudio({
   const courseState = getCourseState(learning, selectedLanguage);
   const completedLessons = Array.isArray(courseState.completedLessons) ? courseState.completedLessons : [];
   const completedCount = completedLessons.length;
-  const currentLesson = lessonDefinitions[lessonIndex];
-  const phrase = seed.phrases[lessonIndex % seed.phrases.length];
+  const totalLessonCount = languageLessons.length;
+  const currentLesson = languageLessons[lessonIndex];
+  const vocabularyEntries = useMemo(() => getVocabularyEntries(seed, courseState), [seed, courseState.importedWords]);
+  const exerciseQueue = useMemo(() => buildLessonExercises(seed, courseState, lessonIndex), [seed, courseState, lessonIndex]);
+  const activeExercise = exerciseQueue[exerciseStep] || exerciseQueue[0] || { mode: 'choice', phrase: vocabularyEntries[0] };
+  const phrase = activeExercise.phrase;
+  const currentMode = activeExercise.mode;
   const today = localDayKey();
   const dailyChallengeDone = courseState.dailyChallengeDate === today;
   const weeklyXp = (learning?.activityLog || []).filter((entry) => entry.kind === 'language' && Date.now() - new Date(entry.completedAt).getTime() <= 7 * 24 * 60 * 60 * 1000).reduce((total, entry) => total + (Number(entry.points) || 0), 0);
@@ -247,6 +254,8 @@ export default function LanguageStudio({
   const scriptCharacterCount = scriptCurriculum.groups.reduce((total, group) => total + group.items.length, 0);
   const completedCharacters = Array.isArray(courseState.completedCharacters) ? courseState.completedCharacters : [];
   const completedWords = Array.isArray(courseState.completedWords) ? courseState.completedWords : [];
+  const reviewDueCount = Object.values(courseState.reviewSchedule || {}).filter((item) => Number(item?.dueAt || 0) <= Date.now()).length;
+  const options = useMemo(() => buildOptions(vocabularyEntries, phrase, currentMode), [vocabularyEntries, phrase, currentMode]);
 
   const resetExercise = () => {
     setAnswer('');
@@ -255,6 +264,15 @@ export default function LanguageStudio({
     setTranscript('');
     setSpeechStatus('');
     lessonStartedAt.current = Date.now();
+  };
+
+  const beginLesson = (index, isChallenge = false) => {
+    setLessonIndex(index);
+    setExerciseStep(0);
+    setReviewUpdates({});
+    setChallengeMode(isChallenge);
+    resetExercise();
+    setView('lesson');
   };
 
   const saveCourseState = (patch) => {
