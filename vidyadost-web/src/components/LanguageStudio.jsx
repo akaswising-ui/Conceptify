@@ -207,7 +207,7 @@ function getCourseState(learning, languageId) {
   const state = value && typeof value === 'object' ? value : { completedLessons: [], dailyChallengeDate: null, bestScore: 0 };
   const legacyMap = {
     vocabulary: 'hello-goodbye', grammar: 'polite-words', listening: 'names', reading: 'yes-no',
-    writing: 'people', speaking: 'family', pronunciation: 'listening-review', review: 'reading-review'
+    writing: 'food-drink', speaking: 'places', pronunciation: 'pronouns', review: 'everyday-verbs'
   };
   const migrated = Array.isArray(state.completedLessons) ? state.completedLessons.map((id) => legacyMap[id] || id) : [];
   return { ...state, completedLessons: [...new Set(migrated)] };
