@@ -94,7 +94,7 @@ export default function App() {
       const languageProgress = { ...(previous.languageProgress || {}) };
       const codingProgress = { ...(previous.codingProgress || {}) };
       if (kind === 'language' && Object.prototype.hasOwnProperty.call(languageProgress, selectedCourse)) {
-        languageProgress[selectedCourse] = Math.min(100, languageProgress[selectedCourse] + 10);
+        languageProgress[selectedCourse] = Math.min(100, languageProgress[selectedCourse] + (Number.isFinite(details.progressDelta) ? details.progressDelta : 10));
         if (selectedCourse === 'chinese') courseProgress.chinese = Math.min(100, courseProgress.chinese + 10);
       } else if (kind === 'coding') {
         codingProgress[selectedCourse] = Math.min(100, (codingProgress[selectedCourse] || 0) + 20);
@@ -214,7 +214,7 @@ export default function App() {
         <main className="page-content" key={activeTab}>
           {activeTab === 'home' && <HomeDost learning={learning} t={t} onSend={sendChat} onBeginSession={() => setShowSessionPlanner(true)} onOpenCourses={() => setActiveTab('courses')} onOpenNotifications={() => setUtilityMode('notifications')} />}
           {activeTab === 'analysis' && <SkillAnalysis learning={learning} />}
-          {activeTab === 'courses' && <CoursesHub learning={learning} initialMode={courseMode} onModeHandled={() => setCourseMode('overview')} onRecordActivity={recordActivity} onIncorrect={recordIncorrect} onLoseHeart={loseHeart} onRestoreHearts={restoreHearts} onSaveProject={(track, code) => setLearning((previous) => ({ ...previous, savedProjects: { ...(previous.savedProjects || {}), [track]: { code, savedAt: new Date().toISOString() } } }))} />}
+          {activeTab === 'courses' && <CoursesHub learning={learning} initialMode={courseMode} onModeHandled={() => setCourseMode('overview')} onRecordActivity={recordActivity} onIncorrect={recordIncorrect} onLoseHeart={loseHeart} onRestoreHearts={restoreHearts} onSaveCourseState={(languageId, courseState) => setLearning((previous) => ({ ...previous, languageCourseState: { ...(previous.languageCourseState || {}), [languageId]: courseState } }))} onSaveProject={(track, code) => setLearning((previous) => ({ ...previous, savedProjects: { ...(previous.savedProjects || {}), [track]: { code, savedAt: new Date().toISOString() } } }))} />}
           {activeTab === 'profile' && <ProfilePage learning={learning} t={t} onUpdate={updateLearning} onExport={exportData} onImport={importData} onDeleteData={deleteData} />}
         </main>
 
