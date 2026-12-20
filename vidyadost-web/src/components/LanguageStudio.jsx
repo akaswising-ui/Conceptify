@@ -403,7 +403,7 @@ export default function LanguageStudio({
             return (
               <button type="button" key={item.id} className={'ls-course-card ' + (item.tone || 'blue')} onClick={() => { setSelectedLanguage(item.id); setView('roadmap'); }}>
                 <span className="ls-native">{item.native}</span>
-                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.level || 'Starter'} · {item.description}</small><em>{done}/8 lessons complete</em></span>
+                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.level || 'Starter'} · {item.description} · Script School</small><em>{done}/8 lessons complete</em></span>
                 <ArrowRight size={16} />
               </button>
             );
