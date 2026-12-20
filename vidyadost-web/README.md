@@ -28,6 +28,8 @@ Create a production build with `npm run build`; Vite writes the output to `dist/
 - IndexedDB persistence with a localStorage fallback and JSON export/import controls.
 - PWA shell caching for repeat visits and basic offline navigation after the app has been loaded once.
 
+- **Script School for all 40 language courses**: each course has a writing-system curriculum with character groups (alphabet/letter variants, abugida vowels and consonants, abjad letters and marks, kana/jamo, or beginner Hanzi decks), searchable character cards, device text-to-speech, native-script typing checks, and locally persisted character mastery. The Words & Phrases section practises each course's current localized phrase/sentence starter pack, saves vocabulary mastery, and accepts future `seed.words` packs with IDs, romanization, meaning and category. Alphabet cards display uppercase and lowercase forms where applicable. Chinese Hanzi and Japanese Kanji are open-ended sets; the shipped data is explicitly a beginner deck, not every character. Starter vocabulary is not a complete dictionary; full coverage requires curated, licensed and reviewed lexicon packs.
+
 ## Honest service boundaries
 
 - AI Dost is a **local deterministic study helper** in this build. No remote generative-AI model, hosted inference endpoint, cloud account service or cloud sync is configured. It must not be treated as a general-purpose AI model.
