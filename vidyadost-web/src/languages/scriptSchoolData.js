@@ -33,12 +33,12 @@ const bengali = {
   signs: splitChars('ািীুূৃেৈোৌংঃঁ্')
 };
 const gujarati = {
-  vowels: splitChars('અઆઇઈઉઊઋએઐઓઔ'),
+  vowels: splitChars('અઆઇઈઉઊઋએઐઓઔઍઑ'),
   consonants: splitChars('કખગઘઙચછજઝઞટઠડઢણતથદધનપફબભમયરલવશષસહળ'),
   signs: splitChars('ાિીુૂૃેૈોૌંઃઁ્')
 };
 const telugu = {
-  vowels: splitChars('అఆఇఈఉఊఋౠఎఏఐఒఓఔ'),
+  vowels: splitChars('అఆఇఈఉఊఋౠఌౡఎఏఐఒఓఔ'),
   consonants: splitChars('కఖగఘఙచఛజఝఞటఠడఢణతథదధనపఫబభమయరలవశషసహళక్షఱ'),
   signs: splitChars('ాిీుూృౄెేైొోౌంః్')
 };
@@ -137,7 +137,8 @@ const scriptCurricula = {
     groups: [
       { title: 'Hiragana (ひらがな)', items: hiragana },
       { title: 'Katakana (カタカナ)', items: katakana },
-      { title: 'Voiced and combination marks', items: splitChars('がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽっゃゅょー') }
+      { title: 'Voiced and combination marks', items: splitChars('がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽっゃゅょー') },
+      { title: 'Beginner Kanji deck', items: splitChars('日月火水木金土山川人大大小中学先生本語年時') }
     ]
   },
   korean: {
@@ -148,7 +149,8 @@ const scriptCurricula = {
     groups: [
       { title: 'Basic consonants (자음)', items: hangulConsonants },
       { title: 'Basic vowels (모음)', items: hangulVowels },
-      { title: 'Common final consonant clusters', items: splitChars('ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ') }
+      { title: 'Common final consonant clusters', items: splitChars('ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ') },
+      { title: 'Common Hangul syllable blocks', items: splitChars('가나다라마바사아자차카타파하강한글한국어') }
     ]
   },
   chinese: {
