@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, BrainCircuit, Code2, GraduationCap, Languages, Sparkles } from 'lucide-react';
 import { featuredCourses, languageTracks } from '../data.js';
-import LanguageDrill from '../components/LanguageDrill.jsx';
+import LanguageStudio from '../components/LanguageStudio.jsx';
 import CodeLab from '../components/CodeLab.jsx';
 import SchoolHub from '../components/SchoolHub.jsx';
 import AICourse from '../components/AICourse.jsx';
@@ -9,12 +9,12 @@ import CourseDetail from '../components/CourseDetail.jsx';
 import './CoursesHub.css';
 
 const modules = [
-  { id: 'language', title: 'Language Studio', subtitle: 'Daily words, bite-sized drills and streaks.', detail: '7 language paths', icon: Languages, tone: 'violet' },
+  { id: 'language', title: 'Language Studio', subtitle: 'Daily words, bite-sized drills and streaks.', detail: '13 language paths', icon: Languages, tone: 'violet' },
   { id: 'coding', title: 'Interactive Code Lab', subtitle: 'Write code, run guided checks and improve.', detail: '5 coding tracks', icon: Code2, tone: 'green' },
   { id: 'boards', title: 'Indian School Boards', subtitle: 'Notes, formulas, MCQs and revision sets.', detail: 'Class 6–12', icon: GraduationCap, tone: 'blue' }
 ];
 
-export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts, onSaveProject }) {
+export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts, onSaveProject, onSaveCourseState }) {
   const [mode, setMode] = useState('overview');
   const [selectedLanguage, setSelectedLanguage] = useState('chinese');
   const [selectedCourse, setSelectedCourse] = useState('ai');
@@ -50,32 +50,18 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
     return <AICourse onBack={backToOverview} onComplete={(details) => onRecordActivity('course', 'ai', details)} onIncorrect={() => onIncorrect('course')} />;
   }
 
-  if (mode === 'language') {
+  if (mode === 'language' || mode === 'language-drill') {
     return (
-      <div className="page-stack">
-        <div className="activity-topline"><button type="button" className="back-button" onClick={backToOverview}>← All learning paths</button><span className="engine-label"><Languages size={13} /> LANGUAGE ENGINE</span></div>
-        <section className="activity-heading compact-heading"><span className="eyebrow">DAILY LANGUAGE PRACTICE</span><h2>Choose a language.</h2><p>Short lessons with instant feedback and XP rewards.</p></section>
-        <div className="language-track-grid">
-          {languageTracks.map((track) => (
-            <button type="button" key={track.id} className={'language-track-card ' + track.tone + (selectedLanguage === track.id ? ' chosen' : '')} onClick={() => setSelectedLanguage(track.id)}>
-              <span className="language-native">{track.native}</span><span className="language-track-copy"><strong>{track.name}</strong><small>{track.level} · {track.description}</small></span><span className="track-arrow">›</span>
-            </button>
-          ))}
-        </div>
-        <button type="button" className="primary-button full-button" onClick={() => setMode('language-drill')}>Start {languageTracks.find((item) => item.id === selectedLanguage)?.name} drill <ArrowRight size={16} /></button>
-      </div>
-    );
-  }
-
-  if (mode === 'language-drill') {
-    return (
-      <LanguageDrill
-        languageId={selectedLanguage}
+      <LanguageStudio
+        learning={learning}
+        initialLanguage={selectedLanguage}
+        startInCourse={mode === 'language-drill'}
         hearts={learning.hearts}
-        onBack={() => setMode('language')}
-        onComplete={(details) => onRecordActivity('language', selectedLanguage, details)}
+        onBack={backToOverview}
+        onComplete={(details) => onRecordActivity('language', details.courseId || selectedLanguage, details)}
         onLoseHeart={onLoseHeart}
         onRestoreHearts={onRestoreHearts}
+        onSaveCourseState={onSaveCourseState}
       />
     );
   }
