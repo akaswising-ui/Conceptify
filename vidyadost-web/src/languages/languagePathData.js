@@ -2,24 +2,22 @@ export const languageCourseUnits = [
   {
     id: 'first-steps',
     title: 'First steps',
-    subtitle: 'Get comfortable with greetings, names and everyday basics.',
+    subtitle: 'Learn greetings, polite expressions and introductions.',
     sections: [
       {
         id: 'greetings',
-        title: 'Greetings',
-        subtitle: 'Meet, greet and say goodbye.',
+        title: 'Greetings and politeness',
+        subtitle: 'Say hello, goodbye, please and thank you.',
         chapters: [
-          { id: 'hello-goodbye', title: 'Hello and goodbye', subtitle: 'Recognise and say a first greeting.', focus: 'greetings' },
-          { id: 'polite-words', title: 'Please and thank you', subtitle: 'Use polite everyday expressions.', focus: 'politeness' }
+          { id: 'hello-goodbye', title: 'Hello, goodbye and polite words', subtitle: 'Recognise greetings and choose a polite response.', focus: 'greetings' }
         ]
       },
       {
         id: 'introductions',
         title: 'Introductions',
-        subtitle: 'Share simple information.',
+        subtitle: 'Share simple details and understand short replies.',
         chapters: [
-          { id: 'names', title: 'Names and introductions', subtitle: 'Say your name and meet someone.', focus: 'introductions' },
-          { id: 'yes-no', title: 'Yes, no and simple answers', subtitle: 'Understand short replies.', focus: 'answers' }
+          { id: 'names', title: 'Names, introductions and replies', subtitle: 'Introduce yourself and practise yes-or-no answers.', focus: 'introductions' }
         ]
       }
     ]
@@ -27,24 +25,22 @@ export const languageCourseUnits = [
   {
     id: 'daily-life',
     title: 'Daily life',
-    subtitle: 'Practise useful language for people, food and places.',
+    subtitle: 'Talk about people, family, food and familiar places.',
     sections: [
       {
         id: 'people',
         title: 'People and family',
-        subtitle: 'Talk about people around you.',
+        subtitle: 'Describe people and the relationships around you.',
         chapters: [
-          { id: 'people', title: 'People', subtitle: 'Learn words for people.', focus: 'people' },
-          { id: 'family', title: 'Family and friends', subtitle: 'Talk about family and friends.', focus: 'family' }
+          { id: 'people', title: 'People, family and friends', subtitle: 'Build vocabulary for people close to you.', focus: 'people' }
         ]
       },
       {
         id: 'food-places',
         title: 'Food and places',
-        subtitle: 'Build a useful everyday vocabulary.',
+        subtitle: 'Use everyday words for meals, drinks and locations.',
         chapters: [
-          { id: 'food-drink', title: 'Food and drink', subtitle: 'Recognise common food and drink words.', focus: 'food' },
-          { id: 'places', title: 'Places around you', subtitle: 'Name familiar places.', focus: 'places' }
+          { id: 'food-drink', title: 'Food, drink and places', subtitle: 'Recognise useful words for food and nearby places.', focus: 'food' }
         ]
       }
     ]
@@ -52,24 +48,22 @@ export const languageCourseUnits = [
   {
     id: 'build-sentences',
     title: 'Build sentences',
-    subtitle: 'Move from individual words to clear sentences.',
+    subtitle: 'Move from individual words to useful sentence patterns.',
     sections: [
       {
         id: 'sentence-basics',
         title: 'Sentence basics',
-        subtitle: 'Understand how simple sentences work.',
+        subtitle: 'Use pronouns and common verbs together.',
         chapters: [
-          { id: 'pronouns', title: 'Pronouns', subtitle: 'I, you, we and they.', focus: 'pronouns' },
-          { id: 'everyday-verbs', title: 'Everyday verbs', subtitle: 'Use common actions in context.', focus: 'verbs' }
+          { id: 'pronouns', title: 'Pronouns and everyday actions', subtitle: 'Build short sentences about yourself and other people.', focus: 'pronouns' }
         ]
       },
       {
         id: 'questions',
         title: 'Questions and meaning',
-        subtitle: 'Ask, answer and correct a sentence.',
+        subtitle: 'Ask simple questions and put words in order.',
         chapters: [
-          { id: 'questions', title: 'Ask a question', subtitle: 'Understand simple question patterns.', focus: 'questions' },
-          { id: 'sentence-order', title: 'Put a sentence together', subtitle: 'Build a correct short sentence.', focus: 'word-order' }
+          { id: 'questions', title: 'Questions and word order', subtitle: 'Ask, answer and arrange a clear sentence.', focus: 'questions' }
         ]
       }
     ]
@@ -77,45 +71,27 @@ export const languageCourseUnits = [
   {
     id: 'use-the-language',
     title: 'Use the language',
-    subtitle: 'Bring reading, listening, writing and speaking together.',
+    subtitle: 'Combine listening, reading, writing and speaking.',
     sections: [
       {
         id: 'understand',
         title: 'Understand',
-        subtitle: 'Read and listen to short messages.',
+        subtitle: 'Read and listen to short everyday messages.',
         chapters: [
-          { id: 'listening-review', title: 'Listen and remember', subtitle: 'Review familiar words by listening.', focus: 'listening' },
-          { id: 'reading-review', title: 'Read a short message', subtitle: 'Recognise familiar words in context.', focus: 'reading' }
+          { id: 'listening-review', title: 'Listening and reading review', subtitle: 'Recognise familiar phrases in spoken and written form.', focus: 'listening' }
         ]
       },
       {
         id: 'communicate',
         title: 'Communicate',
-        subtitle: 'Write and say a useful response.',
+        subtitle: 'Write a response and say it aloud.',
         chapters: [
-          { id: 'write-a-reply', title: 'Write a reply', subtitle: 'Type a short native-language answer.', focus: 'writing' },
-          { id: 'speak-review', title: 'Speak and review', subtitle: 'Say a phrase and revisit earlier words.', focus: 'speaking' }
+          { id: 'write-a-reply', title: 'Write and speak a reply', subtitle: 'Produce a short response using the target language.', focus: 'writing' }
         ]
       }
     ]
   }
 ];
-
-export const languageLessons = languageCourseUnits.flatMap((unit, unitIndex) =>
-  unit.sections.flatMap((section, sectionIndex) =>
-    section.chapters.map((chapter, chapterIndex) => ({
-      ...chapter,
-      sectionId: section.id,
-      sectionTitle: section.title,
-      unitId: unit.id,
-      unitTitle: unit.title,
-      unit: unitIndex,
-      section: sectionIndex,
-      chapter: chapterIndex,
-      mode: ['choice', 'grammar', 'listening', 'reading', 'writing', 'speaking'][chapterIndex % 6]
-    }))
-  )
-);
 
 export const exerciseSequence = [
   { id: 'recognise', mode: 'choice', label: 'Recognise the meaning' },
@@ -125,3 +101,18 @@ export const exerciseSequence = [
   { id: 'write', mode: 'writing', label: 'Write from memory' },
   { id: 'speak', mode: 'speaking', label: 'Say it aloud' }
 ];
+
+export const languageLessons = languageCourseUnits.flatMap((unit, unitIndex) =>
+  unit.sections.flatMap((section, sectionIndex) =>
+    section.chapters.map((chapter) => ({
+      ...chapter,
+      sectionId: section.id,
+      sectionTitle: section.title,
+      unitId: unit.id,
+      unitTitle: unit.title,
+      unit: unitIndex,
+      section: sectionIndex,
+      mode: exerciseSequence[(unitIndex * 2 + sectionIndex) % exerciseSequence.length].mode
+    }))
+  )
+);

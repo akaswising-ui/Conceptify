@@ -8,6 +8,7 @@ import { extendedLanguageSeeds } from '../languages/extendedCatalog.js';
 import { exerciseSequence, languageCourseUnits, languageLessons } from '../languages/languagePathData.js';
 import ScriptSchool from './ScriptSchool.jsx';
 import { getScriptCurriculum } from '../languages/scriptSchoolData.js';
+import { createStarterLessonPack, isStarterLessonPackLanguage } from '../languages/starterLessonPacks.js';
 import './LanguageStudio.css';
 
 const seeds = {
@@ -206,8 +207,11 @@ function getCourseState(learning, languageId) {
   const value = learning?.languageCourseState?.[languageId];
   const state = value && typeof value === 'object' ? value : { completedLessons: [], dailyChallengeDate: null, bestScore: 0 };
   const legacyMap = {
-    vocabulary: 'hello-goodbye', grammar: 'polite-words', listening: 'names', reading: 'yes-no',
-    writing: 'food-drink', speaking: 'places', pronunciation: 'pronouns', review: 'everyday-verbs'
+    vocabulary: 'hello-goodbye', grammar: 'hello-goodbye', listening: 'names', reading: 'names',
+    writing: 'food-drink', speaking: 'write-a-reply', pronunciation: 'pronouns', review: 'pronouns',
+    'polite-words': 'hello-goodbye', 'yes-no': 'names', family: 'people', places: 'food-drink',
+    'everyday-verbs': 'pronouns', 'sentence-order': 'questions',
+    'reading-review': 'listening-review', 'speak-review': 'write-a-reply'
   };
   const migrated = Array.isArray(state.completedLessons) ? state.completedLessons.map((id) => legacyMap[id] || id) : [];
   return { ...state, completedLessons: [...new Set(migrated)] };
@@ -242,11 +246,14 @@ export default function LanguageStudio({
 
   const track = languageTracks.find((item) => item.id === selectedLanguage) || languageTracks[0];
   const seed = seeds[selectedLanguage] || seeds.english;
+  const starterPack = useMemo(() => createStarterLessonPack(track, seed), [track, seed]);
+  const courseUnits = starterPack?.units || languageCourseUnits;
+  const courseLessons = starterPack?.lessons || languageLessons;
   const courseState = getCourseState(learning, selectedLanguage);
   const completedLessons = Array.isArray(courseState.completedLessons) ? courseState.completedLessons : [];
   const completedCount = completedLessons.length;
-  const totalLessonCount = languageLessons.length;
-  const currentLesson = languageLessons[lessonIndex];
+  const totalLessonCount = courseLessons.length;
+  const currentLesson = courseLessons[lessonIndex];
   const vocabularyEntries = useMemo(() => getVocabularyEntries(seed, courseState), [seed, courseState.importedWords]);
   const exerciseQueue = useMemo(() => buildLessonExercises(seed, courseState, lessonIndex), [seed, courseState, lessonIndex]);
   const activeExercise = exerciseQueue[exerciseStep] || exerciseQueue[0] || { mode: 'choice', phrase: vocabularyEntries[0] };
@@ -254,7 +261,7 @@ export default function LanguageStudio({
   const currentMode = activeExercise.mode;
   const today = localDayKey();
   const dailyChallengeDone = courseState.dailyChallengeDate === today;
-  const weeklyXp = (learning?.activityLog || []).filter((entry) => entry.kind === 'language' && Date.now() - new Date(entry.completedAt).getTime() <= 7 * 24 * 60 * 60 * 1000).reduce((total, entry) => total + (Number(entry.points) || 0), 0);
+  const weeklyXp = (learning?.activityLog || []).filter((entry) => entry.kind === 'language' && entry.courseId === selectedLanguage && Date.now() - new Date(entry.completedAt).getTime() <= 7 * 24 * 60 * 60 * 1000).reduce((total, entry) => total + (Number(entry.points) || 0), 0);
   const filteredLanguageTracks = languageTracks.filter((item) => (item.name + ' ' + item.native + ' ' + item.description).toLocaleLowerCase().includes(catalogQuery.trim().toLocaleLowerCase()));
   const scriptCurriculum = getScriptCurriculum(selectedLanguage);
   const scriptCharacterCount = scriptCurriculum.groups.reduce((total, group) => total + group.items.length, 0);
@@ -441,7 +448,7 @@ export default function LanguageStudio({
   };
 
   const finishLesson = (sessionReviews = reviewUpdates) => {
-    const lesson = languageLessons[lessonIndex];
+    const lesson = courseLessons[lessonIndex];
     const lessonId = lesson.id;
     const reviewSchedule = { ...(courseState.reviewSchedule || {}), ...sessionReviews };
     if (challengeMode) {
@@ -470,7 +477,7 @@ export default function LanguageStudio({
         courseId: selectedLanguage,
         points: 15,
         minutes: Math.max(1, Math.round((Date.now() - lessonStartedAt.current) / 60000)),
-        progressDelta: 100 / languageLessons.length,
+        progressDelta: 100 / courseLessons.length,
         title: track.name + ': ' + lesson.title
       });
     } else if (Object.keys(sessionReviews).length) {
@@ -527,9 +534,9 @@ export default function LanguageStudio({
       <div className="language-studio page-stack">
         <div className="ls-topline"><button type="button" className="back-button" onClick={onBack}><ArrowLeft size={15} /> All courses</button><span className="engine-label"><BookOpen size={13} /> LANGUAGE STUDIO</span></div>
         <section className="ls-hero panel">
-          <span className="eyebrow">{languageTracks.length} LANGUAGE COURSES · {languageLessons.length} CHAPTERS EACH</span>
+          <span className="eyebrow">{languageTracks.length} LANGUAGE COURSES · 33 STARTER PACKS</span>
           <h2>Choose your language.</h2>
-          <p>Learn in short steps. Each course is divided into units, sections and chapters, with earlier words returning in later practice.</p>
+          <p>Learn with a Duolingo-style path: 4 units, 8 sections and 8 chapters per course. Each chapter practises vocabulary, grammar, listening, reading, writing and speaking.</p>
           <div className="ls-hero-metrics"><span><Zap size={13} /> XP rewards</span><span><Flame size={13} /> Daily streaks</span><span><Headphones size={13} /> Audio practice</span></div>
         </section>
         <div className="ls-catalog-toolbar">
@@ -540,10 +547,11 @@ export default function LanguageStudio({
           {filteredLanguageTracks.map((item) => {
             const state = getCourseState(learning, item.id);
             const done = Array.isArray(state.completedLessons) ? state.completedLessons.length : 0;
+            const hasStarterPack = isStarterLessonPackLanguage(item.id);
             return (
               <button type="button" key={item.id} className={'ls-course-card ' + (item.tone || 'blue')} onClick={() => { setSelectedLanguage(item.id); setView('roadmap'); }}>
                 <span className="ls-native">{item.native}</span>
-                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.level || 'Starter'} · {item.description} · Script School</small><em>{done}/{languageLessons.length} chapters complete</em></span>
+                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.level || 'Starter'} · {item.description} · Script School</small><em>{hasStarterPack ? 'STARTER PACK · ' : ''}{done}/{courseLessons.length} chapters complete</em></span>
                 <ArrowRight size={16} />
               </button>
             );
@@ -619,8 +627,8 @@ export default function LanguageStudio({
         </section>
 
         <div className="ls-roadmap-heading"><div><span className="eyebrow">YOUR LEARNING PATH</span><h3>Units · Sections · Chapters</h3></div><button type="button" className="ls-outline-action" onClick={() => setView('leaderboard')}><Trophy size={14} /> Leaderboard</button></div>
-        {languageCourseUnits.map((unit, unitIndex) => {
-          const unitLessons = languageLessons.filter((item) => item.unitId === unit.id);
+        {courseUnits.map((unit, unitIndex) => {
+          const unitLessons = courseLessons.filter((item) => item.unitId === unit.id);
           const unitDone = unitLessons.filter((item) => completedLessons.includes(item.id)).length;
           return (
             <section className="ls-unit panel" key={unit.id}>
@@ -631,7 +639,7 @@ export default function LanguageStudio({
               </div>
               <div className="ls-section-list">
                 {unit.sections.map((section) => {
-                  const lessons = languageLessons.filter((item) => item.sectionId === section.id);
+                  const lessons = courseLessons.filter((item) => item.sectionId === section.id);
                   const sectionDone = lessons.filter((item) => completedLessons.includes(item.id)).length;
                   return (
                     <section className="ls-section-group" key={section.id}>
@@ -641,7 +649,7 @@ export default function LanguageStudio({
                       </div>
                       <div className="ls-chapter-list">
                         {lessons.map((lesson) => {
-                          const index = languageLessons.findIndex((item) => item.id === lesson.id);
+                          const index = courseLessons.findIndex((item) => item.id === lesson.id);
                           const complete = completedLessons.includes(lesson.id);
                           const available = index <= completedCount;
                           return (
