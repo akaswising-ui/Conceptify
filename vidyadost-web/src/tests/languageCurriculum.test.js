@@ -5,6 +5,7 @@ import { languageTracks, languageCatalogOrder } from '../data.js';
 import { createInitialState } from '../lib/storage.js';
 import { isChapterUnlocked } from '../lib/nativeCore.js';
 import { createStarterLessonPack, starterLessonPackIds } from '../languages/starterLessonPacks.js';
+import { scriptCurricula } from '../languages/scriptSchoolData.js';
 
 test('language path contains four units, eight sections and eight chapters', () => {
   assert.equal(languageCourseUnits.length, 4);
@@ -94,4 +95,15 @@ test('a starter pack contains its own localized seed, four units and six exercis
   assert.equal(pack.lessons.length, 8);
   assert.deepEqual(pack.exerciseTypes, ['choice', 'grammar', 'listening', 'reading', 'writing', 'speaking']);
   assert.equal(pack.vocabulary.length, 2);
+});
+
+
+test('all 40 language courses have a dedicated Script School curriculum', () => {
+  for (const languageId of languageCatalogOrder) {
+    const curriculum = scriptCurricula[languageId];
+    assert.ok(curriculum, 'missing Script School curriculum: ' + languageId);
+    assert.ok(Array.isArray(curriculum.groups) && curriculum.groups.length > 0, 'missing script groups: ' + languageId);
+    assert.ok(curriculum.groups.every((group) => Array.isArray(group.items) && group.items.length > 0), 'empty script group: ' + languageId);
+    assert.ok(['ltr', 'rtl'].includes(curriculum.direction), 'invalid writing direction: ' + languageId);
+  }
 });
