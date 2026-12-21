@@ -9,6 +9,7 @@ import { exerciseSequence, languageCourseUnits, languageLessons } from '../langu
 import ScriptSchool from './ScriptSchool.jsx';
 import { getScriptCurriculum } from '../languages/scriptSchoolData.js';
 import { createStarterLessonPack, isStarterLessonPackLanguage } from '../languages/starterLessonPacks.js';
+import { isChapterUnlocked } from '../lib/nativeCore.js';
 import './LanguageStudio.css';
 
 const seeds = {
@@ -203,6 +204,8 @@ function buildOptions(entries, phrase, mode) {
     .map((item) => ({ label: item[field], value: item[field] }));
 }
 
+const validLanguageLessonIds = new Set(languageLessons.map((lesson) => lesson.id));
+
 function getCourseState(learning, languageId) {
   const value = learning?.languageCourseState?.[languageId];
   const state = value && typeof value === 'object' ? value : { completedLessons: [], dailyChallengeDate: null, bestScore: 0 };
@@ -214,7 +217,8 @@ function getCourseState(learning, languageId) {
     'reading-review': 'listening-review', 'speak-review': 'write-a-reply'
   };
   const migrated = Array.isArray(state.completedLessons) ? state.completedLessons.map((id) => legacyMap[id] || id) : [];
-  return { ...state, completedLessons: [...new Set(migrated)] };
+  const completedLessons = [...new Set(migrated.filter((id) => validLanguageLessonIds.has(id)))];
+  return { ...state, completedLessons };
 }
 
 export default function LanguageStudio({
@@ -253,6 +257,8 @@ export default function LanguageStudio({
   const completedLessons = Array.isArray(courseState.completedLessons) ? courseState.completedLessons : [];
   const completedCount = completedLessons.length;
   const totalLessonCount = courseLessons.length;
+  const firstIncompleteLessonIndex = courseLessons.findIndex((lesson) => !completedLessons.includes(lesson.id));
+  const nextUnlockedLessonIndex = firstIncompleteLessonIndex === -1 ? courseLessons.length : firstIncompleteLessonIndex;
   const currentLesson = courseLessons[lessonIndex];
   const vocabularyEntries = useMemo(() => getVocabularyEntries(seed, courseState), [seed, courseState.importedWords]);
   const exerciseQueue = useMemo(() => buildLessonExercises(seed, courseState, lessonIndex), [seed, courseState, lessonIndex]);
@@ -262,7 +268,8 @@ export default function LanguageStudio({
   const today = localDayKey();
   const dailyChallengeDone = courseState.dailyChallengeDate === today;
   const weeklyXp = (learning?.activityLog || []).filter((entry) => entry.kind === 'language' && entry.courseId === selectedLanguage && Date.now() - new Date(entry.completedAt).getTime() <= 7 * 24 * 60 * 60 * 1000).reduce((total, entry) => total + (Number(entry.points) || 0), 0);
-  const filteredLanguageTracks = languageTracks.filter((item) => (item.name + ' ' + item.native + ' ' + item.description).toLocaleLowerCase().includes(catalogQuery.trim().toLocaleLowerCase()));
+  const normalizedCatalogQuery = catalogQuery.trim().toLocaleLowerCase();
+  const filteredLanguageTracks = languageTracks.filter((item) => [item.catalogNumber, item.id, item.name, item.native, item.level, item.description].join(' ').toLocaleLowerCase().includes(normalizedCatalogQuery));
   const scriptCurriculum = getScriptCurriculum(selectedLanguage);
   const scriptCharacterCount = scriptCurriculum.groups.reduce((total, group) => total + group.items.length, 0);
   const completedCharacters = Array.isArray(courseState.completedCharacters) ? courseState.completedCharacters : [];
@@ -290,7 +297,7 @@ export default function LanguageStudio({
   };
 
   const saveCourseState = (patch) => {
-    onSaveCourseState?.(selectedLanguage, { ...courseState, ...patch });
+    onSaveCourseState?.(selectedLanguage, patch);
   };
 
   const markScriptCharacter = (character) => {
@@ -500,7 +507,10 @@ export default function LanguageStudio({
   };
 
   const openLesson = (index) => {
-    if (index > completedCount) return;
+    const lesson = courseLessons[index];
+    if (!lesson) return;
+    const isComplete = completedLessons.includes(lesson.id);
+    if (!isChapterUnlocked(index, nextUnlockedLessonIndex, isComplete)) return;
     beginLesson(index, false);
   };
 
@@ -551,7 +561,7 @@ export default function LanguageStudio({
             return (
               <button type="button" key={item.id} className={'ls-course-card ' + (item.tone || 'blue')} onClick={() => { setSelectedLanguage(item.id); setView('roadmap'); }}>
                 <span className="ls-native">{item.native}</span>
-                <span className="ls-course-copy"><strong>{item.name}</strong><small>{item.level || 'Starter'} · {item.description} · Script School</small><em>{hasStarterPack ? 'STARTER PACK · ' : ''}{done}/{courseLessons.length} chapters complete</em></span>
+                <span className="ls-course-copy"><strong>{item.name}</strong><small>#{item.catalogNumber} · {item.level || 'Starter'} · {item.description} · Script School</small><em>{hasStarterPack ? 'STARTER PACK · ' : ''}{done}/{courseLessons.length} chapters complete</em></span>
                 <ArrowRight size={16} />
               </button>
             );
@@ -651,9 +661,10 @@ export default function LanguageStudio({
                         {lessons.map((lesson) => {
                           const index = courseLessons.findIndex((item) => item.id === lesson.id);
                           const complete = completedLessons.includes(lesson.id);
-                          const available = index <= completedCount;
+                          const unlocked = isChapterUnlocked(index, nextUnlockedLessonIndex, complete);
+                          const available = unlocked && !complete;
                           return (
-                            <button type="button" key={lesson.id} className={'ls-chapter-row ' + (complete ? 'complete' : available ? 'available' : 'locked')} disabled={!available || hearts <= 0} onClick={() => openLesson(index)}>
+                            <button type="button" key={lesson.id} className={'ls-chapter-row ' + (complete ? 'complete' : available ? 'available' : 'locked')} disabled={!unlocked || hearts <= 0} onClick={() => openLesson(index)}>
                               <span className="ls-chapter-marker">{complete ? <CheckCircle2 size={16} /> : <Play size={14} />}</span>
                               <span className="ls-chapter-copy"><strong>{lesson.title}</strong><small>{lesson.subtitle}</small></span>
                               <span className="ls-chapter-status">{complete ? 'REVIEW' : available ? 'START' : 'LOCKED'}</span>

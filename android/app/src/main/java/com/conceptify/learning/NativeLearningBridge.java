@@ -19,6 +19,11 @@ public final class NativeLearningBridge {
     }
 
     @JavascriptInterface
+    public boolean isChapterUnlocked(int chapterIndex, int nextUnlockedIndex, boolean isComplete) {
+        return LearningCore.isChapterUnlocked(chapterIndex, nextUnlockedIndex, isComplete);
+    }
+
+    @JavascriptInterface
     public boolean answerCorrect(String candidate, String expected) {
         return LearningCore.answerCorrect(candidate, expected);
     }
