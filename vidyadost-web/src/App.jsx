@@ -129,3 +129,104 @@ export default function App() {
   const loseHeart = () => setLearning((previous) => ({ ...previous, hearts: heartsAfterMistake(previous.hearts), incorrectAnswers: (previous.incorrectAnswers || 0) + 1, languageIncorrect: (previous.languageIncorrect || 0) + 1 }));
   const restoreHearts = () => setLearning((previous) => ({ ...previous, hearts: 5 }));
   const updateLearning = (updates) => setLearning((previous) => ({ ...previous, ...updates }));
+
+  const sendChat = (message) => {
+    const clean = message.trim();
+    if (!clean) return;
+    const reply = createTutorReply(clean, learning.language);
+    const now = new Date().toISOString();
+    setLearning((previous) => ({
+      ...previous,
+      chat: [...previous.chat,
+        { id: now + '-u', role: 'user', text: clean, timestamp: now },
+        { id: now + '-a', role: 'assistant', text: reply, timestamp: now }
+      ].slice(-100)
+    }));
+  };
+
+  const startSession = (session) => {
+    setShowSessionPlanner(false);
+    updateLearning({ lastSessionPlan: { id: session.id, title: session.title, topic: session.topic, difficulty: session.difficulty, plannedMinutes: session.duration, startedAt: new Date().toISOString() } });
+    if (session.mode === 'tutor') {
+      setActiveTab('home');
+      sendChat('Help me study ' + session.topic + ' at ' + session.difficulty.toLowerCase() + ' level. Plan a ' + session.duration + '-minute session.');
+      return;
+    }
+    setCourseMode(session.mode);
+    setActiveTab('courses');
+  };
+
+  const handleUtilitySelect = (item) => {
+    setUtilityMode(null);
+    setActiveTab(item.tab || 'courses');
+    setCourseMode(item.mode || 'overview');
+    updateLearning({ searchHistory: [item.title, ...(learning.searchHistory || []).filter((value) => value !== item.title)].slice(0, 12) });
+  };
+
+  const exportData = () => {
+    const payload = JSON.stringify({ product: 'Conceptify', version: 2, exportedAt: new Date().toISOString(), learning }, null, 2);
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'conceptify-learning-backup.json';
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
+  const importData = async (file) => {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const imported = parsed.learning || parsed;
+      if (!imported || typeof imported !== 'object' || !Number.isFinite(Number(imported.xp)) || !imported.courseProgress) throw new Error('Invalid backup format');
+      const fresh = createInitialState();
+      const safeImport = { ...fresh, ...imported, timeSpent: { ...fresh.timeSpent, ...(imported.timeSpent || {}) }, skills: { ...fresh.skills, ...(imported.skills || {}) }, courseProgress: { ...fresh.courseProgress, ...(imported.courseProgress || {}) }, languageProgress: { ...fresh.languageProgress, ...(imported.languageProgress || {}) }, codingProgress: { ...fresh.codingProgress, ...(imported.codingProgress || {}) }, activityLog: Array.isArray(imported.activityLog) ? imported.activityLog.slice(-500) : [], chat: Array.isArray(imported.chat) ? imported.chat.slice(-100) : [], savedProjects: imported.savedProjects && typeof imported.savedProjects === 'object' ? imported.savedProjects : {} };
+      setLearning(safeImport);
+      alert('Conceptify backup restored on this device.');
+    } catch {
+      alert('This backup file is not valid. Your current learning data was not changed.');
+    }
+  };
+
+  const deleteData = () => {
+    if (!window.confirm('Delete all Conceptify learning data saved on this device? This cannot be undone.')) return;
+    const fresh = createInitialState();
+    setLearning(fresh);
+  };
+
+  const title = activeTab === 'home' ? t('homeTitle') : activeTab === 'analysis' ? t('analysisTitle') : activeTab === 'courses' ? t('coursesTitle') : t('profileTitle');
+
+  return (
+    <div className={'app-viewport theme-' + learning.theme}>
+      <div className="app-shell">
+        <header className="topbar">
+          <div className="brand-symbol"><span>C</span><i /></div>
+          <div className="brand-copy"><span className="eyebrow">CONCEPTIFY · LEARNING OS</span><h1>{title}</h1></div>
+          <div className="topbar-actions">
+            <span className={'connection-pill ' + (isOnline ? 'online' : 'offline')} title={isOnline ? 'Local learning data is stored on this device' : 'Offline · local lessons and saved progress remain available'}>
+              <i /> {isOnline ? 'LOCAL' : 'OFFLINE'}
+            </span>
+            <button type="button" className="icon-button" onClick={() => setUtilityMode('search')} aria-label="Search learning content"><Search size={17} /></button>
+            <button type="button" className="icon-button" onClick={() => setUtilityMode('notifications')} aria-label="Open notifications"><Bell size={17} /></button>
+            <div className="topbar-xp" aria-label={learning.xp + ' experience points'}><Zap size={14} /><span>{learning.xp} XP</span></div>
+          </div>
+        </header>
+
+        <main className="page-content" key={activeTab}>
+          {activeTab === 'home' && <HomeDost learning={learning} t={t} onSend={sendChat} onBeginSession={() => setShowSessionPlanner(true)} onOpenCourses={() => setActiveTab('courses')} onOpenNotifications={() => setUtilityMode('notifications')} />}
+          {activeTab === 'analysis' && <SkillAnalysis learning={learning} />}
+          {activeTab === 'courses' && <CoursesHub learning={learning} initialMode={courseMode} onModeHandled={() => setCourseMode('overview')} onRecordActivity={recordActivity} onIncorrect={recordIncorrect} onLoseHeart={loseHeart} onRestoreHearts={restoreHearts} onSaveCourseState={(languageId, courseState) => setLearning((previous) => ({ ...previous, languageCourseState: { ...(previous.languageCourseState || {}), [languageId]: courseState } }))} onSaveProject={(track, code) => setLearning((previous) => ({ ...previous, savedProjects: { ...(previous.savedProjects || {}), [track]: { code, savedAt: new Date().toISOString() } } }))} />}
+          {activeTab === 'profile' && <ProfilePage learning={learning} t={t} onUpdate={updateLearning} onExport={exportData} onImport={importData} onDeleteData={deleteData} />}
+        </main>
+
+        <div className="bottom-dock">
+          <div className="dock-status"><span><Activity size={12} /> {t('ready')}</span><span><Flame size={12} /> {learning.streak} {t('streak').toLowerCase()}</span></div>
+          <BottomNav activeTab={activeTab} onChange={setActiveTab} t={t} />
+        </div>
+      </div>
+      <div className="desktop-signature"><Sparkles size={14} /> A small step every day becomes a skill.</div>
+      {showSessionPlanner && <SessionPlanner onClose={() => setShowSessionPlanner(false)} onStart={startSession} />}
+      {utilityMode && <UtilityCenter mode={utilityMode} learning={learning} onClose={() => setUtilityMode(null)} onSelect={handleUtilitySelect} />}
+    </div>
+  );
+}

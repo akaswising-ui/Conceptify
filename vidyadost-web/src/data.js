@@ -87,3 +87,39 @@ const basicQuestions = {
   Sanskrit: { prompt: 'What does “विद्या” mean?', options: ['Water', 'Knowledge', 'Friend', 'Book'], answer: 'Knowledge', explanation: 'विद्या means knowledge or learning.' },
   'Computer Science': { prompt: 'Which structure repeats a block while a condition is true?', options: ['Comment', 'Loop', 'Constant', 'String'], answer: 'Loop', explanation: 'A loop repeats instructions while its condition permits it.' }
 };
+
+const studyContent = Object.fromEntries(Object.entries(basicQuestions).map(([subject, question]) => {
+  const generic = {
+    chapters: subject === 'Mathematics' ? ['Number Systems', 'Fractions & Decimals', 'Algebra Basics', 'Geometry'] :
+      subject === 'Physics' ? ['Motion', 'Force and Laws of Motion', 'Light', 'Electricity'] :
+      subject === 'Chemistry' ? ['Matter and Its Nature', 'Atoms and Molecules', 'Elements and Compounds', 'Chemical Reactions'] :
+      subject === 'Biology' ? ['Cell Structure', 'Life Processes', 'Plant Tissues', 'Human Body Systems'] :
+      subject === 'English' ? ['Parts of Speech', 'Reading Comprehension', 'Tenses', 'Writing Skills'] :
+      subject === 'Hindi' ? ['संज्ञा और सर्वनाम', 'क्रिया और काल', 'अपठित गद्यांश', 'लेखन कौशल'] :
+      subject === 'Computer Science' ? ['Algorithms', 'Data and Variables', 'Conditions', 'Loops'] :
+      ['Introduction', 'Key ideas', 'Examples', 'Revision questions'],
+    notes: subject === 'Mathematics' ? 'Work from a known value, write each operation clearly, and check the result using the reverse operation.' :
+      subject === 'Physics' ? 'Describe a physical quantity with its value and unit. Draw a labelled diagram when a question describes a process.' :
+      subject === 'Chemistry' ? 'A chemical equation represents a reaction. Count each type of atom on both sides when checking whether it is balanced.' :
+      subject === 'Biology' ? 'A cell is the basic structural and functional unit of life. Use labelled diagrams to revise organelles and their roles.' :
+      'Read the chapter, identify its central idea, note important terms and compare examples. Match the material with your current board textbook.',
+    formula: subject === 'Mathematics' ? ['Rectangle area = length × breadth', 'Rectangle perimeter = 2 × (length + breadth)', 'Speed = distance ÷ time'] :
+      subject === 'Physics' ? ['Speed = distance ÷ time', 'Force = mass × acceleration', 'Work = force × displacement'] :
+      subject === 'Chemistry' ? ['Water: H₂O', 'Carbon dioxide: CO₂', 'Common salt: NaCl'] :
+      subject === 'Biology' ? ['Photosynthesis: carbon dioxide + water → glucose + oxygen', 'Cell → tissue → organ → organ system'] :
+      ['Review key terms and definitions', 'Write one worked example', 'Summarise the chapter in your own words'],
+    question
+  };
+  return [subject, generic];
+}));
+
+export { studyContent };
+
+export const achievementCatalog = [
+  { id: 'first-step', title: 'First Step', description: 'Complete your first learning activity.', icon: '◈', unlocked: (s) => s.completedActivities >= 1 },
+  { id: 'streak-3', title: 'Three-day Spark', description: 'Build a three-day learning streak.', icon: '✦', unlocked: (s) => s.streak >= 3 },
+  { id: 'xp-100', title: 'Century Club', description: 'Earn 100 XP.', icon: '⚡', unlocked: (s) => s.xp >= 100 },
+  { id: 'code-1', title: 'Code Starter', description: 'Complete a coding challenge.', icon: '</>', unlocked: (s) => s.codingCompleted >= 1 },
+  { id: 'language-1', title: 'Word Collector', description: 'Complete a language lesson.', icon: '文', unlocked: (s) => s.languageCompleted >= 1 },
+  { id: 'board-1', title: 'Quiz Ready', description: 'Complete a school-board practice question.', icon: '✓', unlocked: (s) => s.boardCompleted >= 1 }
+];
