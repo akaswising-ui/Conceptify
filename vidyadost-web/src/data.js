@@ -23,7 +23,31 @@ const baseLanguageTracks = [
   { id: 'marathi', name: 'Marathi', level: 'Starter', native: 'मराठी', tone: 'green', description: 'Marathi vocabulary, Devanagari reading and daily phrases.' }
 ];
 
-export const languageTracks = [...baseLanguageTracks, ...extendedLanguageTracks];
+const allLanguageTracks = new Map(
+  [...baseLanguageTracks, ...extendedLanguageTracks].map((track) => [track.id, track])
+);
+
+export const languageCatalogOrder = Object.freeze([
+  'english', 'hindi', 'chinese', 'chinese-traditional',
+  'japanese', 'korean', 'spanish', 'french', 'german', 'italian',
+  'portuguese', 'russian', 'arabic', 'dutch', 'turkish', 'greek',
+  'hebrew', 'vietnamese', 'indonesian', 'swahili', 'ukrainian',
+  'polish', 'irish', 'welsh', 'danish', 'swedish', 'norwegian',
+  'finnish', 'czech', 'hungarian', 'romanian', 'sanskrit', 'urdu',
+  'bengali', 'tai', 'marathi', 'tamil', 'telugu', 'gujarati', 'punjabi'
+]);
+
+export const languageTracks = languageCatalogOrder.map((id, index) => {
+  const track = allLanguageTracks.get(id);
+  if (!track) {
+    throw new Error('Language catalogue is missing required course: ' + id);
+  }
+  return { ...track, catalogNumber: index + 1 };
+});
+
+if (languageTracks.length !== allLanguageTracks.size) {
+  throw new Error('Language catalogue order does not include every available course.');
+}
 
 export const languageDrills = {
   chinese: [

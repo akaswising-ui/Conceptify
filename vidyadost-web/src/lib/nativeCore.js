@@ -62,6 +62,24 @@ export function progressAfter(currentProgress, delta) {
   return Math.min(100, Math.max(0, current + increment));
 }
 
+export function isChapterUnlocked(chapterIndex, nextUnlockedIndex, isComplete = false) {
+  const chapter = Number(chapterIndex);
+  const next = Number(nextUnlockedIndex);
+  const complete = Boolean(isComplete);
+  if (!Number.isInteger(chapter) || !Number.isInteger(next) || chapter < 0 || next < 0) {
+    return false;
+  }
+  try {
+    const bridge = getNativeBridge();
+    if (bridge && typeof bridge.isChapterUnlocked === 'function') {
+      return Boolean(bridge.isChapterUnlocked(chapter, next, complete));
+    }
+  } catch {
+    // Browser/PWA fallback below.
+  }
+  return complete || chapter === next;
+}
+
 export function nativeCoreInfo() {
   try {
     const bridge = getNativeBridge();

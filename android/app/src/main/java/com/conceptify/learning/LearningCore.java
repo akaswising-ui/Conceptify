@@ -13,6 +13,7 @@ public final class LearningCore {
             String kind, double customPoints, boolean hasCustomPoints);
     private static native int nativeHeartsAfterMistake(int currentHearts);
     private static native double nativeProgressAfter(double currentProgress, double delta);
+    private static native boolean nativeIsChapterUnlocked(int chapterIndex, int nextUnlockedIndex, boolean isComplete);
     private static native boolean nativeAnswerCorrect(String candidate, String expected);
     private static native String nativeRuntimeInfo();
 
@@ -27,6 +28,10 @@ public final class LearningCore {
 
     public static double progressAfter(double currentProgress, double delta) {
         return nativeProgressAfter(currentProgress, delta);
+    }
+
+    public static boolean isChapterUnlocked(int chapterIndex, int nextUnlockedIndex, boolean isComplete) {
+        return nativeIsChapterUnlocked(chapterIndex, nextUnlockedIndex, isComplete);
     }
 
     public static boolean answerCorrect(String candidate, String expected) {

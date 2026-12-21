@@ -5,6 +5,8 @@ extern "C" double conceptify_activity_points(
         const char* kind, double custom_points, std::uint8_t has_custom_points);
 extern "C" std::int32_t conceptify_hearts_after_mistake(std::int32_t current_hearts);
 extern "C" double conceptify_progress_after(double current_progress, double delta);
+extern "C" std::uint8_t conceptify_is_chapter_unlocked(
+        std::int32_t chapter_index, std::int32_t next_unlocked_index, std::uint8_t is_complete);
 extern "C" std::uint8_t conceptify_answer_correct(
         const char* candidate, const char* expected);
 extern "C" const char* conceptify_core_version();
@@ -35,6 +37,16 @@ extern "C" JNIEXPORT jdouble JNICALL
 Java_com_conceptify_learning_LearningCore_nativeProgressAfter(
         JNIEnv*, jclass, jdouble current_progress, jdouble delta) {
     return conceptify_progress_after(current_progress, delta);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_conceptify_learning_LearningCore_nativeIsChapterUnlocked(
+        JNIEnv*, jclass, jint chapter_index, jint next_unlocked_index, jboolean is_complete) {
+    const std::uint8_t result = conceptify_is_chapter_unlocked(
+            static_cast<std::int32_t>(chapter_index),
+            static_cast<std::int32_t>(next_unlocked_index),
+            is_complete == JNI_TRUE ? 1 : 0);
+    return result == 1 ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
