@@ -5,6 +5,19 @@ const DB_VERSION = 1;
 const STORE_NAME = 'state';
 const STATE_RECORD_KEY = 'primary';
 
+const LANGUAGE_IDS = [
+  'chinese', 'chinese-traditional', 'english', 'hindi', 'japanese', 'korean',
+  'spanish', 'french', 'german', 'italian', 'portuguese', 'russian', 'arabic',
+  'dutch', 'turkish', 'greek', 'hebrew', 'vietnamese', 'indonesian', 'swahili',
+  'ukrainian', 'polish', 'irish', 'welsh', 'danish', 'swedish', 'norwegian',
+  'finnish', 'czech', 'hungarian', 'romanian', 'sanskrit', 'urdu', 'bengali',
+  'tai', 'marathi', 'tamil', 'telugu', 'gujarati', 'punjabi'
+];
+
+function createLanguageProgress() {
+  return Object.fromEntries(LANGUAGE_IDS.map((id) => [id, 0]));
+}
+
 export function createInitialState() {
   return {
     xp: 0,
@@ -22,7 +35,7 @@ export function createInitialState() {
     skills: { Logic: 0, Creativity: 0, Focus: 0 },
     courseProgress: { ai: 0, math: 0, chinese: 0, python: 0 },
     codingProgress: { python: 0, javascript: 0, html: 0, css: 0, java: 0, logic: 0 },
-    languageProgress: { chinese: 0, 'chinese-traditional': 0, english: 0, hindi: 0, japanese: 0, korean: 0, spanish: 0, french: 0, sanskrit: 0, urdu: 0, bengali: 0, tai: 0, marathi: 0 },
+    languageProgress: createLanguageProgress(),
     languageCourseState: {},
     completedActivities: 0,
     codingCompleted: 0,

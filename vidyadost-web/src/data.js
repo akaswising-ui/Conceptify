@@ -19,7 +19,7 @@ const baseLanguageTracks = [
   { id: 'sanskrit', name: 'Sanskrit', level: 'Basics', native: 'संस्कृतम्', tone: 'amber', description: 'Foundational vocabulary, grammar and meanings.' },
   { id: 'urdu', name: 'Urdu', level: 'Starter', native: 'اردو', tone: 'green', description: 'Urdu script, useful phrases and everyday vocabulary.' },
   { id: 'bengali', name: 'Bengali', level: 'Starter', native: 'বাংলা', tone: 'amber', description: 'Bengali script, greetings and sentence practice.' },
-  { id: 'tai', name: 'Tai', level: 'Starter', native: 'ไทย', tone: 'blue', description: 'A beginner Tai-language path starting with Central Thai.' },
+  { id: 'tai', name: 'Central Thai', level: 'Starter', native: 'ไทย', tone: 'blue', description: 'A beginner Central Thai course covering Thai script, tones and everyday phrases.' },
   { id: 'marathi', name: 'Marathi', level: 'Starter', native: 'मराठी', tone: 'green', description: 'Marathi vocabulary, Devanagari reading and daily phrases.' }
 ];
 

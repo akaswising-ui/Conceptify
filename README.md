@@ -1,41 +1,37 @@
-# VidyaDost
+# Conceptify
 
-VidyaDost is a mobile-first learning application with four primary screens inspired by the supplied dark cyan reference: Home, Analysis, Courses, and Profile.
+Conceptify is a mobile-first learning application with four primary screens: Home, Analysis, Courses and Profile.
 
-## Run locally
+## Application architecture
 
-```bash
+- **Android runtime:** Java 17 for the Activity, platform integration and WebView host.
+- **Native learning core:** Rust compiled as Android shared libraries for learning-point, heart and progress rules.
+- **JNI integration:** C++17 connects the Java application to the Rust native core.
+- **Web and PWA:** React, Vite and JavaScript provide the existing responsive UI for browser use and are bundled as local APK assets for Android.
+
+The native migration preserves the current four-tab frontend and moves the Android host and selected learning-rule calculations into Java/Rust/C++ without changing the existing scoring defaults.
+
+## Run the web/PWA frontend
+
+```sh
+cd vidyadost-web
 npm install
 npm run dev
 ```
 
-Production build:
+Production web build:
 
-```bash
+```sh
 npm run build
 npm run preview
 ```
 
-## Implemented in this starter
+## Android build
 
-- Responsive four-tab interface with navy/cyan styling and animated AI Dost avatar.
-- Local progress persistence, XP, streaks, goals, activity history, course progress, and analytics based on completed sessions.
-- Local study-guide chat with clearly labelled built-in responses; this is not a connected cloud generative-AI service.
-- Chinese HSK1 starter drills and selectable language pathways.
-- JavaScript challenge runner inside a sandboxed iframe; Python and Java require a configured backend runner and are not falsely reported as executed.
-- Interactive board, class, and subject selectors with starter study outlines.
-- Theme/language preferences, achievements, browser notification permission, offline PWA shell and service-worker caching.
+See [android/README.md](android/README.md) for the Java + Rust + C++ build process and required Android NDK toolchain.
 
-## Not yet production-complete
+## Current implementation scope
 
-This frontend does not include production authentication/account recovery, parent consent workflow, cloud synchronization, a verified complete NCERT/CBSE/state-board textbook corpus, OCR/handwriting recognition, remote AI inference, an offline LLM model, or a hardened server-side Python/Java runner. Those require backend services, verified/licensed content, model/runtime assets and production credentials. Local browser progress is scoped to this browser and device.
+The application includes a responsive four-tab interface, local learning progress, XP, streaks, course progress, skill analytics, language-learning starter content, coding challenges, school subject outlines, theme/language preferences, backup import/export and offline PWA support.
 
-## Build validation
-
-GitHub Actions validates TypeScript/Vite production compilation and PWA assets in `.github/workflows/vidyadost-web.yml`.
-
-
-## Existing Android documentation
-
-- [Android release guide](ANDROID-RELEASE-GUIDE.md)
-- [Offline LLM guide](docs/LOCAL_LLM_OFFLINE_GUIDE.md)
+Production authentication, cloud synchronization, a verified full textbook corpus, OCR/handwriting recognition, remote AI inference and release signing remain separate backend/product tasks; they are not represented as completed by this migration.

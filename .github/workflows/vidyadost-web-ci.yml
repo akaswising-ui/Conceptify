@@ -6,7 +6,7 @@ on:
       - 'vidyadost-web/**'
       - '.github/workflows/vidyadost-web-ci.yml'
   push:
-    branches: [main, feature/vidyadost-learning-web, feature/duolingo-language-studio]
+    branches: [main, feature/vidyadost-learning-web, feature/duolingo-language-studio, architecture/java-rust-cpp-migration]
     paths:
       - 'vidyadost-web/**'
       - '.github/workflows/vidyadost-web-ci.yml'
@@ -26,4 +26,5 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - run: npm test
       - run: npm run build

@@ -8,6 +8,7 @@ import SkillAnalysis from './pages/SkillAnalysis.jsx';
 import CoursesHub from './pages/CoursesHub.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import { createInitialState, getLocalDateKey, hydrateLearningState, loadLearningState, saveLearningState } from './lib/storage.js';
+import { calculateActivityPoints, heartsAfterMistake, progressAfter } from './lib/nativeCore.js';
 
 const uiCopy = {
   English: { home: 'Home', analysis: 'Analysis', courses: 'Courses', profile: 'Profile', ready: 'Local learning mode', xp: 'TOTAL XP', streak: 'DAY STREAK', hearts: 'HEARTS', homeTitle: 'Conceptify AI', analysisTitle: 'Skill Analysis', coursesTitle: 'My Courses', profileTitle: 'Your Profile' },
@@ -81,7 +82,7 @@ export default function App() {
       tutor: { points: 5, subject: 'Math', course: 'ai' }
     };
     const config = defaults[kind] || defaults.course;
-    const points = Number.isFinite(details.points) ? details.points : config.points;
+    const points = calculateActivityPoints(kind, details.points, config.points);
     const minutes = Number.isFinite(details.minutes) ? Math.max(0, details.minutes) : 0;
     const today = getLocalDateKey();
     const yesterdayDate = new Date();
@@ -93,15 +94,15 @@ export default function App() {
       const courseProgress = { ...previous.courseProgress };
       const languageProgress = { ...(previous.languageProgress || {}) };
       const codingProgress = { ...(previous.codingProgress || {}) };
-      if (kind === 'language' && Object.prototype.hasOwnProperty.call(languageProgress, selectedCourse)) {
-        languageProgress[selectedCourse] = Math.min(100, languageProgress[selectedCourse] + (Number.isFinite(details.progressDelta) ? details.progressDelta : 10));
-        if (selectedCourse === 'chinese') courseProgress.chinese = Math.min(100, courseProgress.chinese + 10);
+      if (kind === 'language') {
+        languageProgress[selectedCourse] = progressAfter(languageProgress[selectedCourse] || 0, Number.isFinite(details.progressDelta) ? details.progressDelta : 10);
+        if (selectedCourse === 'chinese') courseProgress.chinese = progressAfter(courseProgress.chinese || 0, 10);
       } else if (kind === 'coding') {
-        codingProgress[selectedCourse] = Math.min(100, (codingProgress[selectedCourse] || 0) + 20);
-        if (selectedCourse === 'python' && Object.prototype.hasOwnProperty.call(courseProgress, 'python')) courseProgress.python = Math.min(100, courseProgress.python + (100 / 9));
+        codingProgress[selectedCourse] = progressAfter(codingProgress[selectedCourse] || 0, 20);
+        if (selectedCourse === 'python' && Object.prototype.hasOwnProperty.call(courseProgress, 'python')) courseProgress.python = progressAfter(courseProgress.python, 100 / 9);
       } else if (kind !== 'language' && Object.prototype.hasOwnProperty.call(courseProgress, selectedCourse)) {
         const courseSizes = { ai: 8, math: 12, python: 9 };
-        courseProgress[selectedCourse] = Math.min(100, courseProgress[selectedCourse] + (100 / (courseSizes[selectedCourse] || 10)));
+        courseProgress[selectedCourse] = progressAfter(courseProgress[selectedCourse], 100 / (courseSizes[selectedCourse] || 10));
       }
       const skills = { ...previous.skills };
       const deltas = kind === 'coding' ? { Logic: 2, Creativity: 2, Focus: 1 } : kind === 'language' ? { Logic: 1, Creativity: 1, Focus: 2 } : { Logic: 2, Creativity: 1, Focus: 2 };
@@ -125,7 +126,7 @@ export default function App() {
   };
 
   const recordIncorrect = (kind) => setLearning((previous) => ({ ...previous, incorrectAnswers: (previous.incorrectAnswers || 0) + 1, codingIncorrect: (previous.codingIncorrect || 0) + (kind === 'coding' ? 1 : 0), languageIncorrect: (previous.languageIncorrect || 0) + (kind === 'language' ? 1 : 0), boardIncorrect: (previous.boardIncorrect || 0) + (kind === 'board' ? 1 : 0) }));
-  const loseHeart = () => setLearning((previous) => ({ ...previous, hearts: Math.max(0, previous.hearts - 1), incorrectAnswers: (previous.incorrectAnswers || 0) + 1, languageIncorrect: (previous.languageIncorrect || 0) + 1 }));
+  const loseHeart = () => setLearning((previous) => ({ ...previous, hearts: heartsAfterMistake(previous.hearts), incorrectAnswers: (previous.incorrectAnswers || 0) + 1, languageIncorrect: (previous.languageIncorrect || 0) + 1 }));
   const restoreHearts = () => setLearning((previous) => ({ ...previous, hearts: 5 }));
   const updateLearning = (updates) => setLearning((previous) => ({ ...previous, ...updates }));
 
