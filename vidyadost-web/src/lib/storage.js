@@ -6,12 +6,13 @@ const STORE_NAME = 'state';
 const STATE_RECORD_KEY = 'primary';
 
 const LANGUAGE_IDS = [
-  'chinese', 'chinese-traditional', 'english', 'hindi', 'japanese', 'korean',
-  'spanish', 'french', 'german', 'italian', 'portuguese', 'russian', 'arabic',
-  'dutch', 'turkish', 'greek', 'hebrew', 'vietnamese', 'indonesian', 'swahili',
-  'ukrainian', 'polish', 'irish', 'welsh', 'danish', 'swedish', 'norwegian',
-  'finnish', 'czech', 'hungarian', 'romanian', 'sanskrit', 'urdu', 'bengali',
-  'tai', 'marathi', 'tamil', 'telugu', 'gujarati', 'punjabi'
+  'english', 'hindi', 'chinese', 'chinese-traditional',
+  'japanese', 'korean', 'spanish', 'french', 'german', 'italian',
+  'portuguese', 'russian', 'arabic', 'dutch', 'turkish', 'greek',
+  'hebrew', 'vietnamese', 'indonesian', 'swahili', 'ukrainian',
+  'polish', 'irish', 'welsh', 'danish', 'swedish', 'norwegian',
+  'finnish', 'czech', 'hungarian', 'romanian', 'sanskrit', 'urdu',
+  'bengali', 'tai', 'marathi', 'tamil', 'telugu', 'gujarati', 'punjabi'
 ];
 
 function createLanguageProgress() {

@@ -48,6 +48,18 @@ pub extern "C" fn conceptify_progress_after(current_progress: f64, delta: f64) -
 }
 
 #[no_mangle]
+pub extern "C" fn conceptify_is_chapter_unlocked(
+    chapter_index: i32,
+    next_unlocked_index: i32,
+    is_complete: u8,
+) -> u8 {
+    if chapter_index < 0 || next_unlocked_index < 0 {
+        return 0;
+    }
+    u8::from(is_complete != 0 || chapter_index == next_unlocked_index)
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn conceptify_answer_correct(
     candidate: *const c_char,
     expected: *const c_char,
@@ -101,6 +113,20 @@ mod tests {
     fn progress_is_clamped() {
         assert_eq!(conceptify_progress_after(95.0, 10.0), 100.0);
         assert_eq!(conceptify_progress_after(-5.0, 2.0), 0.0);
+    }
+
+    #[test]
+    fn only_the_next_chapter_and_completed_reviews_are_unlocked() {
+        assert_eq!(conceptify_is_chapter_unlocked(0, 0, 0), 1);
+        assert_eq!(conceptify_is_chapter_unlocked(1, 1, 0), 1);
+        assert_eq!(conceptify_is_chapter_unlocked(2, 1, 0), 0);
+        assert_eq!(conceptify_is_chapter_unlocked(2, 1, 1), 1);
+    }
+
+    #[test]
+    fn negative_chapter_indices_are_never_unlocked() {
+        assert_eq!(conceptify_is_chapter_unlocked(-1, 0, 0), 0);
+        assert_eq!(conceptify_is_chapter_unlocked(0, -1, 0), 0);
     }
 
     #[test]

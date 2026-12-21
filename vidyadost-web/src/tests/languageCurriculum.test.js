@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { languageCourseUnits, languageLessons, exerciseSequence } from '../languages/languagePathData.js';
-import { languageTracks } from '../data.js';
+import { languageTracks, languageCatalogOrder } from '../data.js';
+import { createInitialState } from '../lib/storage.js';
+import { isChapterUnlocked } from '../lib/nativeCore.js';
 import { createStarterLessonPack, starterLessonPackIds } from '../languages/starterLessonPacks.js';
 
 test('language path contains four units, eight sections and eight chapters', () => {
@@ -31,6 +33,44 @@ test('six required exercise modes are included in each chapter sequence', () => 
     exerciseSequence.map((exercise) => exercise.mode),
     ['choice', 'grammar', 'listening', 'reading', 'writing', 'speaking']
   );
+});
+
+test('the language catalogue matches the requested 1–40 sequence', () => {
+  const expected = [
+    'english', 'hindi', 'chinese', 'chinese-traditional',
+    'japanese', 'korean', 'spanish', 'french', 'german', 'italian',
+    'portuguese', 'russian', 'arabic', 'dutch', 'turkish', 'greek',
+    'hebrew', 'vietnamese', 'indonesian', 'swahili', 'ukrainian',
+    'polish', 'irish', 'welsh', 'danish', 'swedish', 'norwegian',
+    'finnish', 'czech', 'hungarian', 'romanian', 'sanskrit', 'urdu',
+    'bengali', 'tai', 'marathi', 'tamil', 'telugu', 'gujarati', 'punjabi'
+  ];
+  assert.deepEqual(languageCatalogOrder, expected);
+  assert.deepEqual(languageTracks.map((track) => track.id), expected);
+  assert.deepEqual(languageTracks.map((track) => track.catalogNumber), expected.map((_, index) => index + 1));
+});
+
+test('each language has independent persistent progress keys', () => {
+  const initial = createInitialState();
+  assert.deepEqual(Object.keys(initial.languageProgress), languageCatalogOrder);
+  assert.equal(new Set(Object.keys(initial.languageProgress)).size, 40);
+  assert.deepEqual(initial.languageCourseState, {});
+  for (const id of languageCatalogOrder) assert.equal(initial.languageProgress[id], 0);
+});
+
+test('the six named Conceptify starter paths have dedicated packs', () => {
+  const ids = new Set(starterLessonPackIds);
+  for (const id of ['chinese-traditional', 'sanskrit', 'urdu', 'bengali', 'tai', 'marathi']) {
+    assert.ok(ids.has(id), 'missing starter pack: ' + id);
+  }
+});
+
+test('chapter unlocking allows only the next chapter or a completed review', () => {
+  assert.equal(isChapterUnlocked(0, 0, false), true);
+  assert.equal(isChapterUnlocked(1, 1, false), true);
+  assert.equal(isChapterUnlocked(2, 1, false), false);
+  assert.equal(isChapterUnlocked(2, 1, true), true);
+  assert.equal(isChapterUnlocked(-1, 0, false), false);
 });
 
 test('the 33 requested starter packs resolve to distinct catalogue courses', () => {
