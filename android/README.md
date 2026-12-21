@@ -1,6 +1,22 @@
-# Conceptify Android shell
+# Conceptify Android application
 
-This module packages the existing Vite application into a native Android APK using Android WebView and AndroidX WebKit's local asset loader. It does not load the application from a public website: the production Vite bundle is copied into the APK under `assets/www`.
+The Android host/runtime is implemented in Java 17. The learning-rules core is compiled from Rust into an Android shared library, and a C++17 JNI bridge exposes the native operations to Java and the bundled WebView frontend.
+
+## Runtime architecture
+
+- Java: Android Activity, WebView lifecycle, file picker, system insets and JavaScript bridge.
+- Rust: XP award rules, heart/life updates, progress clamping and answer comparison.
+- C++: JNI boundary between Java and the Rust shared library.
+- React/Vite: the existing four-tab UI and browser/PWA build. It remains bundled locally in the APK so the established layout, content and navigation are retained.
+
+## Build prerequisites
+
+- JDK 17
+- Android SDK Platform 35
+- Android NDK 27.0.12077973
+- CMake 3.22.1
+- Rust stable and cargo-ndk
+- Gradle 8.9
 
 ## Build
 
@@ -11,17 +27,24 @@ cd vidyadost-web
 npm install
 npm run build
 cd ..
+
+cargo install cargo-ndk --locked
+cd native/rust
+cargo ndk -t arm64-v8a -t armeabi-v7a -t x86 -t x86_64 -o ../../android/app/src/main/jniLibs build --release
+cd ../..
+
 mkdir -p android/app/src/main/assets/www
 cp -R vidyadost-web/dist/. android/app/src/main/assets/www/
 cd android
 gradle :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions runs the same pipeline and uploads that APK as the `Conceptify-Android-debug-APK` artifact.
+The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions performs these steps and uploads the APK as the `Conceptify-Android-debug-APK` artifact.
 
-## Notes
+## Native bridge
 
-- The APK is an installable debug build signed with the Android debug key. It is suitable for device testing, not Play Store release.
-- Web content is served from the HTTPS-style local origin `appassets.androidplatform.net`; app data stays in the WebView's local storage/IndexedDB on the device.
-- External HTTP(S), telephone and email links are handed to Android. Local JSON backup selection uses the Android document picker.
-- No remote AI endpoint, authentication backend or cloud sync is added by this wrapper. Features remain limited to those implemented in the web app.
+The bundled web UI receives a `window.ConceptifyNative` bridge with methods for activity points, remaining hearts, progress updates, answer comparison and runtime diagnostics. The same JavaScript helper has browser fallbacks so the web/PWA build keeps working without Android.
+
+## Release notes
+
+The debug APK is signed with the Android debug key and is for device testing, not Play Store publishing. A production release still needs a release signing configuration, backend services, account/authentication infrastructure and AI inference provider configuration. The Android host does not represent these missing services as completed.

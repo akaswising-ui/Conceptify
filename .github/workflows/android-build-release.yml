@@ -2,16 +2,18 @@ name: Conceptify Android APK
 
 on:
   push:
-    branches: [main, feature/vidyadost-learning-web, feature/duolingo-language-studio]
+    branches: [main, feature/vidyadost-learning-web, feature/duolingo-language-studio, architecture/java-rust-cpp-migration]
     paths:
       - 'vidyadost-web/**'
       - 'android/**'
+      - 'native/**'
       - '.github/workflows/android-build-release.yml'
   pull_request:
     branches: [main]
     paths:
       - 'vidyadost-web/**'
       - 'android/**'
+      - 'native/**'
       - '.github/workflows/android-build-release.yml'
   workflow_dispatch:
 
@@ -26,7 +28,7 @@ jobs:
   build-apk:
     name: Build Conceptify Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -36,7 +38,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Build the React application
+      - name: Build the React web/PWA application
         working-directory: vidyadost-web
         run: |
           npm install
@@ -57,7 +59,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK Platform and Build Tools
+      - name: Install Android SDK, NDK and CMake
         shell: bash
         run: |
           set -euo pipefail
@@ -72,7 +74,22 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;27.0.12077973" "cmake;3.22.1"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$SDK_ROOT/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build Rust core for Android ABIs
+        working-directory: native/rust
+        run: |
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86 -t x86_64 -o ../../android/app/src/main/jniLibs build --release
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
