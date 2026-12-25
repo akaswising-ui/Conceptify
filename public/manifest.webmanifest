@@ -1,7 +1,20 @@
 {
-  "id":"/","name":"VidyaDost — AI Learning Companion","short_name":"VidyaDost",
-  "description":"Learn languages, coding and school subjects with AI Dost.",
-  "start_url":"/","scope":"/","display":"standalone","orientation":"portrait",
-  "background_color":"#050d1a","theme_color":"#071326",
-  "icons":[{"src":"/robot.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "id": "/",
+  "name": "Conceptify — Learning Studio",
+  "short_name": "Conceptify",
+  "description": "Learn 40 languages, coding and school subjects with structured lessons and offline progress.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050d1a",
+  "theme_color": "#071326",
+  "icons": [
+    {
+      "src": "/robot.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
