@@ -8,9 +8,9 @@ import { languageTracks } from '../data.js';
 import { languageSeeds } from '../languages/languageSeeds.js';
 import { uploadedWordPacks } from '../languages/uploadedWordPacks.js';
 import {
-  CHAPTER_TOPICS, CURRICULUM_SHAPE, LESSON_PAGE_SIZE, SEASONS, UNIT_THEMES,
+  CHAPTER_TOPICS, CURRICULUM_SHAPE, LESSON_PAGE_SIZE, SEASONS, SECTION_THEMES, UNIT_THEMES,
   buildLanguageWordBank, createLessonRepetitionQueue, getAvailableLessonCount,
-  getGlobalLessonNumber, getLessonDescriptor, getLessonId, getLessonPage
+  getChaptersForSection, getGlobalLessonNumber, getLessonDescriptor, getLessonId, getLessonPage
 } from '../languages/curriculumEngine.js';
 import ScriptSchool from './ScriptSchool.jsx';
 import './SeasonalLanguageStudio.css';
@@ -90,6 +90,7 @@ export default function SeasonalLanguageStudio({
   const [selectedLanguage, setSelectedLanguage] = useState(initialLanguage);
   const [season, setSeason] = useState(1);
   const [unit, setUnit] = useState(1);
+  const [section, setSection] = useState(1);
   const [chapter, setChapter] = useState(1);
   const [lessonPage, setLessonPage] = useState(0);
   const [scriptReturnView, setScriptReturnView] = useState('course');
@@ -134,6 +135,8 @@ export default function SeasonalLanguageStudio({
   }, [catalogQuery]);
 
   const selectedUnit = UNIT_THEMES[unit - 1];
+  const selectedSection = SECTION_THEMES[section - 1];
+  const visibleChapters = getChaptersForSection(section);
   const selectedChapter = CHAPTER_TOPICS[chapter - 1];
   const firstIncomplete = useMemo(() => nextUncompletedLesson(availableLessons, completedSet), [availableLessons, completedSet]);
   const progressPercent = Math.min(100, (completedSet.size / CURRICULUM_SHAPE.totalLessonsPerLanguage) * 100);
@@ -444,7 +447,7 @@ export default function SeasonalLanguageStudio({
               <button key={item.id} className="sl-language-card" onClick={() => {
                 setSelectedLanguage(item.id);
                 onSelectLanguage?.(item.id);
-                setSeason(1); setUnit(1); setChapter(1); setLessonPage(0);
+                setSeason(1); setUnit(1); setSection(1); setChapter(1); setLessonPage(0);
                 setView('course');
               }}>
                 <span className="sl-language-index">#{item.catalogNumber}</span>
@@ -507,7 +510,7 @@ export default function SeasonalLanguageStudio({
         <div className="sl-section-heading"><div><span className="sl-eyebrow">YOUR LEARNING JOURNEY</span><h3>Five seasons</h3></div><span className="sl-sub-count">{seasonCompleted.toLocaleString()} lessons in Season {season}</span></div>
         <div className="sl-season-tabs">
           {SEASONS.map((item) => (
-            <button key={item.id} className={season === item.id ? 'active' : ''} onClick={() => { setSeason(item.id); setUnit(1); setChapter(1); setLessonPage(0); }}>
+            <button key={item.id} className={season === item.id ? 'active' : ''} onClick={() => { setSeason(item.id); setUnit(1); setSection(1); setChapter(1); setLessonPage(0); }}>
               <small>SEASON {item.id}</small><strong>{item.title}</strong>
             </button>
           ))}
@@ -519,7 +522,7 @@ export default function SeasonalLanguageStudio({
         <div className="sl-section-heading"><div><span className="sl-eyebrow">SEASON {season}</span><h3>Choose a unit</h3></div><span className="sl-sub-count">12 units</span></div>
         <div className="sl-unit-grid">
           {UNIT_THEMES.map((item) => (
-            <button key={item.id} className={unit === UNIT_THEMES.indexOf(item) + 1 ? 'active' : ''} onClick={() => { setUnit(UNIT_THEMES.indexOf(item) + 1); setChapter(1); setLessonPage(0); }}>
+            <button key={item.id} className={unit === UNIT_THEMES.indexOf(item) + 1 ? 'active' : ''} onClick={() => { setUnit(UNIT_THEMES.indexOf(item) + 1); setSection(1); setChapter(1); setLessonPage(0); }}>
               <span>{item.icon}</span><b>Unit {UNIT_THEMES.indexOf(item) + 1}</b><small>{item.title}</small>
             </button>
           ))}
@@ -528,10 +531,24 @@ export default function SeasonalLanguageStudio({
       </section>
 
       <section className="sl-panel">
-        <div className="sl-section-heading"><div><span className="sl-eyebrow">UNIT {unit}</span><h3>Nine chapter topics</h3></div><span className="sl-sub-count">540 chapters / course</span></div>
+        <div className="sl-section-heading"><div><span className="sl-eyebrow">UNIT {unit}</span><h3>Choose a section</h3></div><span className="sl-sub-count">2 sections · 9 chapters</span></div>
+        <div className="sl-section-grid">
+          {SECTION_THEMES.map((item) => (
+            <button key={item.id} className={'sl-section-card ' + (section === item.id ? 'active' : '')} onClick={() => { setSection(item.id); setChapter(item.firstChapter); setLessonPage(0); }}>
+              <span>SECTION {item.id}</span>
+              <strong>{item.title}</strong>
+              <small>{item.subtitle}</small>
+              <em>Chapters {item.firstChapter}–{item.lastChapter}</em>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="sl-panel">
+        <div className="sl-section-heading"><div><span className="sl-eyebrow">{selectedSection.title}</span><h3>Chapter topics</h3></div><span className="sl-sub-count">{visibleChapters.length} chapters in this section</span></div>
         <div className="sl-chapter-grid">
-          {CHAPTER_TOPICS.map((item, index) => {
-            const chapterNumber = index + 1;
+          {visibleChapters.map((item) => {
+            const chapterNumber = CHAPTER_TOPICS.findIndex((chapterItem) => chapterItem.id === item.id) + 1;
             const firstNumber = getGlobalLessonNumber(season, unit, chapterNumber, 1);
             const inChapter = completedLessons.filter((id) => id.startsWith('s' + season + 'u' + unit + 'c' + chapterNumber + 'l')).length;
             const contentCount = Math.max(0, Math.min(60, availableLessons - firstNumber + 1));
@@ -549,8 +566,8 @@ export default function SeasonalLanguageStudio({
       </section>
 
       <section className="sl-panel sl-lessons-panel">
-        <div className="sl-section-heading"><div><span className="sl-eyebrow">S{season} · U{unit} · C{chapter}</span><h3>{selectedChapter.title}</h3></div><span className="sl-sub-count">60 lessons</span></div>
-        <p className="sl-explainer">{selectedUnit.title} · {selectedChapter.focus}. Every new lesson uses a different word or phrase from this language's lexicon. Each word is practised in four rounds across Vocabulary, Listening, Reading, Grammar, Writing and Speaking.</p>
+        <div className="sl-section-heading"><div><span className="sl-eyebrow">S{season} · U{unit} · SEC{section} · C{chapter}</span><h3>{selectedChapter.title}</h3></div><span className="sl-sub-count">60 lessons</span></div>
+        <p className="sl-explainer">{selectedUnit.title} · {selectedSection.title} · {selectedChapter.focus}. Every new lesson uses one different word or phrase from this language's lexicon. It is recalled four times across six separate exercise modes: Vocabulary, Listening, Reading, Grammar, Writing and Speaking.</p>
         <div className="sl-page-tabs">
           {Array.from({ length: 3 }, (_, index) => {
             const info = getLessonPage(index);
