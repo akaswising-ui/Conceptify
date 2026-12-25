@@ -189,7 +189,7 @@ export default function App() {
           'he-IL': 'hebrew', 'vi-VN': 'vietnamese', 'id-ID': 'indonesian', 'sw-KE': 'swahili',
           'da-DK': 'danish', 'sv-SE': 'swedish', 'nb-NO': 'norwegian', 'fi-FI': 'finnish',
           'cs-CZ': 'czech', 'hu-HU': 'hungarian', 'ro-RO': 'romanian',
-          'zh-CN': 'chinese', 'zh-TW': 'chinese-traditional', ja: 'japanese', ko: 'korean',
+          en: 'english', hi: 'hindi', ja: 'japanese', ko: 'korean',
           es: 'spanish', fr: 'french', de: 'german', it: 'italian', pt: 'portuguese',
           ru: 'russian', ar: 'arabic', nl: 'dutch', tr: 'turkish', el: 'greek',
           he: 'hebrew', vi: 'vietnamese', id: 'indonesian', sw: 'swahili', da: 'danish',
