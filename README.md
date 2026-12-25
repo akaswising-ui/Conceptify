@@ -14,10 +14,18 @@ The native migration preserves the current four-tab frontend and moves the Andro
 
 ## Target production architecture
 
-The complete offline-first Android + PWA architecture, including Rust ownership, the thin JNI/C++ boundary, local event-log synchronization, secure API gateway, identity, AI provider routing, asynchronous OCR and Java sandbox workers, data plane, observability and release operations is documented in [SYSTEM-ARCHITECTURE.md](SYSTEM-ARCHITECTURE.md).
+Conceptify now follows a **free/serverless-first hybrid architecture**:
 
-**Architecture status:** this is the target design and delivery roadmap. It does not mean that the cloud backend, remote AI providers, authentication, OCR workers, Java execution sandbox, PostgreSQL, object storage or production Play Store operations are already deployed. See the implementation-status matrix in the architecture document for the verified current boundaries.
+- Android: Java UI + thin JNI, Rust-owned primary logic, and C++ only for the JNI bridge/existing native CV/DSP/parsing libraries.
+- PWA: Service Worker + Cache API, IndexedDB and a durable offline outbox.
+- Sync: append-only events, version vectors, idempotency keys, exponential retry and recoverable DLQ.
+- Backend: serverless edge gateway, managed identity, AI Tutor Provider A/B router, local-first OCR with cloud fallback, and managed curriculum delivery.
+- Java: v1 static/source checks and optional BYO runner; v2 isolated execution only after security review.
+- Operations: free-tier-aware CI/CD, external keystore, Play App Signing and crash/ANR/DLQ monitoring.
 
+The full target design, implementation-status matrix and delivery roadmap are documented in [SYSTEM-ARCHITECTURE.md](SYSTEM-ARCHITECTURE.md).
+
+**Architecture status:** this is the target design, not a claim that its cloud services are already deployed. The repository currently has the client prototype and Android debug-build pipeline. Remote authentication, sync backend, AI provider routing, hybrid OCR integration, managed data services and hosted Java execution remain implementation tasks. Free-tier quotas are treated as hard limits; offline fallback is part of the design.
 ## Run the web/PWA frontend
 
 ```sh
