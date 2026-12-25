@@ -50,3 +50,18 @@ See [android/README.md](android/README.md) for the Java + Rust + C++ build proce
 The application includes a responsive four-tab interface, local learning progress, XP, streaks, course progress, skill analytics, language-learning starter content, coding challenges, school subject outlines, theme/language preferences, backup import/export and offline PWA support.
 
 Production authentication, cloud synchronization, a verified full textbook corpus, OCR/handwriting recognition, remote AI inference and release signing remain separate backend/product tasks; they are not represented as completed by this migration.
+
+
+## Conceptify Learning Studio
+
+The root website entry point now loads the same React application used by the Android/PWA packaging workflow in `vidyadost-web/`. This keeps the website and Android app on the same feature set.
+
+Language Studio includes:
+- 40 searchable catalogue entries in the numbered course order.
+- 33 localized starter lesson packs, including Traditional Chinese, Sanskrit, Urdu, Bengali, Central Thai and Marathi paths.
+- Four units, two sections per unit and eight chapters per course.
+- Vocabulary, grammar, listening, reading, writing and speaking exercise steps.
+- Independent per-language completion/review state, persistent XP/hearts/streaks and daily challenges.
+- IndexedDB persistence with localStorage fallback and local backup export/import.
+
+The language curriculum is a beginner starter programme. The six exercise modes include device speech/audio capabilities where supported; speech recognition and text-to-speech availability varies by browser/device. See [the web app implementation notes](vidyadost-web/README.md) and [the language curriculum tests](vidyadost-web/src/tests/languageCurriculum.test.js).
