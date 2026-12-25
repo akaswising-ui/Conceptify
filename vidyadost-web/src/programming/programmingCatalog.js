@@ -1,1 +1,92 @@
-export const programmingTracks = [];
+const commonTopics = [
+ 'Declarations, values and type semantics','Conditions, predicates and branching',
+ 'Loops, iterators and traversal invariants','Functions, parameters and return contracts',
+ 'Arrays, collections and safe indexing','Maps, records and key-value lookup',
+ 'Errors, validation and recovery','Modules, packages and visibility',
+ 'Recursion, composition and state machines'
+];
+const spec = (id,name,syntax,sampleCode,requiredToken,debugHint,category='language',chapterTopics=commonTopics) => ({
+ id,name,category,syntax,sampleCode,requiredToken,debugHint,
+ chapterTopics:chapterTopics.map((topic)=>name+' · '+topic)
+});
+export const programmingTracks = Object.freeze([
+ spec('python','Python','def calculate(value): return value * 2','def calculate_total(price, tax_rate): return round(price + price * tax_rate, 2)','def ','Check indentation, colons, mutable defaults and exception boundaries.'),
+ spec('javascript','JavaScript','const calculate = (value) => value * 2;','const calculateTotal = (price, taxRate) => Number((price + price * taxRate).toFixed(2));','const ','Prefer strict equality, validate async boundaries and avoid accidental global state.'),
+ spec('java','Java','static int calculate(int value) { return value * 2; }','class Main { static int calculateTotal(int price, int tax) { return price + tax; } }','class ','Match declared and returned types; handle nullability and resource lifetimes.'),
+ spec('c','C','int calculate(int value) { return value * 2; }','#include <stdio.h> int calculate_total(int price, int tax) { return price + tax; }','int ','Check buffer bounds, pointer ownership, format specifiers and integer overflow.'),
+ spec('cpp','C++','auto calculate = [](int value) { return value * 2; };','#include <vector> int calculateTotal(int price, int tax) { return price + tax; }','int ','Use RAII, value semantics and standard containers; inspect lifetime and iterator invalidation.'),
+ spec('csharp','C#','static int Calculate(int value) => value * 2;','static decimal CalculateTotal(decimal price, decimal tax) => price + tax;','static ','Check nullable reference annotations, async cancellation and disposal of resources.'),
+ spec('php','PHP','function calculate(int $value): int { return $value * 2; }','function calculateTotal(float $price, float $tax): float { return round($price + $tax, 2); }','function ','Use strict types, validate request data and escape output by context.'),
+ spec('sql','SQL','SELECT column_name FROM table_name WHERE predicate;','SELECT customer_id, SUM(amount) AS total FROM payments GROUP BY customer_id;','SELECT ','Check NULL semantics, join cardinality, grouping rules and query plans.'),
+ spec('html','HTML','<main><section><h2>Title</h2><p>Content</p></section></main>','<main class="course-card"><h1>Build with purpose</h1><p>Semantic structure matters.</p></main>','<main','Use semantic landmarks, accessible labels and valid element nesting.'),
+ spec('css','CSS','.card { display: grid; gap: 1rem; }','.course-card { display: grid; gap: 1rem; padding: 1.25rem; border-radius: 1rem; }','{','Check cascade layers, specificity, box sizing and responsive constraints.'),
+ spec('bash','Bash / Shell','name() { local value="$1"; printf "%s\\n" "$value"; }','calculate_total() { local price="$1"; echo "$((price + 10))"; }','()','Quote expansions, use arrays safely and check exit statuses under strict mode.'),
+ spec('matlab','MATLAB','function output = calculate(input); output = input * 2; end','function total = calculateTotal(price, tax); total = price + tax; end','function ','Use element-wise operators for arrays and check matrix dimensions.'),
+ spec('haskell','Haskell','calculate :: Int -> Int; calculate value = value * 2','calculateTotal :: Int -> Int -> Int; calculateTotal price tax = price + tax','::','Keep functions total, understand laziness and make effects explicit in types.'),
+ spec('erlang','Erlang','calculate(Value) -> Value * 2.','calculate_total(Price, Tax) -> Price + Tax.','->','Function clauses end correctly; reason about immutable data and process messages.'),
+ spec('assembly','Assembly','mov eax, 6; add eax, 4','calculate_total: mov eax, edi; add eax, esi; ret','mov ','Track register width, calling convention, stack alignment and flags.'),
+ spec('groovy','Groovy','def calculate = { value -> value * 2 }','def calculateTotal = { price, tax -> price + tax }; println calculateTotal(125, 10)','def ','Check closure scope, dynamic dispatch and collection coercions.'),
+ spec('vb','Visual Basic','Function Calculate(value As Integer) As Integer','Function CalculateTotal(price As Decimal, tax As Decimal) As Decimal; Return price + tax; End Function','Function ','Match block terminators and use Option Strict to expose implicit conversions.'),
+ spec('rust','Rust','fn calculate(value: i32) -> i32 { value * 2 }','fn calculate_total(price: i32, tax: i32) -> i32 { price + tax }','fn ','Respect ownership, borrowing and lifetimes; propagate Result instead of unwrapping input.'),
+ spec('go','Go (Golang)','func Calculate(value int) int { return value * 2 }','func calculateTotal(price int, tax int) int { return price + tax }','func ','Handle returned errors, avoid shared mutable state and keep imports used.'),
+ spec('kotlin','Kotlin','fun calculate(value: Int): Int = value * 2','fun calculateTotal(price: Int, tax: Int): Int = price + tax','fun ','Use nullable types deliberately and avoid blocking coroutine contexts.'),
+ spec('swift','Swift','func calculate(_ value: Int) -> Int { value * 2 }','func calculateTotal(price: Int, tax: Int) -> Int { price + tax }','func ','Unwrap optionals safely and respect value semantics and actor isolation.'),
+ spec('typescript','TypeScript','const calculate = (value: number): number => value * 2;','type Receipt = { price: number; tax: number }; const total = (r: Receipt): number => r.price + r.tax;','const ','Narrow unknown values, model discriminated unions and validate runtime input.'),
+ spec('ruby','Ruby','def calculate(value); value * 2; end','def calculate_total(price, tax); price + tax; end','def ','Watch truthiness, mutable defaults, block scope and exception specificity.'),
+ spec('r','R','calculate <- function(value) value * 2','calculate_total <- function(price, tax) { price + tax }; calculate_total(125, 10)','<-','Account for vector recycling, NA values and data-frame column types.'),
+ spec('dart','Dart','int calculate(int value) => value * 2;','int calculateTotal(int price, int tax) => price + tax;','int ','Check sound null safety and async Future handling.'),
+ spec('scala','Scala','def calculate(value: Int): Int = value * 2','def calculateTotal(price: Int, tax: Int): Int = price + tax','def ','Prefer immutable values and model failure explicitly with Option or Either.'),
+ spec('perl','Perl','sub calculate { my ($value) = @_; return $value * 2; }','sub calculate_total { my ($price, $tax) = @_; return $price + $tax; }','sub ','Enable strict and warnings, distinguish scalar/list context and validate regex input.'),
+ spec('lua','Lua','local function calculate(value) return value * 2 end','local function calculate_total(price, tax) return price + tax end','local ','Remember tables are 1-indexed by convention and nil deletes a table key.'),
+ spec('elixir','Elixir','def calculate(value), do: value * 2','def calculate_total(price, tax), do: price + tax','def ','Use pattern matching, immutable data and supervised processes for recovery.'),
+ spec('julia','Julia','calculate(value) = value * 2','calculate_total(price, tax) = price + tax; println(calculate_total(125, 10))','calculate','Avoid untyped global hot paths and use multiple dispatch intentionally.'),
+ spec('solidity','Solidity','function calculate(uint256 value) public pure returns (uint256)','function calculateTotal(uint256 price, uint256 tax) public pure returns (uint256) { return price + tax; }','function ','Validate authorization, external calls, re-entrancy and gas costs.'),
+ spec('objective-c','Objective-C','- (NSInteger)calculate:(NSInteger)value;','NSInteger calculateTotal(NSInteger price, NSInteger tax) { return price + tax; }','NSInteger ','Respect ARC ownership, retain cycles, selector signatures and format specifiers.'),
+ spec('fsharp','F#','let calculate value = value * 2','let calculateTotal price tax = price + tax','let ','Keep indentation consistent and model optional or failing values with explicit types.'),
+ spec('dsa','Data Structures & Algorithms','State the invariant, select a structure and prove complexity.','function firstDuplicate(values) { const seen = new Set(); for (const value of values) { if (seen.has(value)) return value; seen.add(value); } return null; }','for ','Check empty inputs, duplicates, stable invariants and worst-case complexity.','concept',['Complexity analysis and growth bounds','Arrays, strings and pointer windows','Stacks, queues and monotonic structures','Linked structures and ownership trade-offs','Hash tables, sets and collision reasoning','Trees, heaps and balanced search','Graphs, traversal and shortest paths','Sorting, searching and order statistics','Dynamic programming and state compression']),
+ spec('webdev','Web Development','Validate → fetch → handle failure → render accessible UI.','async function loadCourse(id) { const response = await fetch("/api/courses/" + id); if (!response.ok) throw new Error("Request failed"); return response.json(); }','async ','Handle loading, failure, cancellation, accessibility and untrusted input.','concept',['HTTP, URLs and request lifecycle','Semantic HTML and accessible interaction','CSS layout and responsive systems','Client state and event propagation','Forms, validation and secure input','APIs, caching and pagination','Authentication and authorization','Testing, observability and performance','Deployment, security headers and resilience']),
+ spec('appdev','App Development','Screen state → domain action → persistence → sync.','async function saveDraft(store, draft) { await store.put(draft); return { status: "saved", id: draft.id }; }','async ','Preserve state across restarts, handle offline conflicts and lifecycle cancellation.','concept',['Application lifecycle and navigation','Layouts, components and interaction','Local persistence and schema migration','Forms, permissions and validation','Background work and notifications','Offline queues and synchronization','Authentication and secure storage','Accessibility, tests and diagnostics','Release signing and store delivery']),
+ spec('ml','Machine Learning','Split data → fit preprocessing → train → evaluate held-out data.','X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=7); model.fit(X_train, y_train)','train_test_split','Prevent leakage, choose task-appropriate metrics and compare against a baseline.','concept',['Problem framing and target definition','Dataset quality, leakage and sampling','Feature engineering and preprocessing','Train, validation and test protocols','Linear models and regularization','Trees, ensembles and model selection','Neural networks and optimization','Metrics, calibration and error analysis','Deployment, drift and responsible monitoring']),
+ spec('cyber','Cybersecurity','Threat model → validate → authorize → minimize exposure → audit.','function canRead(user, document) { return Boolean(user && document && user.tenantId === document.tenantId && user.permissions.includes("read")); }','function ','Separate authentication from authorization; validate trust boundaries and never log secrets.','concept',['Threat modeling and security boundaries','Identity, authentication and sessions','Authorization and least privilege','Input validation and output encoding','Cryptography, hashes and key management','Web vulnerabilities and secure defaults','Network segmentation and hardening','Logging, detection and incident response','Secure development lifecycle and risk review']),
+ spec('cloud','Cloud Computing','Stateless service + health checks + least-privilege IAM + bounded retries.','async function handleRequest(request, service) { const input = validate(request); const result = await service.execute(input); return { statusCode: 200, body: JSON.stringify(result) }; }','async ','Use least-privilege IAM, idempotent retries, readiness checks and cost limits.','concept',['Cloud models and shared responsibility','Compute, containers and serverless','Networking, DNS and service boundaries','Identity, roles and secret management','Storage, databases and backup policies','Infrastructure as code and repeatability','Observability, health probes and alerting','Scaling, resilience and disaster recovery','Cost controls, governance and deployment'])
+]);
+export const programmingTrackIds = Object.freeze(programmingTracks.map((track) => track.id));
+
+const projectRows = [
+ ['CLI Habit Tracker','Python / Java / C#','Create, complete and list daily habits with persistent storage.','collections,file I/O,validation'],
+ ['Personal Expense Ledger','Python / JavaScript / SQL','Record expenses, calculate totals and query monthly summaries.','data modeling,aggregation,dates'],
+ ['Flashcard Revision Tool','JavaScript / Kotlin / Swift','Build decks, answer cards and track recall accuracy.','state,randomization,persistence'],
+ ['Number Puzzle Generator','C / C++ / Rust','Generate puzzles and verify solutions with bounds checks.','algorithms,randomness,testing'],
+ ['Recipe Scaling Calculator','TypeScript / Ruby / Go','Scale ingredient quantities and preserve measurement units.','functions,numeric types,validation'],
+ ['Library Checkout Register','Java / C# / SQL','Track books, borrowers, due dates and return status.','records,relational data,business rules'],
+ ['Responsive Portfolio','HTML / CSS / JavaScript','Publish an accessible portfolio with responsive project cards.','semantic markup,layout,accessibility'],
+ ['Markdown Note Organizer','Python / Rust / Go','Create, search and tag text notes locally.','file systems,search,parsing'],
+ ['Weather Data Dashboard','JavaScript / TypeScript / R','Visualize supplied readings and handle missing values.','data cleaning,charts,state'],
+ ['Quiz Engine','Kotlin / Dart / Java','Build question flows, scoring and review summaries.','state machines,collections,UI logic'],
+ ['Contact Book','C++ / C# / PHP','Add, update, find and delete validated contact records.','CRUD,search,serialization'],
+ ['Mini Search Index','Python / Java / C++','Tokenize documents and rank simple search matches.','maps,text processing,ranking'],
+ ['Grid Maze Solver','C / Rust / Julia','Find a path through a grid using breadth-first search.','queues,graphs,complexity'],
+ ['Task Board API','Go / PHP / JavaScript','Expose task operations with validation and explicit errors.','HTTP,REST,validation'],
+ ['Typing Speed Tester','HTML / CSS / JavaScript','Measure elapsed time, accuracy and words per minute.','events,timers,metrics'],
+ ['CSV Data Cleaner','R / Python / Perl','Normalize columns, reject malformed rows and export data.','parsing,data quality,files'],
+ ['Simple Chat Protocol','Erlang / Go / Rust','Model message envelopes, validation and client sessions.','networking,concurrency,protocols'],
+ ['Inventory Reorder Tool','SQL / C# / Java','Calculate reorder quantities from stock thresholds.','joins,aggregates,rules'],
+ ['Image Metadata Catalog','Python / PHP / Ruby','Index metadata and filter by dimensions and date.','metadata,collections,filters'],
+ ['Calendar Conflict Checker','Java / Kotlin / Swift','Detect overlapping time intervals and explain conflicts.','intervals,sorting,date-time'],
+ ['Markdown-to-HTML Renderer','TypeScript / Haskell / Elixir','Parse a safe subset of markdown into semantic HTML.','lexing,trees,escaping'],
+ ['Algorithm Visualizer','JavaScript / C++ / Python','Animate sorting steps and compare operation counts.','algorithms,instrumentation,rendering'],
+ ['Secure Login Demo','PHP / C# / Cybersecurity','Model password hashing, sessions and authorization checks.','authentication,sessions,threat modeling'],
+ ['ML Evaluation Notebook','Python / R / MATLAB','Compare a baseline and a model using held-out metrics.','data split,metrics,reproducibility'],
+ ['Cloud Health Probe','Go / Cloud Computing','Expose readiness and liveness for a stateless service.','health checks,timeouts,observability'],
+ ['Smart Study Planner','Kotlin / Dart / JavaScript','Schedule revision blocks and reschedule overdue tasks.','date logic,persistence,notifications'],
+ ['SQL Analytics Report','SQL / Python / R','Produce grouped metrics from sample transaction rows.','grouping,window functions,reporting'],
+ ['2D Collision Sandbox','C++ / C# / Julia','Detect circle collisions and resolve geometric overlap.','vectors,geometry,simulation'],
+ ['Smart Form Validator','JavaScript / TypeScript / HTML','Validate dependent fields and show accessible errors.','forms,state,accessibility'],
+ ['Process Queue Simulator','Erlang / Elixir / Go','Simulate workers, queue length and retry behavior.','concurrency,queues,fault handling'],
+ ['Blockchain Voting Model','Solidity / JavaScript','Model one-time voting, access control and event emission.','contracts,authorization,events'],
+ ['File Backup Verifier','Bash / Rust / Python','Compare file manifests and report changed entries.','hashing,shell tools,I/O'],
+ ['Offline Course Reader','App Development / Web Development','Cache course pages and resume reading without a connection.','offline cache,sync,app architecture']
+];
+export const starterProjectPacks = Object.freeze(projectRows.map(([title,area,outcome,skills],index)=>({
+ id:'pack-'+String(index+1).padStart(2,'0'),title,area,outcome,skills:skills.split(',')
+})));
