@@ -82,7 +82,8 @@ export default function SeasonalLanguageStudio({
   onComplete,
   onLoseHeart,
   onRestoreHearts,
-  onSaveCourseState
+  onSaveCourseState,
+  onSelectLanguage
 }) {
   const [view, setView] = useState('catalog');
   const [catalogQuery, setCatalogQuery] = useState('');
@@ -406,6 +407,7 @@ export default function SeasonalLanguageStudio({
             return (
               <button key={item.id} className="sl-language-card" onClick={() => {
                 setSelectedLanguage(item.id);
+                onSelectLanguage?.(item.id);
                 setSeason(1); setUnit(1); setChapter(1); setLessonPage(0);
                 setView('course');
               }}>
