@@ -14,7 +14,7 @@ The native migration preserves the current four-tab frontend and moves the Andro
 
 ## Target production architecture
 
-Conceptify now follows a **free/serverless-first hybrid architecture**:
+Conceptify now follows a **free/serverless-first hybrid architecture**, hardened with explicit threat modelling, browser/API security, encrypted local storage boundaries, account lifecycle, sync replay protection, student privacy, AI safety, OCR isolation, disaster recovery and production acceptance gates:
 
 - Android: Java UI + thin JNI, Rust-owned primary logic, and C++ only for the JNI bridge/existing native CV/DSP/parsing libraries.
 - PWA: Service Worker + Cache API, IndexedDB and a durable offline outbox.
