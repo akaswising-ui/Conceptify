@@ -27,6 +27,7 @@ export function createInitialState() {
     lastActiveDate: null,
     hearts: 5,
     language: 'English',
+    activeLanguageCourse: 'chinese',
     theme: 'space',
     notifications: true,
     sounds: true,
