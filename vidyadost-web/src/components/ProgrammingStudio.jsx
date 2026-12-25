@@ -46,7 +46,7 @@ function Stat({icon:Icon,label,value}) {
 }
 
 export default function ProgrammingStudio({
-  learning={}, savedProjects={}, codingProgress={}, codingCourseState={},
+  initialTrackId='cpp', learning={}, savedProjects={}, codingProgress={}, codingCourseState={},
   hearts=5, onBack=()=>{}, onComplete=()=>{}, onIncorrect=()=>{},
   onLoseHeart=()=>{}, onRestoreHearts=()=>{}, onSaveProject=()=>{},
   onSaveCourseState=()=>{}
@@ -54,7 +54,7 @@ export default function ProgrammingStudio({
   const [view,setView]=useState('catalog');
   const [query,setQuery]=useState('');
   const [category,setCategory]=useState('all');
-  const [trackId,setTrackId]=useState('cpp');
+  const [trackId,setTrackId]=useState(initialTrackId);
   const [season,setSeason]=useState(1);
   const [unit,setUnit]=useState(1);
   const [section,setSection]=useState(1);
