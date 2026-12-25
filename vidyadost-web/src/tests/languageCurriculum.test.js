@@ -8,9 +8,9 @@ import { createStarterLessonPack, starterLessonPackIds } from '../languages/star
 import { scriptCurricula } from '../languages/scriptSchoolData.js';
 import { languageSeeds } from '../languages/languageSeeds.js';
 import {
-  CHAPTER_TOPICS, CURRICULUM_SHAPE, LESSON_EXERCISE_ROUNDS, SEASONS, UNIT_THEMES,
+  CHAPTER_TOPICS, CURRICULUM_SHAPE, LESSON_EXERCISE_ROUNDS, SEASONS, SECTION_THEMES, UNIT_THEMES,
   buildLanguageWordBank, createLessonRepetitionQueue, getAvailableLessonCount,
-  getGlobalLessonNumber, getLessonId, getLessonPage
+  getChaptersForSection, getGlobalLessonNumber, getLessonId, getLessonPage
 } from '../languages/curriculumEngine.js';
 import { uploadedWordPacks } from '../languages/uploadedWordPacks.js';
 
@@ -151,6 +151,10 @@ test('seasonal curriculum has exactly 32,400 unique lesson slots and 540 chapter
   assert.equal(CURRICULUM_SHAPE.lessonsPerChapter, 60);
   assert.equal(SEASONS.length, 5);
   assert.equal(UNIT_THEMES.length, 12);
+  assert.equal(SECTION_THEMES.length, 2);
+  assert.deepEqual(getChaptersForSection(1).map((item) => item.id), CHAPTER_TOPICS.slice(0, 4).map((item) => item.id));
+  assert.deepEqual(getChaptersForSection(2).map((item) => item.id), CHAPTER_TOPICS.slice(4).map((item) => item.id));
+  assert.equal(getChaptersForSection(1).length + getChaptersForSection(2).length, 9);
   assert.equal(CHAPTER_TOPICS.length, 9);
   assert.equal(5 * 12 * 9 * 60, 32400);
   assert.equal(5 * 12 * 9, 540);
@@ -187,8 +191,9 @@ test('the four recall rounds cover all six required exercise modes', () => {
     ['Vocabulary', 'Listening', 'Reading', 'Grammar', 'Writing', 'Speaking']
   );
   const queue = createLessonRepetitionQueue({ native: '你好', meaning: 'Hello' });
-  assert.equal(queue.length, 4);
-  assert.deepEqual(queue.map((step) => step.round), [1, 2, 3, 4]);
+  assert.equal(queue.length, 6);
+  assert.deepEqual(queue.map((step) => step.round), [1, 2, 2, 3, 3, 4]);
+  assert.deepEqual(queue.map((step) => step.modes[0]), ['Vocabulary', 'Listening', 'Reading', 'Grammar', 'Writing', 'Speaking']);
   assert.throws(() => createLessonRepetitionQueue(null), /unique native word/);
 });
 
