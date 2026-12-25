@@ -463,7 +463,7 @@ export default function SeasonalLanguageStudio({
   }
 
   const seasonState = SEASONS[season - 1];
-  const seasonCompleted = completedLessons.filter((id) => id.startsWith('s' + season + 'u')).length;
+  const seasonCompleted = completedLessons.filter((id) => new RegExp('^s' + season + 'u(?:[1-9]|1[0-2])c').test(id)).length;
   const chapterFirstLesson = getGlobalLessonNumber(season, unit, chapter, 1);
   const chapterWordCount = Math.max(0, Math.min(60, availableLessons - chapterFirstLesson + 1));
   const page = getLessonPage(lessonPage);
