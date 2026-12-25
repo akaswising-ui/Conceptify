@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, BrainCircuit, Code2, GraduationCap, Languages, Sparkles } from 'lucide-react';
 import { featuredCourses, languageTracks } from '../data.js';
 import SeasonalLanguageStudio from '../components/SeasonalLanguageStudio.jsx';
-import CodeLab from '../components/CodeLab.jsx';
+import ProgrammingStudio from '../components/ProgrammingStudio.jsx';
 import SchoolHub from '../components/SchoolHub.jsx';
 import AICourse from '../components/AICourse.jsx';
 import CourseDetail from '../components/CourseDetail.jsx';
@@ -10,14 +10,15 @@ import './CoursesHub.css';
 
 const modules = [
   { id: 'language', title: 'Language Studio', subtitle: 'Daily words, bite-sized drills and streaks.', detail: '40 languages · 32,400 lessons each', icon: Languages, tone: 'violet' },
-  { id: 'coding', title: 'Interactive Code Lab', subtitle: 'Write code, run guided checks and improve.', detail: '5 coding tracks', icon: Code2, tone: 'green' },
+  { id: 'coding', title: 'Programming Studio', subtitle: 'Learn syntax, build logic, debug and write code.', detail: '39 tracks · 33 project packs · 32,400 lesson slots each', icon: Code2, tone: 'green' },
   { id: 'boards', title: 'Indian School Boards', subtitle: 'Notes, formulas, MCQs and revision sets.', detail: 'Class 6–12', icon: GraduationCap, tone: 'blue' }
 ];
 
-export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts, onSaveProject, onSaveCourseState, onSelectLanguage }) {
+export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts, onSaveProject, onSaveCourseState, onSaveCodingState, onSelectLanguage, onLoseCodingHeart }) {
   const [mode, setMode] = useState('overview');
   const [selectedLanguage, setSelectedLanguage] = useState(learning.activeLanguageCourse || 'chinese');
   const [selectedCourse, setSelectedCourse] = useState('ai');
+  const [requestedTrack, setRequestedTrack] = useState('cpp');
 
   useEffect(() => {
     if (learning.activeLanguageCourse && languageTracks.some((item) => item.id === learning.activeLanguageCourse)) setSelectedLanguage(learning.activeLanguageCourse);
@@ -42,7 +43,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
     if (courseId === 'ai') setMode('ai');
     else if (courseId === 'math') setMode('boards');
     else if (courseId === 'chinese') { setSelectedLanguage('chinese'); setMode('language-drill'); }
-    else if (courseId === 'python') setMode('coding');
+    else if (courseId === 'python') { setRequestedTrack('python'); setMode('coding'); }
     else setMode('overview');
   };
 
@@ -72,7 +73,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
   }
 
   if (mode === 'coding') {
-    return <CodeLab savedProjects={learning.savedProjects || {}} codingProgress={learning.codingProgress || {}} onSaveProject={onSaveProject} onBack={backToOverview} onComplete={(details) => onRecordActivity('coding', details.courseId || 'python', details)} onIncorrect={() => onIncorrect('coding')} />;
+    return <ProgrammingStudio initialTrackId={requestedTrack} learning={learning} savedProjects={learning.savedProjects || {}} codingProgress={learning.codingProgress || {}} codingCourseState={learning.codingCourseState || {}} hearts={learning.hearts} onSaveProject={onSaveProject} onSaveCourseState={onSaveCodingState} onBack={backToOverview} onComplete={(details) => onRecordActivity('coding', details.courseId || requestedTrack, details)} onIncorrect={() => onIncorrect('coding')} onLoseHeart={onLoseCodingHeart} onRestoreHearts={onRestoreHearts} />;
   }
 
   if (mode === 'boards') {
