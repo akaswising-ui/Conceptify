@@ -55,8 +55,10 @@ export const CHAPTER_TOPICS = Object.freeze([
 
 export const LESSON_EXERCISE_ROUNDS = Object.freeze([
   { id: 'round-1', round: 1, title: 'Vocabulary Recall', modes: ['Vocabulary'] },
-  { id: 'round-2', round: 2, title: 'Listening & Reading', modes: ['Listening', 'Reading'] },
-  { id: 'round-3', round: 3, title: 'Grammar & Writing', modes: ['Grammar', 'Writing'] },
+  { id: 'round-2-listening', round: 2, title: 'Listening Recall', modes: ['Listening'] },
+  { id: 'round-2-reading', round: 2, title: 'Reading Recall', modes: ['Reading'] },
+  { id: 'round-3-grammar', round: 3, title: 'Grammar Checkpoint', modes: ['Grammar'] },
+  { id: 'round-3-writing', round: 3, title: 'Writing Recall', modes: ['Writing'] },
   { id: 'round-4', round: 4, title: 'Speaking Mastery', modes: ['Speaking'] }
 ]);
 
@@ -171,8 +173,10 @@ export function createLessonRepetitionQueue(word) {
   }
   return [
     { id: 'vocabulary', round: 1, modes: ['Vocabulary'], promptType: 'meaning-choice' },
-    { id: 'listening-reading', round: 2, modes: ['Listening', 'Reading'], promptType: 'listening-meaning-choice' },
-    { id: 'grammar-writing', round: 3, modes: ['Grammar', 'Writing'], promptType: 'native-word-input' },
+    { id: 'listening', round: 2, modes: ['Listening'], promptType: 'listening-meaning-choice' },
+    { id: 'reading', round: 2, modes: ['Reading'], promptType: 'native-choice' },
+    { id: 'grammar', round: 3, modes: ['Grammar'], promptType: 'grammar-note' },
+    { id: 'writing', round: 3, modes: ['Writing'], promptType: 'native-word-input' },
     { id: 'speaking', round: 4, modes: ['Speaking'], promptType: 'spoken-recall' }
   ];
 }
