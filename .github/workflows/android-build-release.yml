@@ -53,8 +53,11 @@ jobs:
           cp -R vidyadost-web/dist/. android/app/src/main/assets/www/
           test -s android/app/src/main/assets/www/index.html
           test -s android/app/src/main/assets/www/offline-content/manifest.json
-          test -s android/app/src/main/assets/www/offline-content/language-lessons.jsonl.gz
-          test -s android/app/src/main/assets/www/offline-content/programming-lessons.jsonl.gz
+          shopt -s nullglob
+          LANGUAGE_SHARDS=(android/app/src/main/assets/www/offline-content/language-lessons-*.jsonl.gz)
+          PROGRAMMING_SHARDS=(android/app/src/main/assets/www/offline-content/programming-lessons-*.jsonl.gz)
+          (("${#LANGUAGE_SHARDS[@]}" > 0))
+          (("${#PROGRAMMING_SHARDS[@]}" > 0))
           echo "Bundled offline curriculum assets:"
           du -h android/app/src/main/assets/www/offline-content/*
 
