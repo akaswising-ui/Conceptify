@@ -150,8 +150,8 @@ export function validateProgrammingSubmission(trackId,source) {
   if (track.requiredToken && !code.toLowerCase().includes(track.requiredToken.toLowerCase())) {
     return { ok:false, message:'This source check expected the track syntax token: '+track.requiredToken };
   }
-  const opens=(code.match(/[({[]/g)||[]).length;
-  const closes=(code.match(/[)}\]]/g)||[]).length;
+  const opens=[...code].filter((character)=>['(','{','['].includes(character)).length;
+  const closes=[...code].filter((character)=>[')', '}', ']'].includes(character)).length;
   if (opens!==closes) return { ok:false, message:'The number of opening and closing brackets does not match. Check delimiters.' };
   return {
     ok:true,
