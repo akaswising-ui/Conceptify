@@ -7,20 +7,13 @@ import {
 import { programmingTracks, starterProjectPacks } from '../programming/programmingCatalog.js';
 import {
   PROGRAMMING_CURRICULUM_SHAPE, PROGRAMMING_SEASONS, PROGRAMMING_UNITS,
-  PROGRAMMING_SECTIONS, createProgrammingLesson, getProgrammingChaptersForSection,
+  PROGRAMMING_SECTIONS, PROGRAMMING_EXERCISE_STEPS, createProgrammingLesson, getProgrammingChaptersForSection,
   getProgrammingGlobalLessonNumber, getProgrammingLessonId, getProgrammingLessonPage,
   validateProgrammingSubmission
 } from '../programming/programmingCurriculum.js';
 import './ProgrammingStudio.css';
 
-const EXERCISE_STEPS = [
-  { id:'syntax', label:'Syntax recognition', round:1, mode:'choice' },
-  { id:'logic', label:'Logic building', round:1, mode:'choice' },
-  { id:'reading', label:'Code reading', round:2, mode:'choice' },
-  { id:'debugging', label:'Debugging', round:3, mode:'choice' },
-  { id:'writing', label:'Code writing', round:4, mode:'editor' },
-  { id:'live', label:'Live coding challenge', round:4, mode:'editor' }
-];
+const EXERCISE_STEPS = PROGRAMMING_EXERCISE_STEPS;
 
 const dateKey = () => {
   const date=new Date();
