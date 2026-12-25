@@ -1,7 +1,7 @@
 name: VidyaDost Web Validation
 on:
   push:
-    branches: [feature/vidyadost-learning-app]
+    branches: [main, feature/vidyadost-learning-app]
   pull_request:
     branches: [main]
     paths:
