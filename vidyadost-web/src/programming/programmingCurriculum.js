@@ -93,14 +93,19 @@ export function getProgrammingLessonPage(pageIndex=0) {
   return { pageIndex:page, start:page*20+1, end:page*20+20, pageCount:3 };
 }
 
-export function getProgrammingChaptersForSection(sectionId,track) {
+export function getProgrammingChaptersForSection(sectionId,track,season=1,unit=1) {
   const section=PROGRAMMING_SECTIONS.find((item)=>item.id===Number(sectionId));
   if (!section || !track) return [];
-  return track.chapterTopics.slice(section.firstChapter-1,section.lastChapter).map((title,index)=>({
-    id:section.firstChapter+index,
-    title,
-    focus:'Track-specific objectives and problems for '+track.name+'.'
-  }));
+  const seasonTheme=PROGRAMMING_SEASONS[Math.max(0,Math.min(4,Number(season)-1))];
+  const unitTheme=PROGRAMMING_UNITS[Math.max(0,Math.min(11,Number(unit)-1))];
+  return track.chapterTopics.slice(section.firstChapter-1,section.lastChapter).map((baseTopic,index)=>{
+    const chapterNumber=section.firstChapter+index;
+    return {
+      id:chapterNumber,
+      title:seasonTheme.title+' · '+unitTheme.title+' · '+baseTopic,
+      focus:'Track-specific objectives and problems for '+track.name+' in '+seasonTheme.title+' / '+unitTheme.title+'.'
+    };
+  });
 }
 
 export function createProgrammingLesson(trackId,season,unit,chapter,lesson) {
@@ -114,7 +119,7 @@ export function createProgrammingLesson(trackId,season,unit,chapter,lesson) {
   const id=getProgrammingLessonId(s,u,c,l);
   const seed=hashString(track.id+':'+id);
   const focus=MICRO_ACTIONS[(l-1)%MICRO_ACTIONS.length]+' for '+MICRO_CONTEXTS[Math.floor((l-1)/MICRO_ACTIONS.length)];
-  const chapterTopic=track.chapterTopics[c-1];
+  const chapterTopic=PROGRAMMING_SEASONS[s-1].title+' · '+PROGRAMMING_UNITS[u-1].title+' · '+track.chapterTopics[c-1];
   const firstValue=(seed%89)+11;
   const secondValue=((seed>>>7)%47)+3;
   const expected=firstValue+secondValue;
