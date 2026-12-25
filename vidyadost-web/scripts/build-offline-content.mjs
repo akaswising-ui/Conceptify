@@ -1,6 +1,5 @@
 import { createWriteStream } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { once } from 'node:events';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 import { createGzip } from 'node:zlib';
@@ -43,7 +42,7 @@ const TOTAL_PROGRAMMING_LESSONS = programmingTracks.length * PROGRAMMING_CURRICU
 async function writeCompressedJsonLines(fileName, rows) {
   const destination = outputPath(fileName);
   const source = Readable.from((async function* generateRows() {
-    for await (const row of rows) yield JSON.stringify(row) + '\\n';
+    for await (const row of rows) yield JSON.stringify(row) + '\n';
   })());
   await pipeline(source, createGzip({ level: 9 }), createWriteStream(destination));
 }
@@ -121,7 +120,7 @@ const manifest = {
   }
 };
 
-await writeFile(outputPath('manifest.json'), JSON.stringify(manifest, null, 2) + '\\n', 'utf8');
+await writeFile(outputPath('manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 await writeCompressedJsonLines('language-lessons.jsonl.gz', languageRows());
 await writeCompressedJsonLines('programming-lessons.jsonl.gz', programmingRows());
 
