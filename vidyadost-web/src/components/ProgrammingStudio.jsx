@@ -63,6 +63,7 @@ export default function ProgrammingStudio({
   const [selectedPack,setSelectedPack]=useState(null);
   const [packCode,setPackCode]=useState('');
   const [packSaved,setPackSaved]=useState(false);
+  const [isDailyChallenge,setIsDailyChallenge]=useState(false);
   const startedAt=useRef(Date.now());
 
   const track=useMemo(()=>programmingTracks.find((item)=>item.id===trackId)||programmingTracks[0],[trackId]);
@@ -111,6 +112,7 @@ export default function ProgrammingStudio({
   const beginLesson=(lessonNumber)=>{
     const descriptor=createProgrammingLesson(trackId,season,unit,chapter,lessonNumber);
     setActiveLesson(descriptor);
+    setIsDailyChallenge(false);
     setStepIndex(0);setAnswer(null);setFeedback(null);setWritingSnapshot('');
     const saved=savedProjects[trackId]||savedProjects[track.name]||null;
     setEditorCode(saved?.code||track.sampleCode);
@@ -176,8 +178,8 @@ export default function ProgrammingStudio({
     const chapterKey='s'+season+'u'+unit+'c'+chapter;
     const completedInChapter=updated.filter((id)=>id.startsWith(chapterKey+'l')).length;
     const chapters=completedInChapter===60?[...(savedTrackState.completedChapters||[]),chapterKey]:(savedTrackState.completedChapters||[]);
-    const dailyDate=savedTrackState.dailyChallengeDate||'';
-    const dailyDone=savedTrackState.dailyChallengeDone||false;
+    const dailyDate=isDailyChallenge?dateKey():(savedTrackState.dailyChallengeDate||'');
+    const dailyDone=isDailyChallenge?true:(savedTrackState.dailyChallengeDate===dateKey()?Boolean(savedTrackState.dailyChallengeDone):false);
     saveCourseState({
       completedLessons:updated,
       completedChapters:chapters,
@@ -197,6 +199,7 @@ export default function ProgrammingStudio({
     setView('course');
     setActiveLesson(null);
     setFeedback(null);
+    setIsDailyChallenge(false);
   };
 
   const startDailyChallenge=()=>{
@@ -207,9 +210,9 @@ export default function ProgrammingStudio({
     const l=((target-1)%60)+1;
     setSeason(s);setUnit(u);setChapter(c);setSection(c<=4?1:2);setLessonPage(Math.floor((l-1)/20));
     const descriptor=createProgrammingLesson(trackId,s,u,c,l);
-    setActiveLesson(descriptor);setStepIndex(0);setAnswer(null);setFeedback(null);setWritingSnapshot('');
+    setActiveLesson(descriptor);setIsDailyChallenge(true);setStepIndex(0);setAnswer(null);setFeedback(null);setWritingSnapshot('');
     setEditorCode(track.sampleCode);startedAt.current=Date.now();setView('lesson');
-    onSaveCourseState(trackId,{...savedTrackState,dailyChallengeDate:dateKey(),dailyChallengeDone:true});
+    onSaveCourseState(trackId,{...savedTrackState,dailyChallengeDate:dateKey(),dailyChallengeDone:false});
   };
 
   const beginProjectPack=(pack)=>{
