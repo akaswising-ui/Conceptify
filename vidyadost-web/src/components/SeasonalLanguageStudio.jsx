@@ -112,6 +112,11 @@ export default function SeasonalLanguageStudio({
   const completedLessons = Array.isArray(courseState.completedLessons) ? courseState.completedLessons : [];
   const completedSet = useMemo(() => new Set(completedLessons), [completedLessons]);
   const completedWordIds = Array.isArray(courseState.masteredWordIds) ? courseState.masteredWordIds : [];
+  const dueReviewWords = useMemo(() => Object.entries(courseState.reviewSchedule || {})
+    .filter(([, record]) => Number(record?.dueAt || 0) <= Date.now())
+    .map(([wordId, record]) => ({ word: wordBank.find((item) => item.id === wordId), record }))
+    .filter((item) => item.word)
+    .slice(0, 24), [courseState.reviewSchedule, wordBank]);
   const today = localDayKey();
   const dailyChallengeDone = courseState.dailyChallengeDate === today;
   const weeklyXp = (learning?.activityLog || [])
@@ -196,6 +201,25 @@ export default function SeasonalLanguageStudio({
     startLesson(firstIncomplete, true);
   };
 
+  const startSpacedReview = (entry) => {
+    if (!entry?.word || hearts <= 0) return;
+    const descriptor = firstIncomplete
+      ? getLessonDescriptor(firstIncomplete.season, firstIncomplete.unit, firstIncomplete.chapter, firstIncomplete.lesson)
+      : getLessonDescriptor(1, 1, 1, 1);
+    const rounds = createLessonRepetitionQueue(entry.word).map((step) => ({
+      ...step,
+      expected: step.promptType === 'native-word-input' ? entry.word.native : entry.word.meaning
+    }));
+    setActiveLesson({ descriptor, word: entry.word, startedAt: Date.now(), alreadyCompleted: true, isReview: true });
+    setQueue(rounds);
+    setAnswer('');
+    setTypedAnswer('');
+    setFeedback(null);
+    setAudioNotice('');
+    setIsDailyChallenge(false);
+    setView('lesson');
+  };
+
   const checkAnswer = () => {
     if (!activeStep || feedback || hearts <= 0) return;
     if (activeStep.promptType === 'spoken-recall') {
@@ -216,19 +240,24 @@ export default function SeasonalLanguageStudio({
   const completeLesson = () => {
     const descriptor = activeLesson.descriptor;
     const previousCompleted = completedLessons;
-    const nextCompleted = previousCompleted.includes(descriptor.id)
+    const isReview = Boolean(activeLesson.isReview);
+    const nextCompleted = isReview || previousCompleted.includes(descriptor.id)
       ? previousCompleted
       : [...previousCompleted, descriptor.id];
     const mastered = completedWordIds.includes(activeLesson.word.id)
       ? completedWordIds
       : [...completedWordIds, activeLesson.word.id];
+    const previousReview = courseState.reviewSchedule?.[activeLesson.word.id] || {};
+    const repetitions = Math.max(0, Number(previousReview.repetitions) || 0) + 1;
+    const intervals = [1, 3, 7, 14, 30, 60];
+    const intervalDays = intervals[Math.min(repetitions - 1, intervals.length - 1)];
     const reviewSchedule = {
       ...(courseState.reviewSchedule || {}),
       [activeLesson.word.id]: {
-        repetitions: Math.max(1, Number(courseState.reviewSchedule?.[activeLesson.word.id]?.repetitions) || 0) + 1,
-        intervalDays: 1,
+        repetitions,
+        intervalDays,
         lastReviewedAt: new Date().toISOString(),
-        dueAt: Date.now() + 24 * 60 * 60 * 1000
+        dueAt: Date.now() + intervalDays * 24 * 60 * 60 * 1000
       }
     };
     saveCourseState({
@@ -238,13 +267,14 @@ export default function SeasonalLanguageStudio({
       reviewSchedule,
       ...(isDailyChallenge ? { dailyChallengeDate: today } : {})
     });
-    if (nextCompleted.length > previousCompleted.length) {
+    const isNewLesson = !isReview && nextCompleted.length > previousCompleted.length;
+    if (isNewLesson || isReview) {
       onComplete?.({
         courseId: selectedLanguage,
-        points: isDailyChallenge ? 20 : 25,
+        points: isReview ? 5 : isDailyChallenge ? 20 : 25,
         minutes: Math.max(1, Math.round((Date.now() - activeLesson.startedAt) / 60000)),
-        progressDelta: 100 / CURRICULUM_SHAPE.totalLessonsPerLanguage,
-        title: track.name + ': ' + descriptor.id + ' · ' + activeLesson.word.native
+        progressDelta: isNewLesson ? 100 / CURRICULUM_SHAPE.totalLessonsPerLanguage : 0,
+        title: track.name + (isReview ? ': spaced review · ' : ': ') + descriptor.id + ' · ' + activeLesson.word.native
       });
     }
     closeLesson();
@@ -545,6 +575,12 @@ export default function SeasonalLanguageStudio({
         <div className="sl-daily-icon"><CalendarCheck size={18} /></div>
         <div><span className="sl-eyebrow">DAILY CHALLENGE</span><strong>{dailyChallengeDone ? 'Completed today' : 'One new word, four mastery rounds'}</strong><small>{dailyChallengeDone ? 'Your challenge is saved for today.' : 'Earn 20 XP by mastering the next unique word.'}</small></div>
         <button className="sl-button" disabled={dailyChallengeDone || !firstIncomplete || hearts <= 0} onClick={startDailyChallenge}>{dailyChallengeDone ? 'Done' : 'Start'} <ArrowRight size={14} /></button>
+      </section>
+
+      <section className="sl-panel sl-daily-card">
+        <div className="sl-daily-icon"><RotateCcw size={18} /></div>
+        <div><span className="sl-eyebrow">SPACED REVIEW</span><strong>{dueReviewWords.length} words due for recall</strong><small>Mastered words return after 1, 3, 7, 14, 30 and 60-day intervals.</small></div>
+        <button className="sl-outline-button" disabled={!dueReviewWords.length || hearts <= 0} onClick={() => startSpacedReview(dueReviewWords[0])}>Review <ArrowRight size={14} /></button>
       </section>
 
       <section className="sl-panel sl-actions-panel">
