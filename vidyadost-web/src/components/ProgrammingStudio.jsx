@@ -262,8 +262,8 @@ export default function ProgrammingStudio({
               <div className="ps-editor-tools"><span><Code2 size={14}/> {isLive?'LIVE CODING EDITOR':'CODE WRITING EDITOR'} · {track.name}</span><button onClick={()=>setEditorCode(track.sampleCode)}><RotateCcw size={13}/> Reset example</button></div>
               <div className="ps-syntax-tip"><b>Syntax guide</b><code>{track.syntax}</code><small>{track.debugHint}</small></div>
               <div className="ps-task-brief"><b>{isLive?activeLesson.livePrompt:activeLesson.writingPrompt}</b><span>{activeLesson.prompt}</span></div>
-              <textarea className="ps-code-editor" spellCheck="false" autoCapitalize="off" autoCorrect="off" value={editorCode} onChange={(event)=>{setEditorCode(event.target.value);setFeedback(null);}} aria-label={track.name+' lesson code editor'}/>
-              <div className="ps-editor-foot"><span>{editorCode.split('\n').length} lines · {editorCode.length} characters</span><button onClick={()=>submitCode(isLive)}><Play size={13}/> Check source</button></div>
+              <textarea className="ps-code-editor" spellCheck="false" autoCapitalize="off" autoCorrect="off" value={editorCode} readOnly={Boolean(feedback?.ok)} onChange={(event)=>{setEditorCode(event.target.value);setFeedback(null);}} aria-label={track.name+' lesson code editor'}/>
+              <div className="ps-editor-foot"><span>{editorCode.split('\n').length} lines · {editorCode.length} characters</span><button disabled={hearts<=0} onClick={()=>submitCode(isLive)}><Play size={13}/> Check source</button></div>
               <p className="ps-runtime-note"><Terminal size={13}/> The current browser build validates source structure only. It does not compile or execute this language.</p>
             </div>
           ):(
