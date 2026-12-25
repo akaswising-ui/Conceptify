@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "npm run test && vite build",
+    "build": "npm run build:offline-content && npm run test && vite build",
+    "build:offline-content": "node scripts/build-offline-content.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test src/tests/*.test.js"
   },
