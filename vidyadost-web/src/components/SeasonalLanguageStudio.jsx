@@ -402,6 +402,12 @@ export default function SeasonalLanguageStudio({
             )}
             <button className="sl-outline-button" onClick={playTargetAudio}><Volume2 size={15} /> Listen</button>
           </div>
+          {hearts <= 0 && (
+            <div className="sl-inline-note">
+              No hearts remaining. Free practice refill is available on this device.
+              <button className="sl-outline-button" onClick={onRestoreHearts}><RotateCcw size={14} /> Refill 5 hearts</button>
+            </div>
+          )}
         </section>
       </div>
     );
