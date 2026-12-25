@@ -24,6 +24,8 @@ export function createInitialState() {
     xp: 0,
     streak: 0,
     longestStreak: 0,
+    dailyXP: 0,
+    dailyLessons: 0,
     lastActiveDate: null,
     hearts: 5,
     language: 'English',
