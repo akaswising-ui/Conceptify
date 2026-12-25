@@ -1,0 +1,20 @@
+{
+  "languageId": "english",
+  "words": [
+    {
+      "id": "greeting-hello",
+      "native": "Hello",
+      "roman": "hello",
+      "meaning": "A greeting",
+      "category": "Greetings"
+    },
+    {
+      "id": "word-water",
+      "native": "Water",
+      "roman": "water",
+      "meaning": "Water",
+      "category": "Everyday words"
+    }
+  ],
+  "characters": []
+}
