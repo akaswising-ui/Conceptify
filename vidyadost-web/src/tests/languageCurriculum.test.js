@@ -7,6 +7,12 @@ import { isChapterUnlocked } from '../lib/nativeCore.js';
 import { createStarterLessonPack, starterLessonPackIds } from '../languages/starterLessonPacks.js';
 import { scriptCurricula } from '../languages/scriptSchoolData.js';
 import { languageSeeds } from '../languages/languageSeeds.js';
+import {
+  CHAPTER_TOPICS, CURRICULUM_SHAPE, LESSON_EXERCISE_ROUNDS, SEASONS, UNIT_THEMES,
+  buildLanguageWordBank, createLessonRepetitionQueue, getAvailableLessonCount,
+  getGlobalLessonNumber, getLessonId, getLessonPage
+} from '../languages/curriculumEngine.js';
+import { uploadedWordPacks } from '../languages/uploadedWordPacks.js';
 
 test('language path contains four units, eight sections and eight chapters', () => {
   assert.equal(languageCourseUnits.length, 4);
@@ -135,4 +141,102 @@ test('the six additional Conceptify paths use the requested scripts and locale v
   assert.equal(languageSeeds.tai.locale, 'th-TH');
   assert.match(languageSeeds.tai.variety, /Central Thai/i);
   assert.equal(languageSeeds.marathi.locale, 'mr-IN');
+});
+
+
+test('seasonal curriculum has exactly 32,400 unique lesson slots and 540 chapters per language', () => {
+  assert.equal(CURRICULUM_SHAPE.seasons, 5);
+  assert.equal(CURRICULUM_SHAPE.unitsPerSeason, 12);
+  assert.equal(CURRICULUM_SHAPE.chaptersPerUnit, 9);
+  assert.equal(CURRICULUM_SHAPE.lessonsPerChapter, 60);
+  assert.equal(SEASONS.length, 5);
+  assert.equal(UNIT_THEMES.length, 12);
+  assert.equal(CHAPTER_TOPICS.length, 9);
+  assert.equal(5 * 12 * 9 * 60, 32400);
+  assert.equal(5 * 12 * 9, 540);
+  assert.equal(getGlobalLessonNumber(1, 1, 1, 1), 1);
+  assert.equal(getGlobalLessonNumber(5, 12, 9, 60), 32400);
+});
+
+test('all 32,400 generated lesson identifiers are stable and unique', () => {
+  const ids = new Set();
+  for (let season = 1; season <= 5; season += 1) {
+    for (let unit = 1; unit <= 12; unit += 1) {
+      for (let chapter = 1; chapter <= 9; chapter += 1) {
+        for (let lesson = 1; lesson <= 60; lesson += 1) {
+          ids.add(getLessonId(season, unit, chapter, lesson));
+        }
+      }
+    }
+  }
+  assert.equal(ids.size, 32400);
+  assert.ok(ids.has('s1u1c1l1'));
+  assert.ok(ids.has('s5u12c9l60'));
+});
+
+test('the 60 lessons in a chapter are exposed in three navigable pages', () => {
+  assert.deepEqual(getLessonPage(0), { pageIndex: 0, start: 1, end: 20, pageCount: 3 });
+  assert.deepEqual(getLessonPage(1), { pageIndex: 1, start: 21, end: 40, pageCount: 3 });
+  assert.deepEqual(getLessonPage(2), { pageIndex: 2, start: 41, end: 60, pageCount: 3 });
+  assert.deepEqual(getLessonPage(999), { pageIndex: 2, start: 41, end: 60, pageCount: 3 });
+});
+
+test('the four recall rounds cover all six required exercise modes', () => {
+  assert.deepEqual(
+    [...new Set(LESSON_EXERCISE_ROUNDS.flatMap((round) => round.modes))],
+    ['Vocabulary', 'Listening', 'Reading', 'Grammar', 'Writing', 'Speaking']
+  );
+  const queue = createLessonRepetitionQueue({ native: '你好', meaning: 'Hello' });
+  assert.equal(queue.length, 4);
+  assert.deepEqual(queue.map((step) => step.round), [1, 2, 3, 4]);
+  assert.throws(() => createLessonRepetitionQueue(null), /unique native word/);
+});
+
+test('uploaded starter word banks and the existing seed bank remain language-specific and deduplicated', () => {
+  assert.equal(Object.keys(uploadedWordPacks).length, 34);
+  let uploadedEntryCount = 0;
+  for (const entries of Object.values(uploadedWordPacks)) {
+    assert.equal(entries.length, 12);
+    uploadedEntryCount += entries.length;
+  }
+  assert.equal(uploadedEntryCount, 408);
+
+  for (const languageId of languageCatalogOrder) {
+    const track = languageTracks.find((item) => item.id === languageId);
+    const bank = buildLanguageWordBank(
+      languageId,
+      languageSeeds[languageId],
+      {},
+      uploadedWordPacks[languageId] || []
+    );
+    assert.ok(track, 'Missing track: ' + languageId);
+    assert.ok(bank.length >= 4, 'No vocabulary available: ' + languageId);
+    const nativeWords = bank.map((item) => item.native.normalize('NFC').toLocaleLowerCase());
+    assert.equal(new Set(nativeWords).size, bank.length, 'Duplicate native words in ' + languageId);
+    assert.equal(getAvailableLessonCount(bank), bank.length);
+  }
+});
+
+test('a lesson word is not reused for a second new lesson in the same language', () => {
+  const bank = buildLanguageWordBank(
+    'chinese',
+    languageSeeds.chinese,
+    {},
+    uploadedWordPacks.chinese || []
+  );
+  const first = bank[0];
+  const second = bank[1];
+  assert.notEqual(first.id, second.id);
+  assert.notEqual(first.native, second.native);
+  assert.equal(getLessonId(1, 1, 1, 1), 's1u1c1l1');
+  assert.equal(getLessonId(1, 1, 1, 2), 's1u1c1l2');
+});
+
+test('the 34 language lessons imported from the uploaded HTML remain separate from Script School character packs', () => {
+  assert.ok(uploadedWordPacks.chinese.some((word) => word.native === '你好'));
+  assert.ok(uploadedWordPacks['chinese-traditional'].some((word) => word.native === '謝謝'));
+  assert.ok(uploadedWordPacks.japanese.some((word) => word.native === 'こんにちは'));
+  assert.ok(uploadedWordPacks.korean.some((word) => word.native === '안녕하세요'));
+  assert.ok(uploadedWordPacks.tai.some((word) => word.native === 'สวัสดี'));
+  assert.ok(uploadedWordPacks.marathi.some((word) => word.native === 'नमस्कार'));
 });
