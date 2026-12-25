@@ -98,7 +98,7 @@ export default function App() {
         languageProgress[selectedCourse] = progressAfter(languageProgress[selectedCourse] || 0, Number.isFinite(details.progressDelta) ? details.progressDelta : 10);
         if (selectedCourse === 'chinese') courseProgress.chinese = progressAfter(courseProgress.chinese || 0, 10);
       } else if (kind === 'coding') {
-        codingProgress[selectedCourse] = progressAfter(codingProgress[selectedCourse] || 0, 20);
+        codingProgress[selectedCourse] = progressAfter(codingProgress[selectedCourse] || 0, Number.isFinite(details.progressDelta) ? details.progressDelta : 20);
         if (selectedCourse === 'python' && Object.prototype.hasOwnProperty.call(courseProgress, 'python')) courseProgress.python = progressAfter(courseProgress.python, 100 / 9);
       } else if (kind !== 'language' && Object.prototype.hasOwnProperty.call(courseProgress, selectedCourse)) {
         const courseSizes = { ai: 8, math: 12, python: 9 };
