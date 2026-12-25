@@ -11,6 +11,12 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // Offline curriculum packs are already gzip-compressed. Keep them stored as-is;
+        // re-compressing a 120 MB pack during asset packaging can overflow AAPT buffers.
+        noCompress += listOf("gz")
+    }
+
     defaultConfig {
         applicationId = "com.conceptify.learning"
         minSdk = 23
