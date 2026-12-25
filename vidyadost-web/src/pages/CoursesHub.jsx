@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, BrainCircuit, Code2, GraduationCap, Languages, Sparkles } from 'lucide-react';
 import { featuredCourses, languageTracks } from '../data.js';
-import LanguageStudio from '../components/LanguageStudio.jsx';
+import SeasonalLanguageStudio from '../components/SeasonalLanguageStudio.jsx';
 import CodeLab from '../components/CodeLab.jsx';
 import SchoolHub from '../components/SchoolHub.jsx';
 import AICourse from '../components/AICourse.jsx';
@@ -9,7 +9,7 @@ import CourseDetail from '../components/CourseDetail.jsx';
 import './CoursesHub.css';
 
 const modules = [
-  { id: 'language', title: 'Language Studio', subtitle: 'Daily words, bite-sized drills and streaks.', detail: '40 language courses', icon: Languages, tone: 'violet' },
+  { id: 'language', title: 'Language Studio', subtitle: 'Daily words, bite-sized drills and streaks.', detail: '40 languages · 32,400 lessons each', icon: Languages, tone: 'violet' },
   { id: 'coding', title: 'Interactive Code Lab', subtitle: 'Write code, run guided checks and improve.', detail: '5 coding tracks', icon: Code2, tone: 'green' },
   { id: 'boards', title: 'Indian School Boards', subtitle: 'Notes, formulas, MCQs and revision sets.', detail: 'Class 6–12', icon: GraduationCap, tone: 'blue' }
 ];
@@ -52,7 +52,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
 
   if (mode === 'language' || mode === 'language-drill') {
     return (
-      <LanguageStudio
+      <SeasonalLanguageStudio
         learning={learning}
         initialLanguage={selectedLanguage}
         startInCourse={mode === 'language-drill'}
