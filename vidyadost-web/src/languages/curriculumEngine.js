@@ -30,6 +30,17 @@ export const UNIT_THEMES = Object.freeze([
   { id: 'fluency-conversations', title: 'Fluency & Conversations', icon: '🏆', subtitle: 'Combine words and structures in conversation.' }
 ]);
 
+export const SECTION_THEMES = Object.freeze([
+  { id: 1, key: 'foundation', title: 'Foundation Section', subtitle: 'Build recognition, core vocabulary and basic patterns.', firstChapter: 1, lastChapter: 4 },
+  { id: 2, key: 'application', title: 'Application Section', subtitle: 'Apply vocabulary through grammar, writing, speaking and mastery.', firstChapter: 5, lastChapter: 9 }
+]);
+
+export function getChaptersForSection(sectionId) {
+  const section = SECTION_THEMES.find((item) => item.id === Number(sectionId));
+  if (!section) return [];
+  return CHAPTER_TOPICS.slice(section.firstChapter - 1, section.lastChapter);
+}
+
 export const CHAPTER_TOPICS = Object.freeze([
   { id: 'core-words', title: 'Core Words', focus: 'New topic vocabulary' },
   { id: 'listening-lab', title: 'Listening Lab', focus: 'Recognise the spoken form' },
