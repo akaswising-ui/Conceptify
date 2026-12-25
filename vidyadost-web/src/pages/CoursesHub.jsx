@@ -16,8 +16,12 @@ const modules = [
 
 export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts, onSaveProject, onSaveCourseState }) {
   const [mode, setMode] = useState('overview');
-  const [selectedLanguage, setSelectedLanguage] = useState('chinese');
+  const [selectedLanguage, setSelectedLanguage] = useState(learning.activeLanguageCourse || 'chinese');
   const [selectedCourse, setSelectedCourse] = useState('ai');
+
+  useEffect(() => {
+    if (learning.activeLanguageCourse && languageTracks.some((item) => item.id === learning.activeLanguageCourse)) setSelectedLanguage(learning.activeLanguageCourse);
+  }, [learning.activeLanguageCourse]);
 
   useEffect(() => {
     if (initialMode && initialMode !== 'overview') {
