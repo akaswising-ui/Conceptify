@@ -38,13 +38,29 @@ const TOTAL_LANGUAGE_LESSONS = Object.keys(languageSeeds).reduce((sum, id) => {
   return sum + words.length;
 }, 0);
 const TOTAL_PROGRAMMING_LESSONS = programmingTracks.length * PROGRAMMING_CURRICULUM_SHAPE.totalLessonsPerTrack;
+const ROWS_PER_SHARD = 10000;
 
-async function writeCompressedJsonLines(fileName, rows) {
-  const destination = outputPath(fileName);
-  const source = Readable.from((async function* generateRows() {
-    for await (const row of rows) yield JSON.stringify(row) + '\n';
-  })());
-  await pipeline(source, createGzip({ level: 9 }), createWriteStream(destination));
+async function writeCompressedJsonLines(baseName, rows) {
+  const files = [];
+  let shardRows = [];
+  let shardIndex = 0;
+
+  async function flushShard() {
+    if (shardRows.length === 0) return;
+    const fileName = baseName.replace(/\\.jsonl\\.gz$/, `-${String(shardIndex).padStart(4, '0')}.jsonl.gz`);
+    const source = Readable.from(shardRows.map((row) => JSON.stringify(row) + '\\n'));
+    await pipeline(source, createGzip({ level: 3 }), createWriteStream(outputPath(fileName)));
+    files.push(fileName);
+    shardRows = [];
+    shardIndex += 1;
+  }
+
+  for await (const row of rows) {
+    shardRows.push(row);
+    if (shardRows.length >= ROWS_PER_SHARD) await flushShard();
+  }
+  await flushShard();
+  return files;
 }
 
 async function* languageRows() {
@@ -103,7 +119,7 @@ const manifest = {
     lessonTemplates: languageLessons,
     exerciseSequence,
     scriptCurricula,
-    file: 'language-lessons.jsonl.gz'
+    files: []
   },
   programmingStudio: {
     trackCount: programmingTracks.length,
@@ -116,13 +132,14 @@ const manifest = {
     sections: PROGRAMMING_SECTIONS,
     exerciseSteps: PROGRAMMING_EXERCISE_STEPS,
     lessonContentIsDeterministicallyGenerated: true,
-    file: 'programming-lessons.jsonl.gz'
+    files: []
   }
 };
 
 await writeFile(outputPath('manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-await writeCompressedJsonLines('language-lessons.jsonl.gz', languageRows());
-await writeCompressedJsonLines('programming-lessons.jsonl.gz', programmingRows());
+manifest.languageStudio.files = await writeCompressedJsonLines('language-lessons.jsonl.gz', languageRows());
+manifest.programmingStudio.files = await writeCompressedJsonLines('programming-lessons.jsonl.gz', programmingRows());
+await writeFile(outputPath('manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 
 console.log(JSON.stringify({
   output: 'public/offline-content',
@@ -130,5 +147,6 @@ console.log(JSON.stringify({
   languageVocabularyLessons: TOTAL_LANGUAGE_LESSONS,
   programmingTracks: programmingTracks.length,
   programmingLessons: TOTAL_PROGRAMMING_LESSONS,
-  files: ['manifest.json', 'language-lessons.jsonl.gz', 'programming-lessons.jsonl.gz']
+  files: ['manifest.json', ...manifest.languageStudio.files, ...manifest.programmingStudio.files],
+  shardCount: manifest.languageStudio.files.length + manifest.programmingStudio.files.length
 }, null, 2));
