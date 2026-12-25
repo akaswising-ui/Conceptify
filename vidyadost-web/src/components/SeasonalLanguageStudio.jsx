@@ -37,7 +37,12 @@ function buildChoices(word, wordBank, field) {
     candidates.push(value);
     if (candidates.length === 3) break;
   }
-  return [answer, ...candidates];
+  const options = [answer, ...candidates];
+  for (let index = options.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [options[index], options[swapIndex]] = [options[swapIndex], options[index]];
+  }
+  return options;
 }
 
 function speakText(value, locale) {
@@ -229,6 +234,11 @@ export default function SeasonalLanguageStudio({
       setFeedback({ correct: true, text: 'Speaking practice marked complete. This is a self-check, not an automated pronunciation score.' });
       return;
     }
+    if (activeStep.promptType === 'grammar-note') {
+      const note = activeLesson.word.grammarNote || 'No reviewed grammar note is loaded for this word yet. Import a word pack with a grammarNote field to add a language-specific explanation.';
+      setFeedback({ correct: true, text: note });
+      return;
+    }
     const submitted = activeStep.promptType === 'native-word-input' ? typedAnswer : answer;
     const correct = normalize(submitted, selectedLanguage) === normalize(activeStep.expected, selectedLanguage);
     setFeedback({
@@ -346,7 +356,9 @@ export default function SeasonalLanguageStudio({
     const isWriting = activeStep.promptType === 'native-word-input';
     const isSpeaking = activeStep.promptType === 'spoken-recall';
     const isListening = activeStep.promptType === 'listening-meaning-choice';
-    const isNativeChoice = activeStep.promptType === 'native-choice';
+    const isReading = activeStep.promptType === 'native-choice';
+    const isGrammar = activeStep.promptType === 'grammar-note';
+    const isNativeChoice = isReading;
     return (
       <div className="seasonal-lingua page-stack">
         <div className="sl-topline">
@@ -356,13 +368,13 @@ export default function SeasonalLanguageStudio({
         <section className="sl-panel sl-lesson-panel">
           <div className="sl-lesson-progress">
             <span>{activeStep.modes.join(' + ')}</span>
-            <span>Round {activeStep.round}/4 · {queue.length} stages remaining</span>
+            <span>Recall round {activeStep.round}/4 · Exercise {7 - queue.length}/6</span>
           </div>
-          <div className="sl-progress-track"><span style={{ width: ((4 - queue.length + 1) / 4 * 100) + '%' }} /></div>
+          <div className="sl-progress-track"><span style={{ width: ((7 - queue.length) / 6 * 100) + '%' }} /></div>
           <div className="sl-lesson-word">
             <span className="sl-word-meaning">{word.meaning}</span>
-            <strong lang={seed.locale || 'und'}>{isWriting || isSpeaking ? word.meaning : isListening ? '•••••' : word.native}</strong>
-            <span>{isWriting ? 'Write the target-language word' : isSpeaking ? 'Say the word aloud' : isNativeChoice ? 'Choose the correct written word' : 'Choose the matching meaning'}</span>
+            <strong lang={seed.locale || 'und'}>{isWriting || isSpeaking || isReading || isGrammar ? word.meaning : isListening ? '•••••' : word.native}</strong>
+            <span>{isWriting ? 'Write the target-language word' : isSpeaking ? 'Say the word aloud' : isGrammar ? 'Review the grammar note for this word' : isReading ? 'Read the meaning and choose its written form' : isListening ? 'Listen to the target word and choose its meaning' : 'Choose the matching meaning'}</span>
             {word.roman && <small>{isWriting || isSpeaking ? 'Pronunciation: ' + word.roman : 'Transliteration: ' + word.roman}</small>}
           </div>
           {(isListening || isSpeaking) && (
@@ -371,7 +383,12 @@ export default function SeasonalLanguageStudio({
               <span>Uses the device speech engine when available.</span>
             </div>
           )}
-          {isWriting ? (
+          {isGrammar ? (
+            <div className="sl-speaking-card">
+              <p>{word.grammarNote || 'No reviewed grammar note is loaded for this vocabulary item. Add a grammarNote field to its language word pack for a precise explanation.'}</p>
+              <button className="sl-button" onClick={() => setFeedback({ correct: true, text: word.grammarNote || 'Grammar checkpoint reviewed. A reviewed grammarNote can be added to this word pack for a detailed explanation.' })}>I reviewed this grammar note</button>
+            </div>
+          ) : isWriting ? (
             <label className="sl-answer-field">
               <span>Type the target word exactly</span>
               <input value={typedAnswer} onChange={(event) => setTypedAnswer(event.target.value)} placeholder="Type in the language script" autoComplete="off" />
@@ -399,7 +416,7 @@ export default function SeasonalLanguageStudio({
           {audioNotice && <p className="sl-inline-note">{audioNotice}</p>}
           <div className="sl-lesson-actions">
             {!feedback ? (
-              <button className="sl-button" disabled={hearts <= 0 || (isWriting ? !typedAnswer.trim() : isSpeaking ? true : !answer)} onClick={checkAnswer}>Check</button>
+              <button className="sl-button" disabled={hearts <= 0 || isGrammar || (isWriting ? !typedAnswer.trim() : isSpeaking ? true : !answer)} onClick={checkAnswer}>Check</button>
             ) : (
               <button className="sl-button" onClick={continueExercise}>{feedback.correct && queue.length === 1 ? 'Finish lesson' : 'Continue'}</button>
             )}
