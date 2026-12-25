@@ -14,7 +14,7 @@ const modules = [
   { id: 'boards', title: 'Indian School Boards', subtitle: 'Notes, formulas, MCQs and revision sets.', detail: 'Class 6–12', icon: GraduationCap, tone: 'blue' }
 ];
 
-export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts, onSaveProject, onSaveCourseState }) {
+export default function CoursesHub({ learning, initialMode, onModeHandled, onRecordActivity, onIncorrect, onLoseHeart, onRestoreHearts, onSaveProject, onSaveCourseState, onSelectLanguage }) {
   const [mode, setMode] = useState('overview');
   const [selectedLanguage, setSelectedLanguage] = useState(learning.activeLanguageCourse || 'chinese');
   const [selectedCourse, setSelectedCourse] = useState('ai');
@@ -66,6 +66,7 @@ export default function CoursesHub({ learning, initialMode, onModeHandled, onRec
         onLoseHeart={onLoseHeart}
         onRestoreHearts={onRestoreHearts}
         onSaveCourseState={onSaveCourseState}
+        onSelectLanguage={onSelectLanguage}
       />
     );
   }
