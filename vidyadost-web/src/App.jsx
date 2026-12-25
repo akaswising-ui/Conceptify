@@ -127,7 +127,7 @@ export default function App() {
 
   const recordIncorrect = (kind) => setLearning((previous) => ({ ...previous, incorrectAnswers: (previous.incorrectAnswers || 0) + 1, codingIncorrect: (previous.codingIncorrect || 0) + (kind === 'coding' ? 1 : 0), languageIncorrect: (previous.languageIncorrect || 0) + (kind === 'language' ? 1 : 0), boardIncorrect: (previous.boardIncorrect || 0) + (kind === 'board' ? 1 : 0) }));
   const loseHeart = () => setLearning((previous) => ({ ...previous, hearts: heartsAfterMistake(previous.hearts), incorrectAnswers: (previous.incorrectAnswers || 0) + 1, languageIncorrect: (previous.languageIncorrect || 0) + 1 }));
-  const loseCodingHeart = () => setLearning((previous) => ({ ...previous, hearts: heartsAfterMistake(previous.hearts), incorrectAnswers: (previous.incorrectAnswers || 0) + 1, codingIncorrect: (previous.codingIncorrect || 0) + 1 }));
+  const loseCodingHeart = () => setLearning((previous) => ({ ...previous, hearts: heartsAfterMistake(previous.hearts) }));
   const restoreHearts = () => setLearning((previous) => ({ ...previous, hearts: 5 }));
   const updateLearning = (updates) => setLearning((previous) => ({ ...previous, ...updates }));
 
