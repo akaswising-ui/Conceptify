@@ -72,8 +72,8 @@ export default function ProgrammingStudio({
   const completedSet=useMemo(()=>new Set(completedLessons),[completedLessons]);
   const nextGlobalLesson=useMemo(()=>findFirstIncomplete(completedLessons),[completedLessons]);
   const progress=completedLessons.length/PROGRAMMING_CURRICULUM_SHAPE.totalLessonsPerTrack*100;
-  const chapters=getProgrammingChaptersForSection(section,track);
-  const selectedChapter=track.chapterTopics[chapter-1];
+  const chapters=getProgrammingChaptersForSection(section,track,season,unit);
+  const selectedChapter=chapters.find((item)=>item.id===chapter)?.title||track.chapterTopics[chapter-1];
   const filteredTracks=programmingTracks.filter((item)=>{
     const matchesCategory=category==='all'||item.category===category;
     const needle=query.trim().toLowerCase();
