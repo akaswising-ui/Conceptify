@@ -1,393 +1,457 @@
-# Conceptify — Target System Architecture
+# Conceptify — Free / Serverless-First Hybrid Architecture
 
-> **Document type:** Target architecture and implementation roadmap  
-> **Status:** Architecture specification — not a claim that every service below is already deployed.  
-> **Client baseline:** React/Vite web client, offline PWA, and Android Java host with the Rust learning core and a thin C++ JNI boundary.
+> **Document type:** Current target architecture and implementation roadmap  
+> **Architecture direction:** Offline-first clients, Rust-owned core logic, serverless/edge backend, local-first OCR, and staged Java execution.  
+> **Implementation status:** This document describes the intended architecture. A component is not considered implemented merely because it appears in this design.
 
-This document records the intended production architecture for Conceptify. The current repository contains a working client prototype and a CI-built Android debug APK. Cloud services, production identity, remote AI inference, OCR workers, the secure Java runner, server-side synchronization, production signing, and Play Store operations remain implementation work until explicitly verified in code and deployment.
+This revision supersedes the earlier always-on backend / worker-pool design. Conceptify will prefer free-tier and serverless infrastructure where practical, avoid permanently running servers, and keep core study functionality available offline. Free-tier availability, quotas and pricing can change; the design therefore includes hard usage budgets, graceful degradation and a path to move individual services to paid capacity without changing client contracts.
 
-## 1. Architecture overview
+## 1. System overview
 
-Conceptify has two client surfaces that share learning rules and synchronization contracts:
+Conceptify has two client applications sharing the same learning rules and sync event contracts:
 
-- **Android app:** Java owns Android UI, lifecycle, permissions, file picker, platform integration and the thin JNI boundary. Rust owns primary business rules and safe native core operations. C++ is limited to JNI glue and already-existing C++ CV/DSP/parsing libraries; new product/business logic must not be added to C++.
-- **Offline PWA:** React/Vite owns the browser UI. Service Worker and Cache API provide the app shell and explicitly versioned offline curriculum assets. IndexedDB stores local state and a durable outbox queue.
+- **Android native app:** Java owns Android UI, lifecycle, platform APIs and a thin JNI bridge. Rust owns primary business logic and FFI-safe core operations. C++ is restricted to JNI glue and already-existing CV/DSP/parsing libraries.
+- **Offline PWA:** React/Vite owns the web UI. Service Worker + Cache API provide offline app-shell and curriculum access. IndexedDB stores local learning data and a durable outbox queue.
 
-Both clients communicate with the same HTTPS API contracts. They can continue to record learning activity while offline and synchronize idempotent events when connectivity returns.
+The clients use one serverless HTTPS API contract. Local activities are committed first, then synchronized when a connection is available. The backend is composed from edge/serverless functions, managed identity/data services, and asynchronous jobs only where needed. It does not require an always-on application server.
 
-```mermaid
+\`\`\`mermaid
 flowchart TB
-  subgraph CLIENTS["Client applications"]
+  subgraph CLIENTS["Android app + Offline PWA"]
     subgraph ANDROID["Android native app"]
-      AUI["Java UI and Android lifecycle"]
-      JNI["Thin JNI / FFI safety boundary"]
-      RUST["Rust core: primary rules, crypto primitives, local policy"]
-      CPP["C++ NDK: JNI glue and existing CV / DSP / parsing libraries"]
-      AUI --> JNI
+      JAVA["Java UI / lifecycle / platform APIs"]
+      JNI["Thin JNI bridge + FFI safety"]
+      RUST["Rust core: primary rules, crypto helpers, local auth policy"]
+      CPP["C++ NDK: existing CV / DSP / parsing libraries only"]
+      JAVA --> JNI
       JNI --> RUST
       JNI --> CPP
     end
     subgraph PWA["Offline PWA"]
-      REACT["React / Vite UI"]
+      WEB["React / Vite UI"]
       SW["Service Worker + Cache API"]
-      IDB["IndexedDB + durable outbox queue"]
-      REACT --> SW
-      REACT --> IDB
+      IDB["IndexedDB + Outbox Queue"]
+      WEB --> SW
+      WEB --> IDB
     end
   end
 
-  subgraph LOCAL["Local data and synchronization"]
-    SQLITE["Android SQLite / Room"]
-    EVENT["Append-only event log"]
-    VV["Version vectors + conflict resolver"]
-    RETRY["Exponential backoff + jitter"]
-    SQLITE --> EVENT
-    IDB --> EVENT
-    EVENT --> VV --> RETRY
+  subgraph LOCAL["Local data + sync"]
+    SQL["Android SQLite / Room"]
+    LOG["Append-only event log"]
+    VECTOR["Version vectors + idempotency keys"]
+    RETRY["Exponential retry + local DLQ"]
+    SQL --> LOG
+    IDB --> LOG
+    LOG --> VECTOR --> RETRY
   end
 
   ANDROID --> LOCAL
   PWA --> LOCAL
 
-  GATEWAY["HTTPS API / Edge Gateway<br/>TLS 1.3 • WAF • rate limits • request tracing<br/>JWT verification • revocation • KMS / secret manager"]
-  RETRY --> GATEWAY
+  EDGE["FREE / SERVERLESS EDGE GATEWAY\nTLS 1.3 • WAF • per-user/IP limits via KV or Redis\nJWT verification • refresh rotation • revocation\nedge secrets / KMS • request-ID audit logs"]
+  RETRY --> EDGE
 
-  subgraph SERVICES["Backend service plane"]
-    AUTH["Auth & Identity<br/>registration • login • OTP/email recovery<br/>refresh rotation • session revocation"]
-    AI["AI Tutor Router<br/>unified schema • Provider A/B adapters<br/>failover • quotas • safety • cache"]
-    BROKER["Async job broker<br/>SQS / RabbitMQ / Redis"]
-    GATEWAY --> AUTH
-    GATEWAY --> AI
-    GATEWAY --> BROKER
-    BROKER --> OCR["OCR & Vision worker pool<br/>object storage • OCR / handwriting<br/>confidence gate • low-confidence fallback"]
-    BROKER --> JAVA["Java sandbox runner pool<br/>ephemeral microVM • no network<br/>read-only FS • resource and syscall limits"]
+  subgraph SERVICES["Serverless service layer"]
+    AUTH["Auth & Identity\nregister • login • OTP/email reset\nsession revocation • account/data deletion"]
+    AI["AI Tutor Router\nunified adapter • Provider A/B failover\nserver-held keys • daily quota • cache • safety"]
+    OCR["Hybrid OCR & Vision\non-device ML Kit / WASM Tesseract first\nconfidence gate • editable review\nasynchronous cloud fallback"]
+    EDGE --> AUTH
+    EDGE --> AI
+    EDGE --> OCR
   end
 
-  subgraph DATA["Data, storage and content plane"]
-    PG["PostgreSQL<br/>users • progress • sync cursors<br/>row-level isolation"]
-    OBJ["Object storage<br/>images • scans • code artifacts<br/>TTL auto-delete"]
-    CDN["Curriculum CDN<br/>immutable syllabus bundles<br/>version IDs + SHA-256"]
+  subgraph CONTENT["Curriculum delivery"]
+    BUNDLES["Immutable JSON + media bundles\nSHA-256 • delta manifests • quota/cache fallback"]
   end
-  AUTH --> PG
-  AI --> PG
-  OCR --> OBJ
-  JAVA --> OBJ
-  BROKER --> PG
-  GATEWAY --> CDN
-  RETRY <--> PG
+  EDGE --> BUNDLES
+  SW --> BUNDLES
 
-  subgraph OPS["Observability and release plane"]
-    OBS["Telemetry and audit<br/>structured logs • metrics • alerts<br/>dead-letter queue"]
-    CICD["CI/CD and signing<br/>automated tests • external keystore<br/>Play App Signing"]
-    PLAY["Play Store operations<br/>staged rollout • Crashlytics / ANR<br/>privacy and Data safety"]
+  subgraph JAVAEXEC["Java execution — staged"]
+    V1["v1: static checks / local exercises\noptional BYO runner"]
+    V2["v2: ephemeral isolated microVM/container\nno network • read-only FS • CPU/RAM/time caps"]
   end
-  SERVICES --> OBS
-  DATA --> OBS
-  CLIENTS --> OBS
-  CICD --> PLAY
-```
+  EDGE --> V1
+  V1 -. "future secure execution service" .-> V2
 
-The diagram is logical. It does not mandate a single cloud vendor. Select one queue implementation and one deployment model for the first production release rather than operating SQS, RabbitMQ and Redis as interchangeable brokers at the same time.
+  subgraph OPS["Release and operations"]
+    CI["CI/CD using available free minutes\nautomated tests • artifact verification"]
+    SIGN["Keystore outside repository\nPlay App Signing"]
+    MON["Crash / ANR • request IDs\nrate-limit • sync / DLQ alerts"]
+    CI --> SIGN
+    SIGN --> MON
+  end
+  CLIENTS --> OPS
+  SERVICES --> MON
+\`\`\`
 
-## 2. Client architecture
+### Design constraints
 
-### 2.1 Android application
+1. The Android app and PWA must remain useful without an account or network for supported local learning features.
+2. Rust is the source of truth for shared deterministic learning rules; do not duplicate business rules in C++.
+3. Client API keys, AI provider keys, signing keys and database credentials must never ship in the APK, PWA bundle, source maps or repository.
+4. Serverless is the default deployment model, not a promise of unlimited free usage.
+5. OCR starts on-device. Cloud processing is a fallback, not a prerequisite for ordinary image-to-text work.
+6. Java execution is explicitly staged. Static checks are not represented as a Java compiler or runtime.
+7. Every feature must expose an honest offline, quota-exceeded, provider-unavailable or service-unavailable state.
 
-**Java 17 responsibilities**
+## 2. Android native app
 
-- Own the Android Activity and UI host, navigation lifecycle, system insets, accessibility, permissions, document picker and platform-specific integrations.
-- Coordinate the local database, network client, secure storage and background sync scheduler.
-- Expose only narrow, typed operations through JNI. Do not expose arbitrary native pointers or raw database handles to UI code.
-- Keep UI and lifecycle code out of the Rust core.
+### Java layer
 
-**Rust core responsibilities**
+Java 17 owns the Android application shell:
 
-- Own primary, deterministic learning rules: answer evaluation, XP and hearts rules, progress bounds, lesson/chapter unlock rules, course state transitions and validation.
-- Provide crypto primitives, canonical event serialization, checksums and local policy validation where appropriate.
-- Keep unsafe Rust confined to small FFI adapters. Validate all pointers, lengths, enum values and UTF-8 at the boundary; never trust caller-provided lengths or string termination.
-- Publish a versioned C ABI and explicit error codes. Add property tests and fuzz tests for FFI inputs.
-- Use OS-backed key storage for key custody. Rust crypto code must not become a substitute for Android Keystore or server-side key management.
+- Activity lifecycle, navigation, accessibility, UI integration and system insets.
+- Permissions, camera/document selection, file picker, notifications and share intents.
+- Room database integration, secure network client and background sync scheduling.
+- Typed calls to the Rust core through a narrow JNI surface.
+- Error translation and lifecycle-safe cancellation for native operations.
 
-**C++ NDK responsibilities**
+Java should coordinate platform services; it should not become a second implementation of learning rules.
 
-- Keep the JNI bridge thin and auditable.
-- Reuse existing C++ computer-vision, digital-signal-processing or parsing dependencies only where required.
-- Do not reimplement the Rust learning rules, auth policy, data model or application services in C++.
-- Pin native dependency versions and validate ABI coverage in CI.
+### Rust core
 
-**Android local storage**
+Rust is the primary native logic layer:
 
-- Use SQLite through Room for structured state and migrations.
-- Store an append-only event log separately from materialized progress views.
-- Use Android Keystore for encryption keys and protect cached credentials/tokens with platform-backed storage.
-- WorkManager (or an equivalent Android scheduler) should drain the outbox under network and battery constraints; foreground activity must not be required for eventual sync.
+- Deterministic answer checking, XP/hearts rules, progress bounds, lesson unlocks and learning-state transitions.
+- Canonical event serialization, schema validation and content checksum utilities.
+- Safe local policy checks and crypto helper operations where appropriate.
+- Versioned C ABI with explicit result/error codes.
 
-### 2.2 Offline PWA
+Keep unsafe Rust limited to small FFI adapters. Validate pointers, lengths, enum values and UTF-8 before reading data. Fuzz FFI entry points and test Rust rules independently from the UI.
 
-- React/Vite remains the shared browser UI.
-- The Service Worker caches the application shell and immutable, versioned curriculum bundles. Do not cache authenticated API responses or private user data in a shared public cache.
-- IndexedDB stores learning state, event records, outbox entries, sync cursor and downloaded content metadata.
-- The outbox must survive reloads and browser restarts. A failed request remains queued until it succeeds, is rejected permanently, or is moved to a visible/manual recovery state.
-- Background Sync may be used where supported, but the app must also sync on startup, focus/visibility restoration and an explicit user action.
-- Cache eviction must be recoverable: the PWA can re-download a bundle by immutable version and verify its checksum.
+**Local authentication boundary:** Rust may enforce local unlock/session policy, but it must not replace the Android Keystore or server identity provider. Device unlock keys should be protected by Android Keystore and, where appropriate, biometric/device credential APIs. A local unlock only protects local data; it does not grant access to cloud resources.
 
-## 3. Shared local data and synchronization layer
+### C++ NDK boundary
 
-The Android and PWA clients must implement the same logical event contract even though their local storage engines differ.
+- C++ is limited to the thin JNI bridge and already-existing computer-vision, DSP or parsing libraries.
+- Do not add new product rules, XP logic, account logic, sync policy or data ownership to C++.
+- Pin native dependencies and test all shipped Android ABIs.
+- JNI must translate types and errors; it must not expose arbitrary native memory or raw database handles to UI code.
 
-### 3.1 Event envelope
+### Android local storage
 
-Every event should include:
+Use SQLite through Room for structured local state and migrations. Store learning events in an append-only event table, with materialized progress views updated transactionally. Use WorkManager or an equivalent scheduler to drain the outbox when network and battery constraints permit.
 
-- Globally unique `event_id` (UUIDv7 or another sortable, collision-resistant ID).
-- `user_id` and device installation identifier, attached by trusted client session context and verified server-side.
-- `event_type`, `schema_version`, `created_at` and client application version.
-- Entity key, payload, and the entity's prior version/vector metadata.
-- Idempotency key and a content hash for duplicate detection and audit.
+## 3. Offline PWA
 
-Never trust a client-supplied user ID as authorization. The authenticated server principal determines which user owns the event.
+- React/Vite remains the PWA UI.
+- Service Worker + Cache API cache the application shell and immutable curriculum bundles.
+- IndexedDB stores learning state, activity events, outbox records, sync cursor, downloaded bundle metadata and recoverable failures.
+- Do not cache private authenticated API responses in a shared public cache.
+- A failed sync request stays queued until it is acknowledged, permanently rejected with a visible reason, or moved to a recoverable dead-letter state.
+- Attempt sync on app startup, when connectivity returns, when the page becomes visible and through a manual Sync action. Background Sync may be used where supported but is not required for correctness.
+- If the browser evicts cached files, verify and re-download the exact immutable bundle version by checksum.
 
-### 3.2 Sync protocol
+## 4. Local data and synchronization
 
-1. Commit the event and its local state transition in one local database transaction.
-2. Place the event in the durable outbox before reporting that the change is safely stored.
-3. Upload batches over HTTPS with idempotency keys and bounded payload sizes.
-4. The server validates the schema, authorization, ownership and event ordering, then commits the event and materialized view transactionally.
-5. The server returns per-event accepted, duplicate, retryable or permanently rejected outcomes plus a new sync cursor.
-6. The client removes only acknowledged outbox entries. Retryable failures remain queued.
-7. Pull remote deltas from the cursor and apply them transactionally.
+Android Room and PWA IndexedDB use the same logical event envelope.
 
-### 3.3 Version vectors and conflict handling
+### Event envelope
 
-- Use per-device sequence numbers and version vectors to detect concurrent edits; do not use wall-clock timestamps as the sole conflict rule.
-- Define merge policy per entity. Additive activity events can be deduplicated and folded; preferences may use an explicit last-writer policy; destructive operations require tombstones and authorization.
-- Progress must be derived from accepted, deduplicated events and deterministic domain rules where possible.
-- Keep a bounded conflict record for cases that cannot be merged automatically. Never silently discard a valid user event.
-- Support schema migrations for both local databases and server event payloads.
+Each event should include:
 
-### 3.4 Retry policy
+- Unique \`event_id\` and idempotency key.
+- Event type and schema version.
+- Entity key, payload and prior version/vector metadata.
+- Device installation identifier and client application version.
+- Client creation timestamp for diagnostics only.
+- Content hash for duplicate detection and integrity checking.
 
-Use exponential backoff with jitter, a maximum delay, maximum batch size and network-aware scheduling. Respect server `Retry-After` responses. Distinguish transient errors (network timeout, 429, selected 5xx) from permanent validation or authorization failures. After the configured retry threshold, move poison events to a dead-letter/recovery state and surface an actionable message; do not delete them silently.
+The authenticated server session determines the user identity. Never authorize an event using a client-supplied \`user_id\`.
 
-## 4. Edge gateway and API security
+### Write and sync sequence
 
-All public client traffic enters through a single versioned HTTPS API boundary.
+1. Apply the local learning transition and append its event in one local transaction.
+2. Add the event to the durable outbox before confirming that the change has been saved.
+3. Batch pending events and send them to the sync API with idempotency keys.
+4. The server authenticates the caller, validates schema/ownership and deduplicates the event.
+5. The server returns an outcome per event: accepted, already accepted, retryable or permanently rejected.
+6. Remove only acknowledged outbox events. Retryable items remain pending.
+7. Pull remote deltas using a server cursor and apply them transactionally.
 
-- Enforce TLS 1.3 where supported by the chosen edge and origin stack; disable weak protocol/cipher configurations.
-- Put a WAF and request-size/content-type validation in front of application services.
-- Apply rate limits by authenticated user and by IP/device signals using Redis or an equivalent low-latency store. Rate-limit login, OTP, refresh, tutor and upload routes separately.
-- Assign or propagate a request/trace ID at ingress and include it in structured logs and error responses.
-- Validate access-token signature, issuer, audience, expiry and allowed algorithm. Use short-lived access tokens and rotated refresh tokens.
-- Maintain token-family/session revocation state. Detect refresh-token reuse and revoke the affected session family.
-- Keep provider keys, signing secrets and database credentials in KMS/Secret Manager. Never place secrets in the web bundle, APK, Git repository, source maps or logs.
-- Use strict CORS, CSRF protection for cookie-authenticated browser flows, secure cookie attributes where cookies are used, and explicit origin checks.
-- Apply per-route authorization and object-level ownership checks. Authentication alone does not authorize access to another user's progress, image, job or code artifact.
+### Version vectors and conflict policy
 
-## 5. Backend service plane
+- Use per-device sequence numbers and version vectors to detect concurrent edits. Do not use wall-clock time as the sole conflict rule.
+- Define merge behavior per entity. Activity records are append-only and deduplicated; preferences may use an explicit last-writer rule; account deletion and other destructive operations use authorized tombstones.
+- Derive progress from accepted events through deterministic Rust/domain rules wherever possible.
+- Preserve unresolved conflicts for recovery or user review. Never silently drop valid local events.
+- Version and migrate both local schemas and server event payloads.
 
-### 5.1 Auth and Identity
+### Idempotency, retries and DLQ
 
-Responsibilities:
+Use bounded exponential backoff with jitter and honor \`Retry-After\`. Retry network failures, selected 5xx responses and rate-limit responses when allowed. Do not endlessly retry invalid payloads, expired sessions or permission failures.
 
-- Registration, login, email/OTP verification and password recovery.
-- Password hashing with a modern adaptive password hash; never store reversible passwords.
-- Short-lived access tokens, refresh-token rotation, device/session management and revocation.
-- Email delivery through a provider adapter with abuse controls and resend throttling.
-- Account deletion and export workflows with auditable completion semantics.
-- Optional offline local unlock is a device convenience only; the server remains authoritative for account identity and protected cloud data.
+A local DLQ/recovery list stores events that exceed the retry policy or cannot be automatically processed. It must retain the event ID, reason, last attempt and retry action. The server side may use a managed queue DLQ or a durable failed-job table; a separate paid broker is not mandatory for the first release.
 
-### 5.2 AI Tutor Router
+## 5. Free / serverless edge gateway
 
-The browser and Android clients call one Conceptify-owned tutor API. Provider credentials stay server-side.
+All remote requests enter through a versioned HTTPS edge/API gateway. Prefer edge functions or serverless functions over an always-on server.
 
-- Define one versioned request/response schema independent of model vendor.
-- Implement Provider A and Provider B behind separate adapters with model capability metadata, timeouts and normalized errors.
-- Fail over only on configured transient/provider-health errors. Do not retry invalid requests or policy refusals against another provider.
-- Enforce per-user quotas, token/cost budgets, concurrency limits and daily/monthly usage ceilings through Redis or an equivalent store.
-- Apply prompt-injection handling, input/output safety checks, age-appropriate product policy and PII minimization.
-- Cache only safe, non-user-specific responses with explicit cache keys and expiry. Do not leak one learner's private context into another user's cache result.
-- Record model/provider, latency, token usage, cost estimate and request ID without logging secrets or unnecessary personal content.
-- Support streaming responses with cancellation, timeout and provider-disconnect handling.
-- Provide a deterministic degraded-mode response when both providers are unavailable; label it as local/offline assistance, not a generative-model answer.
+### Gateway controls
 
-### 5.3 Async job broker
+- Use TLS 1.3 where supported by the edge and origin stack; keep secure protocol configuration and certificate renewal automated.
+- Enable available WAF/bot protections and validate request size, content type and schema at ingress.
+- Apply per-user and per-IP rate limits using managed KV or Redis-compatible storage. Login, OTP, AI, sync and uploads need separate budgets.
+- Keep limits in configuration so they can be tuned without a client release.
+- Generate or propagate a request ID and include it in structured logs and error responses.
+- Verify JWT signature, issuer, audience, expiry and allowed algorithm. Reject unsigned or incorrectly scoped tokens.
+- Rotate refresh tokens, detect reuse and revoke the associated session/token family.
+- Store edge secrets in the provider's secret store and use KMS-managed keys where available. Provider credentials must remain server-side.
+- Enforce CORS and CSRF protections appropriate to the selected browser auth method. Use secure, HttpOnly, SameSite cookies for cookie-based browser sessions, or a carefully protected token strategy if cookies are not used.
+- Enforce object-level authorization for every user-owned progress record, uploaded file, OCR job and code artifact.
 
-Long-running or resource-intensive operations must not block an API request. Use one selected broker (SQS, RabbitMQ or Redis-backed queue) with:
+### Free-tier operating policy
 
-- Durable job IDs, idempotent handlers, bounded retries and dead-letter queues.
-- Explicit job states: queued, running, succeeded, failed, cancelled and expired.
-- Per-user concurrency and quota enforcement.
-- Job status polling or authenticated event delivery to the requesting client.
-- Payloads containing object references rather than large image/code blobs.
+- Treat free-tier limits as hard product limits, not as guaranteed capacity.
+- Set maximum request bodies, upload size, function duration, concurrency, storage and daily AI usage.
+- Return a clear quota-exceeded state with a reset time where known.
+- Prefer KV-based counters or managed rate-limit primitives when Redis would require a paid always-on instance.
+- Use a managed queue only when its free allowance and operational requirements fit. A database-backed async job table is an acceptable first implementation for low-volume jobs.
+- Add billing/usage alerts where the provider supports them. Do not enable automatic paid overages without an explicit owner decision.
+- Keep a provider-neutral API contract so a component can move from free tier to paid/serverless capacity without redesigning the clients.
 
-### 5.4 OCR and Vision worker pool
+## 6. Auth and Identity
 
-- Accept authenticated uploads into private object storage using short-lived, scoped upload URLs.
-- Validate MIME type, magic bytes, size, dimensions and decompression limits. Malware-scan files where appropriate.
-- Run OCR, document parsing and handwriting recognition in isolated workers with CPU, memory and wall-time limits.
-- Return structured text, page/region coordinates and confidence values.
-- Apply a confidence gate. Low-confidence content must be marked uncertain and routed to a retry, alternate recognizer or user correction flow; never silently fabricate missing text.
-- Use short retention and TTL auto-delete for source scans and derived artifacts according to the privacy policy. Provide deletion propagation for related derivatives.
-- Do not send scans to an external model/provider unless the user-facing disclosure, consent and data-processing configuration permit it.
+Use a managed identity service or serverless auth functions behind the Conceptify API contract.
 
-### 5.5 Java sandbox runner pool
+Required capabilities:
 
-Java execution is a separate untrusted-code service, not code running inside the main API process.
+- Registration, login, email/OTP verification and password reset.
+- Adaptive password hashing if Conceptify stores passwords directly; never store reversible passwords.
+- Short-lived access tokens, refresh-token rotation, device/session listing and revocation.
+- Rate-limited OTP/resend routes and abuse protection.
+- Account export and deletion workflows with auditable completion.
+- Secure recovery and session invalidation after password reset or account deletion.
 
-- Allocate an ephemeral microVM or comparably strong isolation boundary per execution/job.
-- Disable outbound and inbound network access, mount a read-only base filesystem, and provide a size-limited temporary workspace.
-- Apply CPU, RAM, process-count, file-size, output-size and wall-clock limits.
-- Enforce syscall filtering and drop all unnecessary capabilities; run as an unprivileged identity.
-- Kill the entire sandbox after completion or timeout, then destroy temporary storage.
-- Use fixed JDK/compiler images with pinned digests and automated security updates.
-- Return bounded stdout/stderr, exit code, compile diagnostics and timing metadata.
-- Never mount secrets, production credentials, host sockets, Docker sockets or user data into the sandbox.
+The client may support local guest use. Guest progress remains local until a user signs in and explicitly links/imports it. Offline unlock is a convenience for local data and never bypasses server authorization.
 
-## 6. Data, storage and curriculum plane
+## 7. AI Tutor Router
 
-### 6.1 PostgreSQL
+Android and PWA call one Conceptify-owned endpoint with a provider-neutral request/response schema.
 
-PostgreSQL is the system of record for users, identity metadata, progress snapshots, sync cursors, job metadata, quota accounting and other relational entities.
+- Implement Provider A and Provider B as separate server-side adapters.
+- Keep all provider API keys in edge/serverless secrets; never embed them in Android or web clients.
+- Normalize message roles, response format, streaming, token usage and error codes.
+- Apply failover only for configured transient/provider-health failures. Do not retry a refusal or malformed request against another provider to bypass policy.
+- Enforce per-user daily quota, token/cost ceiling and concurrency limits using KV/Redis or the selected managed data primitive.
+- Include prompt-injection defenses, input/output safety checks, age-appropriate safeguards and PII minimization.
+- Cache only safe, non-user-specific responses with short, explicit expiry. Never cross-contaminate private chat context between users.
+- Record provider, model, request ID, latency and usage metadata without logging secrets or unnecessary personal content.
+- Support cancellation and bounded timeouts.
+- When both providers are unavailable or a quota is exhausted, expose the deterministic local tutor as an explicitly labelled offline fallback, not as a live generative-AI response.
 
-- Enforce row-level security and tenant/user isolation in the database, not only in application code.
-- Use least-privilege database roles and separate migration/runtime credentials.
-- Add indexes for user-scoped queries, sync cursor scans and retention cleanup.
-- Use transactional event ingestion and materialized progress updates.
-- Back up, restore-test and monitor replication/connection capacity.
-- Keep secrets, uploaded binaries and large immutable curriculum files out of relational rows.
+The first implementation should use serverless request/response or streaming functions within the provider's execution limits. Long-running model tasks should be asynchronous only if required.
 
-### 6.2 Object storage
+## 8. Hybrid OCR and Vision
 
-Private object storage holds uploaded images/scans, generated documents and code artifacts.
+OCR is local-first to reduce cost, latency and data transfer.
 
-- Use random object keys; do not expose user names or other personal data in paths.
-- Issue narrowly scoped, short-lived signed upload/download URLs.
-- Encrypt at rest and enforce private bucket policies.
-- Apply lifecycle TTL policies, deletion workflows and size limits.
-- Store content type, checksum, owner, job ID and expiry metadata; validate ownership before issuing access URLs.
+### On-device first
 
-### 6.3 Curriculum CDN
+- **Android:** use an on-device ML Kit path or another approved local OCR engine.
+- **PWA:** use a browser-compatible WASM/Tesseract path where supported.
+- Detect image orientation, dimensions and basic quality before processing.
+- Keep the original image local by default. Ask for explicit user action before uploading it to a remote fallback.
+- Return extracted text with page/region coordinates and confidence metadata where the engine provides them.
 
-- Publish immutable, versioned curriculum bundles.
-- Include a manifest with schema version, language/board/class/subject identifiers, bundle version, file size and SHA-256 checksum.
-- Verify checksums before activating downloaded bundles offline.
-- Do not overwrite an already-published version; publish a new immutable version and update the signed/approved manifest pointer.
-- Keep source provenance and licensing metadata for textbook and curriculum materials.
-- Allow clients to pin a known-good bundle and roll back if a new bundle fails validation.
+### Confidence gate and editable review
 
-## 7. Observability, audit and release plane
+- Define confidence thresholds per task/language rather than a single universal threshold.
+- Show uncertain words/regions as uncertain; never invent missing text.
+- Let the learner correct OCR text before using it for solving or tutoring.
+- If the local engine is unavailable, unsupported for the script, times out or returns low confidence, offer a retry, manual input or cloud fallback.
+- Preserve the user's corrected text separately from the raw OCR output.
 
-### 7.1 Telemetry and audit
+### Asynchronous cloud fallback
 
-- Emit structured logs with request ID, trace ID, service name, environment, user pseudonymous identifier and outcome.
-- Exclude passwords, access/refresh tokens, provider API keys, raw scans and unnecessary message content from logs.
-- Collect service metrics for latency, error rate, saturation, queue depth, retry volume, provider health, cost and quota rejections.
-- Alert on auth abuse, elevated 5xx, sync backlog, DLQ growth, OCR confidence degradation, sandbox timeouts and provider budget anomalies.
-- Keep security audit events append-only with access controls and defined retention.
-- Support privacy-aware client crash/ANR reporting only after appropriate disclosure and configuration.
+- Submit a small job descriptor to a serverless function or managed queue; store large uploads in private object storage using short-lived scoped URLs.
+- Validate MIME type, magic bytes, size and image dimensions. Reject oversized or malformed inputs.
+- Return a job ID and status; the client polls or receives an authenticated completion event.
+- Apply per-user upload/job quotas and automatic TTL deletion for source images and derived artifacts.
+- Disclose when external processing is used. Do not upload a scan silently.
+- Keep the flow usable if cloud fallback is unavailable: editable OCR text and manual entry remain available.
 
-### 7.2 CI/CD and signing
+## 9. Java sandbox — v1 and v2
 
-- Require formatting, static analysis, unit tests, integration tests, contract tests, dependency scanning and secret scanning.
-- Test Rust core rules on host and Android ABIs; fuzz FFI boundaries and validate JNI failure handling.
-- Test sync idempotency, duplicate delivery, version-vector conflict cases and outbox recovery.
-- Build reproducible web and Android artifacts from pinned toolchains and locked dependencies.
-- Keep upload keystores and signing credentials outside the repository in a protected secret store. Never commit a keystore or signing password.
-- Use Play App Signing and a protected upload key for Play releases.
-- Promote immutable build artifacts through test, internal, closed and staged production tracks.
+Java execution is deliberately separated from the main application and API process.
 
-### 7.3 Play Store operations
+### v1 — Safe starter functionality
 
-- Use staged rollout with crash/ANR and backend health gates.
-- Monitor Android crash-free sessions, ANR rate, startup time, sync failures and API compatibility by app version.
-- Maintain privacy policy, Data safety declarations, data deletion/export flows, permission rationale and age-appropriate disclosures.
-- Provide a rollback/stop-rollout procedure and an incident owner for critical releases.
+- Provide Java editor, syntax highlighting, starter exercises and static source-structure checks.
+- Use local guided challenges and test cases that do not execute arbitrary Java source.
+- An optional Bring Your Own (BYO) runner may be configured by an advanced user. It is disabled by default, clearly marked as an external service, and must not receive Conceptify account tokens or private app data.
+- The UI must say **static/source check only** when no execution backend exists. Never label a source check as compilation, execution or a passed runtime test.
+- Client-side JavaScript sandboxing is not a Java sandbox. Never execute arbitrary Java source inside the Android application process or the main serverless API function.
 
-## 8. API contract boundaries
+### v2 — Isolated remote execution
 
-Use versioned routes and shared OpenAPI schemas. Suggested initial boundaries:
+Only add hosted Java execution after a security review and budget decision.
 
-| API | Purpose |
+- Allocate an ephemeral microVM or strongly isolated container per job.
+- Disable network access; use a read-only base filesystem and size-limited temporary workspace.
+- Apply strict CPU, RAM, process, file-size, output-size and wall-clock limits.
+- Run unprivileged, drop capabilities and enforce syscall filtering.
+- Pin JDK images, patch them and destroy the entire environment after completion.
+- Never mount secrets, production credentials, host sockets or user account data.
+- Return bounded stdout/stderr, exit code, compiler diagnostics and timing data.
+- Add abuse quotas, queue limits and a kill switch.
+
+A serverless function alone is not automatically a safe Java sandbox. If the chosen platform cannot guarantee process isolation and resource limits, keep v2 disabled and use a dedicated isolated execution provider.
+
+## 10. Curriculum bundles and offline delivery
+
+Curriculum content is distributed as immutable, versioned JSON/media bundles.
+
+Each manifest should include:
+
+- Bundle ID, semantic/content version and schema version.
+- Language, board, class, subject and course identifiers.
+- File paths, sizes, media types and SHA-256 checksums.
+- Delta manifest identifying changes from a compatible previous version.
+- Publication timestamp, source/provenance and licensing metadata.
+
+Client behavior:
+
+1. Fetch the small manifest from the edge/CDN.
+2. Compare installed version and request only required bundle files/deltas.
+3. Verify every downloaded file using SHA-256 before activation.
+4. Keep the previous known-good bundle until the new version passes validation.
+5. Fall back to cached curriculum when offline, rate-limited or over the download quota.
+6. Allow the learner to manage storage and remove optional downloaded media without deleting learning progress.
+
+Never overwrite an immutable bundle version. Publish a new version and update the manifest pointer.
+
+## 11. Serverless data and storage
+
+Use the simplest managed services that fit the expected early usage. The architecture does not require a permanently running PostgreSQL server.
+
+- **Identity/profile/progress metadata:** managed relational or document database with per-user access control and transactional/idempotent writes where available.
+- **Rate limits and quotas:** provider KV or Redis-compatible managed storage. Redis is optional; do not operate an always-on Redis server solely to match the diagram.
+- **OCR uploads and derived files:** private object storage with short-lived signed URLs, checksums, maximum-size rules and TTL deletion.
+- **Async job state:** managed queue when available within quota, otherwise a durable job table plus scheduled/serverless processing.
+- **Curriculum:** static immutable files on CDN/object storage; manifest through the edge gateway.
+- **Secrets:** edge secret store/KMS integration. Keep encryption and signing keys separate from ordinary application configuration.
+
+Enforce tenant/user isolation in database policy and API authorization. Backups, restore tests, retention and deletion propagation are production requirements even when using managed free tiers.
+
+## 12. Release and operations plane
+
+### CI/CD
+
+- Use GitHub Actions or an equivalent CI service within available free minutes and storage quotas.
+- Run frontend tests/build, Rust unit/property tests, FFI checks, Android lint/unit tests and APK artifact verification.
+- Add sync contract tests for duplicate delivery, offline replay, version-vector conflicts and partial-batch recovery.
+- Add dependency and secret scanning. Pin action versions and toolchains.
+- Upload immutable build artifacts; keep deploy credentials in repository/environment secrets or an external secret manager.
+- Monitor CI minutes, artifact retention and cache storage. Do not assume unlimited free builds.
+
+### Signing
+
+- Keep the Android upload keystore and its passwords outside the repository.
+- Use protected CI secrets or a dedicated signing environment. Restrict access and rotate credentials under a documented recovery policy.
+- Use Play App Signing for Google Play distribution.
+- Never commit keystores, service-account JSON or signing keys.
+
+### Monitoring and incident handling
+
+- Capture request IDs across edge functions, auth, AI, OCR and sync.
+- Monitor Android crashes/ANRs, frontend errors, API latency/error rates, rate-limit rejections, AI quotas, OCR fallback volume, sync backlog and DLQ growth.
+- Avoid collecting raw prompts, scans, tokens or unnecessary personal data in telemetry.
+- Add alerts within available provider features/free allowances. Provide a fallback dashboard or log review process if hosted alerting is unavailable.
+- Document incident response, rollback, data deletion and quota exhaustion procedures.
+
+## 13. API contract boundaries
+
+Suggested versioned routes:
+
+| Route | Responsibility |
 |---|---|
-| `/v1/auth/*` | Registration, login, verification, recovery, refresh and logout |
-| `/v1/sync/push` | Idempotent client event batches |
-| `/v1/sync/pull` | Delta retrieval from a server cursor |
-| `/v1/tutor/respond` | Unified AI Tutor request/response and optional streaming |
-| `/v1/uploads/*` | Scoped upload initiation and completion |
-| `/v1/jobs/*` | Async OCR/vision/Java job submission and status |
-| `/v1/curriculum/manifest` | Approved immutable bundle manifest |
-| `/v1/account/*` | Profile, export, deletion and device/session management |
+| \`/v1/auth/*\` | Registration, login, verification, reset, refresh and logout |
+| \`/v1/sync/push\` | Idempotent local event batches |
+| \`/v1/sync/pull\` | Delta retrieval by server cursor |
+| \`/v1/tutor/respond\` | Provider-neutral tutor request/response or streaming |
+| \`/v1/ocr/jobs\` | Submit an explicit cloud OCR fallback job |
+| \`/v1/jobs/{id}\` | Read async job status and result |
+| \`/v1/curriculum/manifest\` | Current immutable bundle manifest |
+| \`/v1/account/*\` | Profile, export, deletion and session/device management |
 
-All endpoints require explicit authentication/authorization policy, request validation, rate limits, idempotency where mutations occur, and a documented error schema.
+Every endpoint needs a documented authentication policy, schema validation, ownership checks, request limits, rate limits and stable error codes. Mutating endpoints must be idempotent or provide an idempotency key.
 
-## 9. Implementation status against the current repository
+## 14. Verified implementation status
 
-This table separates verified code from the intended production target. Update it only after code, tests and deployment evidence exist.
+The following matrix separates current repository evidence from the new target architecture. Update it only after code, tests and deployment evidence exist.
 
-| Area | Current repository status | Target state |
+| Component | Current repository status | New target |
 |---|---|---|
-| Four-tab React/Vite client | Implemented | Preserve and evolve |
-| Offline PWA shell | Basic Service Worker/cache support implemented | Versioned offline bundles and recovery |
-| Browser local persistence | IndexedDB with localStorage fallback | Durable event log and outbox |
-| Android host | Java-based Android host and WebView integration present | Keep Java as platform/UI layer |
-| Rust learning core | Selected learning rules implemented and tested | Expand deterministic core and FFI tests |
-| C++ JNI bridge | Present | Thin bridge only; reuse existing native libraries |
-| SQLite/Room event log | Not yet established as full sync event store | Implement |
-| Version vectors and conflict resolution | Not implemented | Implement |
-| Remote auth and token revocation | Not configured | Implement |
-| API gateway/WAF/Redis/KMS | Not configured | Deploy |
-| AI Tutor | Local deterministic helper; no remote model inference | Provider A/B router |
-| OCR/handwriting workers | Not implemented | Isolated asynchronous workers |
-| Java code execution | Source checks only; no JVM execution service | Isolated Java sandbox |
-| PostgreSQL/object storage/CDN | Not configured | Deploy |
-| Structured telemetry/audit | Basic CI exists; production telemetry not established | Implement |
-| Android CI/debug APK | GitHub Actions build pipeline exists | Harden release pipeline |
-| Production signing/Play operations | Not completed | Configure and validate |
+| React/Vite four-tab app | Implemented | Preserve |
+| Offline PWA shell | Basic Service Worker/cache support | Versioned bundle caching and recovery |
+| PWA local data | IndexedDB with localStorage fallback | Durable event log and outbox |
+| Android host | Java Android host/WebView integration | Java platform/UI layer |
+| Rust core | Selected learning rules and tests | Primary domain logic and safe FFI |
+| C++ JNI | Present | Thin bridge + existing native libraries only |
+| Android SQLite/Room event log | Not yet verified as complete outbox/event store | Implement |
+| Version vectors/idempotent sync | Not implemented | Implement |
+| Local PWA OCR / Android ML Kit OCR | Not verified as integrated | Implement local-first OCR |
+| Serverless edge gateway/WAF | Not configured | Deploy |
+| Managed auth/session revocation | Not configured | Implement |
+| Remote AI Provider A/B router | Not configured; tutor is deterministic/local | Implement |
+| Hybrid cloud OCR fallback | Not implemented | Implement |
+| Java v1 static checks | Source-structure checks exist; no JVM runtime | Keep explicit and improve |
+| Hosted Java v2 sandbox | Not implemented | Security-reviewed future phase |
+| Managed data/KV/object storage/CDN | Not configured | Select and deploy within budget |
+| Crash/ANR and DLQ alerts | Production monitoring not established | Implement |
+| CI and Android debug APK | GitHub Actions build pipeline exists | Keep within free quotas and harden |
+| Release signing/Play operations | Not completed | Configure |
 
-## 10. Delivery roadmap
+## 15. Delivery roadmap
 
-### Phase 0 — Stabilize contracts and existing clients
-- Freeze shared domain event names and schema versions.
-- Document current local storage migrations and backup format.
-- Add architecture decision records for queue, database, cloud host and identity provider.
-- Preserve the existing four-tab UX and browser fallbacks.
+### Phase 0 — Client and contract stabilization
+- Preserve the existing four-tab UX and offline behavior.
+- Define shared event names, schema versions, idempotency keys and conflict rules.
+- Document local storage migrations and backup format.
+- Define provider-neutral API schemas before choosing vendors.
 
-### Phase 1 — Security and backend foundation
-- Stand up environments, secrets management, TLS ingress, WAF, request tracing and rate limits.
-- Implement PostgreSQL schema, row-level security, migrations and backup/restore tests.
-- Implement registration, verification, recovery, refresh rotation and revocation.
-- Add the API contract and authorization test suite.
+### Phase 1 — Offline-first core
+- Move supported learning rules into Rust and expose safe, versioned FFI calls.
+- Add Android Room event/outbox tables and PWA IndexedDB event/outbox stores.
+- Implement local DLQ/recovery views, exponential retry and checksum-verified curriculum bundles.
+- Test offline operation, app restarts, process termination and storage migration.
 
-### Phase 2 — Offline-first synchronization
-- Implement event envelopes, append-only local logs and outbox transactions on Android and PWA.
-- Add idempotent push/pull APIs and per-entity merge rules.
-- Add version-vector conflict handling, retry/backoff and dead-letter/manual recovery.
-- Test airplane-mode, process-kill, duplicate delivery, clock skew and partial-batch recovery.
+### Phase 2 — Minimal serverless foundation
+- Select a free-tier/serverless edge platform, managed identity and managed database/KV.
+- Configure secrets, WAF/rate limits, request IDs and usage caps.
+- Implement registration, recovery, refresh rotation, revocation and account deletion.
+- Implement idempotent sync push/pull and ownership isolation.
 
-### Phase 3 — Remote AI Tutor
-- Build the unified tutor contract and provider adapters.
-- Add quotas, budgets, safety controls, caching, streaming and failover tests.
-- Keep the local deterministic tutor as an explicitly labelled fallback.
+### Phase 3 — AI Tutor Router
+- Implement one unified tutor API and the two server-side provider adapters.
+- Add key isolation, quotas, failover rules, safety guards, cache policy and telemetry.
+- Keep deterministic local tutoring as an offline fallback.
 
-### Phase 4 — Async OCR and Java execution
-- Add private upload flows, object lifecycle policies and worker broker.
-- Implement OCR/handwriting confidence gates and user correction UX.
-- Implement the isolated Java runner and adversarial sandbox tests.
+### Phase 4 — Local-first OCR with cloud fallback
+- Integrate Android on-device OCR and browser WASM OCR.
+- Add confidence display and editable correction UI.
+- Add explicit opt-in upload and a serverless asynchronous fallback job with TTL deletion.
 
-### Phase 5 — Production operations
-- Add dashboards, alerting, audit retention and incident runbooks.
-- Complete signing, Play App Signing, staged rollout and crash/ANR gates.
-- Complete privacy policy, Data safety, export/deletion and retention verification.
+### Phase 5 — Java execution and production operations
+- Keep v1 at static checks/local exercises until a safe runner is selected.
+- Review the threat model and budget before implementing v2 isolated execution.
+- Add crash/ANR and DLQ alerts, signing, Play App Signing, staged rollout and privacy/data-deletion verification.
 
-## 11. Architecture invariants
+## 16. Architecture invariants
 
-1. No API secret or signing secret is shipped in a client.
-2. The server derives user identity from the authenticated principal; it never trusts a client-supplied owner ID.
-3. Every sync mutation is idempotent and recoverable after a crash.
-4. A locally committed learning event is not silently discarded because a network request failed.
-5. Rust owns shared deterministic learning rules; C++ does not become a second business-logic implementation.
-6. No user-provided Java code executes in the app process or main backend process.
-7. Low-confidence OCR is marked uncertain and requires fallback or user review.
-8. Private scans, generated files and code artifacts have explicit ownership, access expiry and deletion behavior.
-9. Curriculum bundles are immutable, versioned and checksum-verified.
-10. Production claims require tests and deployment evidence; a diagram or passing client build alone does not prove a backend service exists.
+1. The app remains useful offline for supported local features.
+2. Rust owns shared deterministic business rules; C++ stays limited to JNI and existing native libraries.
+3. No API/provider/signing secret is shipped to clients or committed to source control.
+4. Every local event is durable before it is acknowledged to the learner.
+5. Sync writes are idempotent, replay-safe and recoverable after crashes.
+6. The server derives user identity from the authenticated principal.
+7. Local OCR is preferred; remote image upload requires a clear user action.
+8. Low-confidence OCR is marked uncertain and can be edited by the learner.
+9. Static Java source checks are never described as Java execution.
+10. Hosted arbitrary Java execution remains disabled until strong isolation and resource controls are verified.
+11. Immutable curriculum bundles are checksum-verified before activation.
+12. Free-tier quotas are enforced in product logic, with offline fallback and no surprise paid overages.
+13. Secrets, logs, telemetry and uploaded content follow explicit privacy and retention rules.
+14. Production implementation claims require code, tests and deployment evidence—not only a design document or successful client build.
