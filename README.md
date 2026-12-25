@@ -57,11 +57,15 @@ Production authentication, cloud synchronization, a verified full textbook corpu
 The root website entry point now loads the same React application used by the Android/PWA packaging workflow in `vidyadost-web/`. This keeps the website and Android app on the same feature set.
 
 Language Studio includes:
-- 40 searchable catalogue entries in the numbered course order.
-- 33 localized starter lesson packs, including Traditional Chinese, Sanskrit, Urdu, Bengali, Central Thai and Marathi paths.
-- Four units, two sections per unit and eight chapters per course.
-- Vocabulary, grammar, listening, reading, writing and speaking exercise steps.
-- Independent per-language completion/review state, persistent XP/hearts/streaks and daily challenges.
-- IndexedDB persistence with localStorage fallback and local backup export/import.
+- 40 searchable language paths, each using **5 Seasons × 12 Units × 9 Chapters × 60 Lessons = 32,400 lesson slots** (1,296,000 slots across 40 languages).
+- Five season themes, 12 shared unit topics and 9 different chapter topics, with 60 lesson IDs per chapter.
+- One new, deduplicated native-script vocabulary entry per new lesson; four recall rounds span Vocabulary, Listening, Reading, Grammar, Writing and Speaking. Incorrect answers re-enter the queue and mastered words receive spaced review.
+- 34 imported starter vocabulary packs from the supplied Lingua HTML (408 source entries total), existing localized seeds for the full catalogue, and per-language Script Guide/dictionary imports.
+- Independent per-language progress, XP, hearts, streaks, daily challenges, review schedules and persistent IndexedDB/localStorage storage.
+- Import support for the supplied Conceptify Lingua JSON progress shape.
+- Lesson slots without a loaded unique vocabulary entry stay locked; the lesson index is not represented as 1.296 million verified translations.
 
 The language curriculum is a beginner starter programme. The six exercise modes include device speech/audio capabilities where supported; speech recognition and text-to-speech availability varies by browser/device. See [the web app implementation notes](vidyadost-web/README.md) and [the language curriculum tests](vidyadost-web/src/tests/languageCurriculum.test.js).
+
+
+The current seasonal implementation and content boundaries are documented in [vidyadost-web/README.md](vidyadost-web/README.md). The full lesson-slot export is available as a generated 194.93 MiB CSV manifest; its content-status column identifies entries that still require reviewed language-specific vocabulary.
