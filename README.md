@@ -11,6 +11,13 @@ Conceptify is a mobile-first learning application with four primary screens: Hom
 
 The native migration preserves the current four-tab frontend and moves the Android host and selected learning-rule calculations into Java/Rust/C++ without changing the existing scoring defaults.
 
+
+## Target production architecture
+
+The complete offline-first Android + PWA architecture, including Rust ownership, the thin JNI/C++ boundary, local event-log synchronization, secure API gateway, identity, AI provider routing, asynchronous OCR and Java sandbox workers, data plane, observability and release operations is documented in [SYSTEM-ARCHITECTURE.md](SYSTEM-ARCHITECTURE.md).
+
+**Architecture status:** this is the target design and delivery roadmap. It does not mean that the cloud backend, remote AI providers, authentication, OCR workers, Java execution sandbox, PostgreSQL, object storage or production Play Store operations are already deployed. See the implementation-status matrix in the architecture document for the verified current boundaries.
+
 ## Run the web/PWA frontend
 
 ```sh
