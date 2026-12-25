@@ -47,8 +47,8 @@ async function writeCompressedJsonLines(baseName, rows) {
 
   async function flushShard() {
     if (shardRows.length === 0) return;
-    const fileName = baseName.replace(/\\.jsonl\\.gz$/, `-${String(shardIndex).padStart(4, '0')}.jsonl.gz`);
-    const source = Readable.from(shardRows.map((row) => JSON.stringify(row) + '\\n'));
+    const fileName = baseName.slice(0, -9) + `-${String(shardIndex).padStart(4, '0')}.jsonl.gz`;
+    const source = Readable.from(shardRows.map((row) => JSON.stringify(row) + String.fromCharCode(10)));
     await pipeline(source, createGzip({ level: 3 }), createWriteStream(outputPath(fileName)));
     files.push(fileName);
     shardRows = [];
