@@ -273,7 +273,7 @@ export default function ProgrammingStudio({
           ):(
             <div className="ps-answer-list">
               {currentStepData?.options.map((option,index)=>(
-                <button key={option} className={answer===index?'selected':''} onClick={()=>setAnswer(index)}>{String.fromCharCode(65+index)}. {option}</button>
+                <button key={option} className={answer===index?'selected':''} onClick={()=>{setAnswer(index);setFeedback(null);}}>{String.fromCharCode(65+index)}. {option}</button>
               ))}
               {currentStep?.id==='syntax'&&<div className="ps-syntax-tip"><b>Syntax guide</b><code>{track.syntax}</code><small>{track.debugHint}</small></div>}
               {currentStep?.id==='reading'&&<pre className="ps-code-sample">{track.sampleCode}</pre>}
@@ -283,8 +283,10 @@ export default function ProgrammingStudio({
           <div className="ps-lesson-actions">
             {!feedback?(
               !isEditor?<button className="ps-primary" disabled={answer===null||hearts<=0} onClick={checkChoice}>Check answer</button>:null
-            ):(
+            ):feedback.ok?(
               <button className="ps-primary" onClick={advanceStep}>{stepIndex===5?'Complete lesson':'Continue'}</button>
+            ):(
+              <button className="ps-secondary" onClick={()=>setFeedback(null)}>Try again</button>
             )}
             <button className="ps-secondary" onClick={()=>{setView('course');setActiveLesson(null);}}>Exit lesson</button>
           </div>
