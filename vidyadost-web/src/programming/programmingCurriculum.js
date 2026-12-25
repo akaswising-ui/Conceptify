@@ -38,6 +38,15 @@ export const PROGRAMMING_SECTIONS = Object.freeze([
   { id:2, key:'practice', title:'Practice Section', subtitle:'Apply, debug, test and combine concepts in code.', firstChapter:5, lastChapter:9 }
 ]);
 
+export const PROGRAMMING_EXERCISE_STEPS = Object.freeze([
+  { id:'syntax', label:'Syntax recognition', round:1, mode:'choice' },
+  { id:'logic', label:'Logic building', round:1, mode:'choice' },
+  { id:'reading', label:'Code reading', round:2, mode:'choice' },
+  { id:'debugging', label:'Debugging', round:3, mode:'choice' },
+  { id:'writing', label:'Code writing', round:4, mode:'editor' },
+  { id:'live', label:'Live coding challenge', round:4, mode:'editor' }
+]);
+
 const MICRO_ACTIONS = [
   'Declare a value and make its type explicit','Convert an input and reject invalid data',
   'Add a guard for an empty or missing value','Choose a branch for a boundary condition',
