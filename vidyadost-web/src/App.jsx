@@ -182,6 +182,13 @@ export default function App() {
 
       if (linguaState && typeof linguaState.progress === 'object') {
         const languageIdMap = {
+          'zh-CN': 'chinese', 'zh-TW': 'chinese-traditional',
+          'ja-JP': 'japanese', 'ko-KR': 'korean', 'es-ES': 'spanish', 'fr-FR': 'french',
+          'de-DE': 'german', 'it-IT': 'italian', 'pt-BR': 'portuguese', 'ru-RU': 'russian',
+          'ar-SA': 'arabic', 'nl-NL': 'dutch', 'tr-TR': 'turkish', 'el-GR': 'greek',
+          'he-IL': 'hebrew', 'vi-VN': 'vietnamese', 'id-ID': 'indonesian', 'sw-KE': 'swahili',
+          'da-DK': 'danish', 'sv-SE': 'swedish', 'nb-NO': 'norwegian', 'fi-FI': 'finnish',
+          'cs-CZ': 'czech', 'hu-HU': 'hungarian', 'ro-RO': 'romanian',
           'zh-CN': 'chinese', 'zh-TW': 'chinese-traditional', ja: 'japanese', ko: 'korean',
           es: 'spanish', fr: 'french', de: 'german', it: 'italian', pt: 'portuguese',
           ru: 'russian', ar: 'arabic', nl: 'dutch', tr: 'turkish', el: 'greek',
@@ -211,6 +218,8 @@ export default function App() {
           hearts: Math.max(0, Math.min(5, Number(linguaState.hearts) || 5)),
           streak: Math.max(0, Number(linguaState.streak) || 0),
           longestStreak: Math.max(0, Number(linguaState.streak) || 0),
+          dailyXP: Math.max(0, Number(linguaState.dailyXP) || 0),
+          dailyLessons: Math.max(0, Number(linguaState.dailyLessons) || 0),
           activeLanguageCourse,
           languageProgress,
           languageCourseState
