@@ -6,6 +6,7 @@ import { createInitialState } from '../lib/storage.js';
 import { isChapterUnlocked } from '../lib/nativeCore.js';
 import { createStarterLessonPack, starterLessonPackIds } from '../languages/starterLessonPacks.js';
 import { scriptCurricula } from '../languages/scriptSchoolData.js';
+import { languageSeeds } from '../languages/languageSeeds.js';
 
 test('language path contains four units, eight sections and eight chapters', () => {
   assert.equal(languageCourseUnits.length, 4);
@@ -106,4 +107,32 @@ test('all 40 language courses have a dedicated Script School curriculum', () => 
     assert.ok(curriculum.groups.every((group) => Array.isArray(group.items) && group.items.length > 0), 'empty script group: ' + languageId);
     assert.ok(['ltr', 'rtl'].includes(curriculum.direction), 'invalid writing direction: ' + languageId);
   }
+});
+
+
+test('all 33 starter packs have their own localized lesson seed and eight-chapter path', () => {
+  for (const id of starterLessonPackIds) {
+    const track = languageTracks.find((item) => item.id === id);
+    const seed = languageSeeds[id];
+    assert.ok(track, 'missing track: ' + id);
+    assert.ok(seed, 'missing localized lesson seed: ' + id);
+    assert.ok(seed.locale && seed.locale !== 'und', 'missing locale: ' + id);
+    assert.ok(Array.isArray(seed.phrases) && seed.phrases.length >= 4, 'missing starter vocabulary: ' + id);
+    assert.ok(seed.sentence?.native && seed.sentence?.meaning, 'missing sample sentence: ' + id);
+    const pack = createStarterLessonPack(track, seed);
+    assert.ok(pack, 'starter pack did not resolve: ' + id);
+    assert.equal(pack.units.length, 4, id);
+    assert.equal(pack.lessons.length, 8, id);
+    assert.equal(pack.vocabulary.length >= 5, true, id);
+  }
+});
+
+test('the six additional Conceptify paths use the requested scripts and locale variants', () => {
+  assert.equal(languageSeeds['chinese-traditional'].locale, 'zh-TW');
+  assert.equal(languageSeeds.sanskrit.locale, 'hi-IN');
+  assert.equal(languageSeeds.urdu.locale, 'ur-PK');
+  assert.equal(languageSeeds.bengali.locale, 'bn-BD');
+  assert.equal(languageSeeds.tai.locale, 'th-TH');
+  assert.match(languageSeeds.tai.variety, /Central Thai/i);
+  assert.equal(languageSeeds.marathi.locale, 'mr-IN');
 });
