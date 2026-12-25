@@ -177,10 +177,63 @@ export default function App() {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
+      const linguaState = parsed?.state && typeof parsed.state === 'object' ? parsed.state : null;
+      const fresh = createInitialState();
+
+      if (linguaState && typeof linguaState.progress === 'object') {
+        const languageIdMap = {
+          'zh-CN': 'chinese', 'zh-TW': 'chinese-traditional', ja: 'japanese', ko: 'korean',
+          es: 'spanish', fr: 'french', de: 'german', it: 'italian', pt: 'portuguese',
+          ru: 'russian', ar: 'arabic', nl: 'dutch', tr: 'turkish', el: 'greek',
+          he: 'hebrew', vi: 'vietnamese', id: 'indonesian', sw: 'swahili', da: 'danish',
+          sv: 'swedish', no: 'norwegian', fi: 'finnish', cs: 'czech', hu: 'hungarian',
+          ro: 'romanian', sa: 'sanskrit', ur: 'urdu', bn: 'bengali', th: 'tai',
+          mr: 'marathi', ta: 'tamil', te: 'telugu', gu: 'gujarati', pa: 'punjabi'
+        };
+        const languageCourseState = { ...fresh.languageCourseState };
+        const languageProgress = { ...fresh.languageProgress };
+        Object.entries(linguaState.progress).forEach(([legacyId, record]) => {
+          const languageId = languageIdMap[legacyId] || legacyId;
+          if (!languageId || !record || typeof record !== 'object') return;
+          const keys = Array.isArray(record.completedLessons)
+            ? record.completedLessons.filter((key) => /^s[1-5]u(?:[1-9]|1[0-2])c[1-9]l(?:[1-9]|[1-5][0-9]|60)$/.test(key))
+            : [];
+          languageCourseState[languageId] = {
+            ...(languageCourseState[languageId] || {}),
+            completedLessons: [...new Set([...(languageCourseState[languageId]?.completedLessons || []), ...keys])]
+          };
+          languageProgress[languageId] = Math.min(100, keys.length / 32400 * 100);
+        });
+        const activeLanguageCourse = languageIdMap[linguaState.activeLang] || linguaState.activeLang || 'chinese';
+        const safeImport = {
+          ...fresh,
+          xp: Math.max(0, Number(linguaState.xp) || 0),
+          hearts: Math.max(0, Math.min(5, Number(linguaState.hearts) || 5)),
+          streak: Math.max(0, Number(linguaState.streak) || 0),
+          longestStreak: Math.max(0, Number(linguaState.streak) || 0),
+          activeLanguageCourse,
+          languageProgress,
+          languageCourseState
+        };
+        setLearning(safeImport);
+        alert('Conceptify Lingua progress restored. Your language progress remains separate for each course.');
+        return;
+      }
+
       const imported = parsed.learning || parsed;
       if (!imported || typeof imported !== 'object' || !Number.isFinite(Number(imported.xp)) || !imported.courseProgress) throw new Error('Invalid backup format');
-      const fresh = createInitialState();
-      const safeImport = { ...fresh, ...imported, timeSpent: { ...fresh.timeSpent, ...(imported.timeSpent || {}) }, skills: { ...fresh.skills, ...(imported.skills || {}) }, courseProgress: { ...fresh.courseProgress, ...(imported.courseProgress || {}) }, languageProgress: { ...fresh.languageProgress, ...(imported.languageProgress || {}) }, codingProgress: { ...fresh.codingProgress, ...(imported.codingProgress || {}) }, activityLog: Array.isArray(imported.activityLog) ? imported.activityLog.slice(-500) : [], chat: Array.isArray(imported.chat) ? imported.chat.slice(-100) : [], savedProjects: imported.savedProjects && typeof imported.savedProjects === 'object' ? imported.savedProjects : {} };
+      const safeImport = {
+        ...fresh, ...imported,
+        timeSpent: { ...fresh.timeSpent, ...(imported.timeSpent || {}) },
+        skills: { ...fresh.skills, ...(imported.skills || {}) },
+        courseProgress: { ...fresh.courseProgress, ...(imported.courseProgress || {}) },
+        languageProgress: { ...fresh.languageProgress, ...(imported.languageProgress || {}) },
+        languageCourseState: { ...fresh.languageCourseState, ...(imported.languageCourseState || {}) },
+        codingProgress: { ...fresh.codingProgress, ...(imported.codingProgress || {}) },
+        activityLog: Array.isArray(imported.activityLog) ? imported.activityLog.slice(-500) : [],
+        chat: Array.isArray(imported.chat) ? imported.chat.slice(-100) : [],
+        savedProjects: imported.savedProjects && typeof imported.savedProjects === 'object' ? imported.savedProjects : {}
+      };
       setLearning(safeImport);
       alert('Conceptify backup restored on this device.');
     } catch {
