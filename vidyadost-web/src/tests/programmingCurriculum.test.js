@@ -98,6 +98,21 @@ test('sections expose all nine chapters exactly once',()=>{
   assert.equal(new Set([...first,...second].map((chapter)=>chapter.id)).size,9);
 });
 
+test('all 540 chapter titles are distinct within each programming track',()=>{
+  for(const track of programmingTracks){
+    const titles=[];
+    for(let season=1;season<=5;season+=1){
+      for(let unit=1;unit<=12;unit+=1){
+        for(let section=1;section<=2;section+=1){
+          titles.push(...getProgrammingChaptersForSection(section,track,season,unit).map((chapter)=>chapter.title));
+        }
+      }
+    }
+    assert.equal(titles.length,540,track.id);
+    assert.equal(new Set(titles).size,540,track.id);
+  }
+});
+
 test('six different practice modes revisit each concept across four recall rounds',()=>{
   assert.deepEqual(PROGRAMMING_EXERCISE_STEPS.map((step)=>step.id),['syntax','logic','reading','debugging','writing','live']);
   assert.deepEqual(PROGRAMMING_EXERCISE_STEPS.map((step)=>step.round),[1,1,2,3,4,4]);
